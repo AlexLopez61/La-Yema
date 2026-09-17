@@ -3,8 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronLeft, ChevronRight, CirclePlus, Mail } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   SidebarGroup,
@@ -157,30 +156,6 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
 
   return (
     <div key="root" className={cn('flex w-full flex-col gap-2', rootAnim)}>
-      <SidebarGroup>
-        <SidebarGroupContent className="flex flex-col gap-2">
-          <SidebarMenu>
-            <SidebarMenuItem className="flex items-center gap-2">
-              <SidebarMenuButton
-                tooltip="Crear rápido"
-                className="bg-secondary text-foreground hover:bg-accent active:bg-accent min-w-8 duration-200 ease-linear"
-              >
-                <CirclePlus />
-                <span>Crear rápido</span>
-              </SidebarMenuButton>
-              <Button
-                size="icon"
-                className="size-8 group-data-[collapsible=icon]:opacity-0"
-                variant="outline"
-              >
-                <Mail />
-                <span className="sr-only">Bandeja</span>
-              </Button>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
-
       {groups.map((group) => {
         // Secciones sin título (Dashboard, Finanzas, Calendario): cada item es su
         // propia fila top-level con el mismo ritmo vertical (py-1) que las secciones

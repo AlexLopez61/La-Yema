@@ -1,41 +1,60 @@
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+
+import { PermissionsProvider } from '@/components/providers/PermissionsProvider';
 import { AppSidebar } from '@/components/shell/AppSidebar';
 import { SiteHeader } from '@/components/shell/SiteHeader';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { logoutAction } from '@/lib/auth/actions';
+import { getCurrentProfile, getSession } from '@/lib/auth/session';
 
 /**
- * Shell del dashboard: sidebar inset + vista con marco (m-2, rounded-xl,
- * shadow-md) + header mínimo. Aquí va la validación de sesión del proyecto
- * (redirect a /login si no hay usuario) y los providers globales.
+ * Shell del dashboard: sidebar inset + vista con marco + header mínimo.
+ * Valida la sesión: sin usuario → /login; con usuario pero sin perfil activo
+ * (desactivado) → /logout, que cierra la sesión y explica el motivo.
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
+  const [session, profile, cookieStore] = await Promise.all([
+    getSession(),
+    getCurrentProfile(),
+    cookies(),
+  ]);
 
-  // Usuario de demostración; el proyecto lo sustituye por el perfil real.
-  const user = { name: 'Alex López', email: 'alex@ejemplo.com', roleLabel: 'Admin' };
+  if (!session) redirect('/login');
+  if (!profile) redirect('/logout?reason=inactive');
+
+  const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
+  const user = { name: profile.fullName, email: profile.email, roleLabel: profile.roleName };
 
   return (
-    <SidebarProvider
-      defaultOpen={defaultOpen}
-      className="h-svh overflow-hidden"
-      style={
-        {
-          '--sidebar-width': '240px',
-          '--sidebar-width-icon': '64px',
-          '--header-height': 'calc(var(--spacing) * 12)',
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar brand={{ name: 'Kit' }} role="admin" user={user} variant="inset" />
-      <SidebarInset className="overflow-hidden">
-        <SiteHeader appName="Kit" />
-        {/* [scrollbar-gutter:stable] reserva el carril del scrollbar para que el
-            ancho útil no cambie entre páginas con y sin scroll. */}
-        <div className="scrollbar-soft min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-          {children}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+    <PermissionsProvider permissions={profile.permissions}>
+      <SidebarProvider
+        defaultOpen={defaultOpen}
+        className="h-svh overflow-hidden"
+        style={
+          {
+            '--sidebar-width': '240px',
+            '--sidebar-width-icon': '64px',
+            '--header-height': 'calc(var(--spacing) * 12)',
+          } as React.CSSProperties
+        }
+      >
+        <AppSidebar
+          brand={{ name: 'LA YEMA' }}
+          permissions={profile.permissions}
+          user={user}
+          onLogout={logoutAction}
+          variant="inset"
+        />
+        <SidebarInset className="overflow-hidden">
+          <SiteHeader appName="Inicio" />
+          {/* [scrollbar-gutter:stable] reserva el carril del scrollbar para que el
+              ancho útil no cambie entre páginas con y sin scroll. */}
+          <div className="scrollbar-soft min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+            {children}
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </PermissionsProvider>
   );
 }

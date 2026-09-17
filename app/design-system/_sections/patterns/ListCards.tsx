@@ -81,11 +81,7 @@ export function PendingCard() {
             right={
               <>
                 <RowPill>{p.count}</RowPill>
-                <ChevronRight
-                  aria-hidden
-                  className="size-4 text-text-tertiary"
-                  strokeWidth={1.5}
-                />
+                <ChevronRight aria-hidden className="size-4 text-text-tertiary" strokeWidth={1.5} />
               </>
             }
             onClick={noop}

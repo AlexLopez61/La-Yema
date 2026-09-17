@@ -44,7 +44,9 @@ export function PatternsSection() {
         <div className="space-y-10">
           <HybridDemo />
           <div className="space-y-3">
-            <p className="text-xs text-text-tertiary">Variante wide · abre con una orden seleccionada</p>
+            <p className="text-xs text-text-tertiary">
+              Variante wide · abre con una orden seleccionada
+            </p>
             <HybridDemo wide initialId="o-0031" />
           </div>
         </div>

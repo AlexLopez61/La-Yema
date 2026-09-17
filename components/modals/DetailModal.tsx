@@ -84,9 +84,7 @@ export function DetailModal({
             key={section.title}
             className="space-y-2.5 rounded-lg border border-border bg-card p-4"
           >
-            <h3 className="text-xs font-medium text-muted-foreground">
-              {section.title}
-            </h3>
+            <h3 className="text-xs font-medium text-muted-foreground">{section.title}</h3>
             <dl className="space-y-2">
               {section.rows.map((row) => (
                 <div key={row.label} className="flex items-start justify-between gap-4 text-sm">

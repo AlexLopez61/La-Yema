@@ -139,7 +139,10 @@ export function CockpitDemo() {
                         dimmed && 'opacity-50',
                       )}
                     >
-                      <span aria-hidden className={cn('size-2 shrink-0 rounded-full', a.dotClass)} />
+                      <span
+                        aria-hidden
+                        className={cn('size-2 shrink-0 rounded-full', a.dotClass)}
+                      />
                       <span className="min-w-0 flex-1 truncate text-text-primary">{a.name}</span>
                       <span className="text-xs text-text-tertiary tabular-nums">{pct} %</span>
                       <span className="w-24 text-right font-medium text-text-primary tabular-nums">

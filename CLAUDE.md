@@ -61,3 +61,17 @@ Base de datos, autenticación, RLS, lógica de negocio, PDFs. `app/(dashboard)/l
 ## 7. Mantenimiento del kit
 
 Los cambios de diseño se hacen primero en `docs/01-sistema.md` o `02-moldes.md`, después en `globals.css` o la primitiva, y por último en el showcase. Nunca al revés. Si el kit y un proyecto derivado divergen, gana el kit y el proyecto se actualiza al tocar cada módulo.
+
+---
+
+## 8. Estado del proyecto LA YEMA
+
+> El plan por fases y sus checkpoints están en `PLAN.md`. Actualizar esta sección al cerrar cada fase. Última revisión: 17/09/2026 · Fase 0 (Fundación).
+
+- **Acceso**: login en `app/login` (correo + contraseña, sin registro público), guard de sesión en `middleware.ts` y validación de perfil activo en `app/(dashboard)/layout.tsx`. Sesión y permisos en `lib/auth/` (`getCurrentProfile`, `requirePermission`, `requirePagePermission`); en cliente `useCan` (`components/providers/PermissionsProvider`).
+- **Roles y permisos**: tablas `roles`, `permissions`, `role_permissions`, `profiles`, `activity_log` (`supabase/migrations/0002_access.sql`) con helpers `has_permission`, `current_role_level`, `is_active_user` y RPCs `admin_update_user`, `admin_set_user_active`, `save_role`, `set_role_active`, `log_activity`. La jerarquía se valida en SQL y en UI. `lib/permissions.ts` refleja la semilla.
+- **Catálogos**: `zones`, `customer_types`, `expense_categories`, `income_categories` (`0003_catalog_config.sql`), editables en `/configuracion/catalogos` con `configuracion.catalogos`.
+- **Navegación**: `lib/navigation.ts` (menú de la propuesta §3 + secciones de Configuración) filtrado por `permission`. Inicio muestra la rejilla de módulos visibles; será el cockpit M5 en la fase 7. Los módulos operativos son `ModulePlaceholder` con guard de permiso hasta su fase.
+- **Supabase**: clientes en `lib/supabase/` (`client`, `server`, `admin`, `middleware`); variables en `.env.example`; tipos en `types/database.ts` (`pnpm db:types`); `/api/health` comprueba la conexión.
+- **Convenciones de escritura**: Server Actions devuelven `ActionResult` (`lib/actionResult.ts`), validan con Zod y llaman `requirePermission` primero; los códigos de error de las RPCs se traducen en `lib/auth/errors.ts`; toda escritura deja rastro en `activity_log` (RPC o `logActivity`).
+- **Siguiente**: Fase 1 · Catálogos (productos, clientes, proveedores) según `PLAN.md`.

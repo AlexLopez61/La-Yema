@@ -47,7 +47,12 @@ const PROJECT = ORDERS.find((o) => o.folio === 'ORD-2026-0029') ?? ORDERS[0]!;
 const CHARGES = [
   { id: 'c1', concept: 'Anticipo 50 %', detail: '11/09/2026 · transferencia', amount: 64200 },
   { id: 'c2', concept: 'Pago a cuadrilla', detail: '13/09/2026 · efectivo', amount: -18400 },
-  { id: 'c3', concept: 'Compra de pintura', detail: '14/09/2026 · tarjeta empresarial', amount: -23380 },
+  {
+    id: 'c3',
+    concept: 'Compra de pintura',
+    detail: '14/09/2026 · tarjeta empresarial',
+    amount: -23380,
+  },
 ];
 
 const STAGES = [
@@ -224,8 +229,7 @@ export function ProjectPageDemo() {
           <TabsContent key={t} value={t} className="data-[state=active]:duration-300">
             <DetailCard className="mt-4 p-5">
               <p className="text-sm text-text-secondary">
-                Contenido del tab «{TAB_LABEL[t]}»: cards de detalle en grid o un M2 dentro del
-                tab.
+                Contenido del tab «{TAB_LABEL[t]}»: cards de detalle en grid o un M2 dentro del tab.
               </p>
             </DetailCard>
           </TabsContent>

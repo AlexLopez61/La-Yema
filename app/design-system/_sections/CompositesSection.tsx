@@ -184,7 +184,13 @@ export function CompositesSection() {
             <DetailCard className="overflow-hidden">
               <OrdersTableHead density="full" />
               {ORDERS.slice(0, 6).map((order, i) => (
-                <OrderRow key={order.id} order={order} index={i} density="full" selected={i === 2} />
+                <OrderRow
+                  key={order.id}
+                  order={order}
+                  index={i}
+                  density="full"
+                  selected={i === 2}
+                />
               ))}
               <OrdersTableFooter orders={ORDERS.slice(0, 6)} />
             </DetailCard>
@@ -417,7 +423,9 @@ function SimpleTableDemo() {
           </TableBody>
           <ShadcnTableFooter className="bg-transparent">
             <TableRow className="hover:bg-transparent">
-              <TableCell className={cn(cellClass, 'font-medium text-text-primary')}>Total</TableCell>
+              <TableCell className={cn(cellClass, 'font-medium text-text-primary')}>
+                Total
+              </TableCell>
               <TableCell
                 className={cn(cellClass, 'text-right font-medium text-text-primary tabular-nums')}
               >

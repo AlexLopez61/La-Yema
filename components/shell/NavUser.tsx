@@ -3,7 +3,9 @@
 import * as React from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { LogOut, MoreVertical, User as UserIcon } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { LogOut, Monitor, Moon, MoreVertical, Sun, User as UserIcon } from 'lucide-react';
+
 import { Avatar } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -11,6 +13,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -24,14 +28,20 @@ import {
 export type NavUserProfile = {
   name: string | null;
   email: string;
-  /** Etiqueta legible del rol («Admin», «Coordinador»). */
+  /** Etiqueta legible del rol («Administrador», «Empleado»). */
   roleLabel?: string | null;
   avatarUrl?: string | null;
 };
 
+const THEMES = [
+  { value: 'light', label: 'Claro', icon: Sun },
+  { value: 'dark', label: 'Oscuro', icon: Moon },
+  { value: 'system', label: 'Sistema', icon: Monitor },
+] as const;
+
 /**
- * Pie del sidebar: avatar + nombre + rol, con menú de perfil y cierre de
- * sesión. `onLogout` recibe la acción del proyecto (Server Action, fetch…).
+ * Pie del sidebar: avatar + nombre + rol, con menú de perfil, selector de tema
+ * (claro por defecto) y cierre de sesión. `onLogout` recibe la Server Action.
  */
 export function NavUser({
   user,
@@ -43,8 +53,27 @@ export function NavUser({
   onLogout?: () => void | Promise<void>;
 }) {
   const { isMobile } = useSidebar();
+  const { theme, setTheme } = useTheme();
+  // Hidratación segura sin efecto: false en SSR/primer render, true tras montar.
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const displayName = user.name ?? user.email;
   const avatarName = user.name ?? user.email;
+
+  function handleThemeChange(next: string) {
+    if (typeof document.startViewTransition === 'function') {
+      document.documentElement.setAttribute('data-theme-transitioning', '');
+      const t = document.startViewTransition(() => setTheme(next));
+      t.finished.finally(() => {
+        document.documentElement.removeAttribute('data-theme-transitioning');
+      });
+    } else {
+      setTheme(next);
+    }
+  }
 
   return (
     <SidebarMenu>
@@ -103,6 +132,21 @@ export function NavUser({
                 </DropdownMenuGroup>
               </>
             )}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
+              Tema
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={mounted ? (theme ?? 'light') : undefined}
+              onValueChange={handleThemeChange}
+            >
+              {THEMES.map((t) => (
+                <DropdownMenuRadioItem key={t.value} value={t.value}>
+                  <t.icon className="size-4" strokeWidth={1.5} />
+                  {t.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
             {onLogout && (
               <>
                 <DropdownMenuSeparator />

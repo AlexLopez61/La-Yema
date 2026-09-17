@@ -64,13 +64,12 @@ export const ORDER_STATUS_META: Record<
   cancelada: { label: 'Cancelada', tone: 'danger', dot: 'bg-danger', text: 'text-danger-text' },
 };
 
-export const ORDER_KIND_META: Record<OrderKind, { label: string; icon: LucideIcon; tone: Tone }> =
-  {
-    servicio: { label: 'Servicio', icon: Wrench, tone: 'info' },
-    instalacion: { label: 'Instalación', icon: ClipboardList, tone: 'success' },
-    reparacion: { label: 'Reparación', icon: Wrench, tone: 'warning' },
-    inspeccion: { label: 'Inspección', icon: FileText, tone: 'neutral' },
-  };
+export const ORDER_KIND_META: Record<OrderKind, { label: string; icon: LucideIcon; tone: Tone }> = {
+  servicio: { label: 'Servicio', icon: Wrench, tone: 'info' },
+  instalacion: { label: 'Instalación', icon: ClipboardList, tone: 'success' },
+  reparacion: { label: 'Reparación', icon: Wrench, tone: 'warning' },
+  inspeccion: { label: 'Inspección', icon: FileText, tone: 'neutral' },
+};
 
 export const ORDERS: Order[] = [
   {
@@ -105,7 +104,8 @@ export const ORDERS: Order[] = [
     dueAt: '2026-09-30',
     assigneeId: 'rcanul',
     location: 'Sucursal Montecristo',
-    notes: 'Sustituir 48 lámparas fluorescentes por paneles LED de 40 W. Material lo pone el cliente.',
+    notes:
+      'Sustituir 48 lámparas fluorescentes por paneles LED de 40 W. Material lo pone el cliente.',
   },
   {
     id: 'o-0031',

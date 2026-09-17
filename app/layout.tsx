@@ -11,8 +11,9 @@ import { Toaster } from '@/components/ui/sonner';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Kit Estilo NAJA',
-  description: 'Kit de arranque UI/UX estilo Vercel / Geist',
+  title: { default: 'LA YEMA', template: '%s · LA YEMA' },
+  description:
+    'Sistema administrativo LA YEMA: ventas, cotizaciones, clientes, inventario, cobranza y caja.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -87,7 +87,9 @@ export function HybridDemo({
             <OrdersTableFooter orders={filters.filtered} />
           </>
         }
-        panel={selected ? <OrderPanel order={selected} onClose={() => setSelectedId(null)} /> : null}
+        panel={
+          selected ? <OrderPanel order={selected} onClose={() => setSelectedId(null)} /> : null
+        }
       />
     </div>
   );

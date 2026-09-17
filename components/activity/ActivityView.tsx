@@ -1,0 +1,242 @@
+'use client';
+
+/**
+ * Configuración › Actividad · M1 lista plana sobre `activity_log`: toolbar
+ * con filtros de usuario, entidad y acción (server-driven, en la URL) y card
+ * nivel 3 con filas de 64 px. Sin acciones: es solo lectura.
+ */
+
+import * as React from 'react';
+import type { Route } from 'next';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Activity, ListTree, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+
+import { EmptyState } from '@/components/patterns/EmptyState';
+import { PageContainer } from '@/components/patterns/PageContainer';
+import { PageHeader } from '@/components/patterns/PageHeader';
+import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
+import { TABLE_HEAD_CLASS, TableFooter } from '@/components/shared/DetailPanel';
+import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
+import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import type { ActivityRow } from '@/lib/activity/queries';
+import { CATALOG_META, isCatalogKind } from '@/lib/catalogs/catalogs';
+import { formatDateTime } from '@/lib/i18n/formatters';
+import { cn } from '@/lib/utils';
+
+const GRID = 'grid-cols-[minmax(0,1fr)_140px] sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_140px]';
+
+const ACTION_LABELS: Record<string, string> = {
+  'usuario.creado': 'Usuario creado',
+  'usuario.editado': 'Usuario editado',
+  'usuario.desactivado': 'Usuario desactivado',
+  'usuario.reactivado': 'Usuario reactivado',
+  'usuario.contrasena_restablecida': 'Contraseña restablecida',
+  'rol.creado': 'Rol creado',
+  'rol.editado': 'Rol editado',
+  'rol.desactivado': 'Rol desactivado',
+  'rol.reactivado': 'Rol reactivado',
+  'catalogo.creado': 'Elemento de catálogo agregado',
+  'catalogo.editado': 'Elemento de catálogo editado',
+  'catalogo.desactivado': 'Elemento de catálogo desactivado',
+  'catalogo.reactivado': 'Elemento de catálogo reactivado',
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+  profile: 'Usuario',
+  role: 'Rol',
+};
+
+export function actionLabel(action: string): string {
+  const known = ACTION_LABELS[action];
+  if (known) return known;
+  const text = action.replace(/[._]/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function entityLabel(entity: string): string {
+  if (isCatalogKind(entity)) return CATALOG_META[entity].label;
+  return ENTITY_LABELS[entity] ?? entity;
+}
+
+function iconFor(entity: string): { icon: LucideIcon; tone: 'neutral' | 'info' | 'warning' } {
+  if (entity === 'profile') return { icon: UserRound, tone: 'info' };
+  if (entity === 'role') return { icon: ShieldCheck, tone: 'warning' };
+  if (isCatalogKind(entity)) return { icon: ListTree, tone: 'neutral' };
+  return { icon: Activity, tone: 'neutral' };
+}
+
+function subjectFrom(row: ActivityRow): string | null {
+  const m = row.metadata;
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    const name = m.full_name ?? m.name;
+    if (typeof name === 'string' && name) return name;
+  }
+  return null;
+}
+
+export function ActivityView({
+  rows,
+  facets,
+  users,
+  filters,
+}: {
+  rows: ActivityRow[];
+  facets: { entities: string[]; actions: string[] };
+  users: { id: string; fullName: string }[];
+  filters: { userId?: string; entity?: string; action?: string };
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  function setFilter(key: 'usuario' | 'entidad' | 'accion', value: string | undefined) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(key, value);
+    else params.delete(key);
+    const qs = params.toString();
+    router.replace((qs ? `${pathname}?${qs}` : pathname) as Route);
+  }
+
+  function clearFilters() {
+    router.replace(pathname as Route);
+  }
+
+  const hasFilters = Boolean(filters.userId || filters.entity || filters.action);
+  const userOptions: FilterOption[] = users.map((u) => ({
+    value: u.id,
+    label: u.fullName,
+    avatar: { name: u.fullName },
+  }));
+  const entityOptions: FilterOption[] = facets.entities.map((e) => ({
+    value: e,
+    label: entityLabel(e),
+  }));
+  const actionOptions: FilterOption[] = facets.actions.map((a) => ({
+    value: a,
+    label: actionLabel(a),
+  }));
+
+  return (
+    <PageContainer>
+      <PageHeader
+        breadcrumb={[{ label: 'Configuración', href: '/configuracion' }, { label: 'Actividad' }]}
+        title="Actividad"
+        description="Quién hizo qué y cuándo. Cada operación de escritura deja su registro."
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterSelect
+          label="Usuario"
+          allLabel="Todos"
+          options={userOptions}
+          value={filters.userId}
+          onChange={(v) => setFilter('usuario', v)}
+        />
+        <FilterSelect
+          label="Entidad"
+          allLabel="Todas"
+          options={entityOptions}
+          value={filters.entity}
+          onChange={(v) => setFilter('entidad', v)}
+        />
+        <FilterSelect
+          label="Acción"
+          allLabel="Todas"
+          options={actionOptions}
+          value={filters.action}
+          onChange={(v) => setFilter('accion', v)}
+        />
+        {hasFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            Limpiar filtros
+          </Button>
+        )}
+      </div>
+
+      <div className={cn(DETAIL_CARD_CLASS, 'flex flex-col overflow-hidden')}>
+        <div className={cn(TABLE_HEAD_CLASS, GRID)}>
+          <span className="h-5 leading-5">Acción</span>
+          <span className="hidden h-5 leading-5 sm:block">Usuario</span>
+          <span className="h-5 text-right leading-5">Fecha</span>
+        </div>
+
+        {rows.length === 0 ? (
+          <EmptyState
+            className="min-h-[320px]"
+            icon={<Activity size={24} strokeWidth={1.5} />}
+            title={hasFilters ? 'Sin actividad con esos filtros' : 'Todavía no hay actividad'}
+            description={
+              hasFilters
+                ? 'Prueba con otros filtros o límpialos para ver todo.'
+                : 'Aquí aparecerán las altas, ediciones y demás operaciones del sistema.'
+            }
+            action={
+              hasFilters ? (
+                <Button variant="outline" size="sm" onClick={clearFilters}>
+                  Limpiar filtros
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          rows.map((row, i) => {
+            const { icon, tone } = iconFor(row.entity);
+            const subject = subjectFrom(row);
+            return (
+              <div
+                key={row.id}
+                className={cn(
+                  'border-border-subtle grid min-h-16 items-center gap-x-4 border-b px-4 last:border-0',
+                  i % 2 === 1 && 'bg-bg-base',
+                  GRID,
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-3 py-2">
+                  <IconCircle icon={icon} tone={tone} />
+                  <span className="min-w-0">
+                    <span className="text-text-primary block truncate text-sm font-medium">
+                      {actionLabel(row.action)}
+                      {subject && (
+                        <span className="text-text-secondary font-normal"> · {subject}</span>
+                      )}
+                    </span>
+                    <span className="text-text-tertiary block truncate text-xs">
+                      {entityLabel(row.entity)}
+                      {row.entityId && (
+                        <span className="font-mono"> · {row.entityId.slice(0, 8)}</span>
+                      )}
+                      <span className="sm:hidden"> · {row.user?.fullName ?? 'Sistema'}</span>
+                    </span>
+                  </span>
+                </span>
+                <span className="hidden min-w-0 items-center gap-2 sm:flex">
+                  {row.user ? (
+                    <>
+                      <Avatar name={row.user.fullName} size={24} />
+                      <span className="text-text-secondary truncate text-sm">
+                        {row.user.fullName}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-text-tertiary text-sm">Sistema</span>
+                  )}
+                </span>
+                <span className="text-text-secondary text-right text-sm tabular-nums">
+                  {formatDateTime(row.createdAt)}
+                </span>
+              </div>
+            );
+          })
+        )}
+
+        <TableFooter>
+          <span>
+            {rows.length} {rows.length === 1 ? 'registro' : 'registros'}
+            {rows.length >= 200 && ' · se muestran los 200 más recientes'}
+          </span>
+        </TableFooter>
+      </div>
+    </PageContainer>
+  );
+}

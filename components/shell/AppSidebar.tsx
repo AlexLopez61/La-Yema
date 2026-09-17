@@ -3,7 +3,8 @@
 import * as React from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { Boxes, type LucideIcon } from 'lucide-react';
+import { Egg, type LucideIcon } from 'lucide-react';
+
 import { NavMain } from '@/components/shell/NavMain';
 import { NavUser, type NavUserProfile } from '@/components/shell/NavUser';
 import {
@@ -20,23 +21,23 @@ import { filterNavigation } from '@/lib/navigation';
 type AppSidebarProps = Omit<React.ComponentProps<typeof Sidebar>, 'role'> & {
   /** Nombre e icono de la app en la cabecera del sidebar. */
   brand?: { name: string; href?: Route; icon?: LucideIcon };
-  /** Rol del usuario para filtrar items (`NavItem.roles`). */
-  role: string | null;
+  /** Permisos del usuario: filtran los items (`NavItem.permission`). */
+  permissions: readonly string[];
   user: NavUserProfile;
   profileHref?: Route;
   onLogout?: () => void | Promise<void>;
 };
 
 export function AppSidebar({
-  brand = { name: 'Mi app', icon: Boxes },
-  role,
+  brand = { name: 'LA YEMA', icon: Egg },
+  permissions,
   user,
   profileHref,
   onLogout,
   ...props
 }: AppSidebarProps) {
-  const groups = React.useMemo(() => filterNavigation(role), [role]);
-  const BrandIcon = brand.icon ?? Boxes;
+  const groups = React.useMemo(() => filterNavigation(new Set(permissions)), [permissions]);
+  const BrandIcon = brand.icon ?? Egg;
 
   return (
     <Sidebar collapsible="icon" {...props}>

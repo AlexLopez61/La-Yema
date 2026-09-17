@@ -18,7 +18,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
 
-import { ORDER_KIND_META, ORDER_STATUS_META, personName, type Order, type OrderStatus } from './data';
+import {
+  ORDER_KIND_META,
+  ORDER_STATUS_META,
+  personName,
+  type Order,
+  type OrderStatus,
+} from './data';
 
 export type TableDensity = 'full' | 'compact' | 'minimal';
 
@@ -88,14 +94,21 @@ export function OrderRow({
       <span className="flex h-10 min-w-0 items-center gap-3">
         <IconCircle icon={kind.icon} tone={kind.tone} />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium text-text-primary">{order.title}</span>
+          <span className="block truncate text-sm font-medium text-text-primary">
+            {order.title}
+          </span>
           <span className="block truncate text-xs text-text-tertiary">
             <span className="font-mono">{order.folio}</span> · {kind.label} · Creado el{' '}
             {formatDate(order.createdAt)} por {order.createdBy}
           </span>
         </span>
       </span>
-      <span className={cn('min-w-0 items-center gap-2', density === 'full' ? 'hidden lg:flex' : 'hidden')}>
+      <span
+        className={cn(
+          'min-w-0 items-center gap-2',
+          density === 'full' ? 'hidden lg:flex' : 'hidden',
+        )}
+      >
         <Avatar name={order.client} size={24} square={order.clientIsCompany} />
         <span className="truncate text-sm text-text-secondary">{order.client}</span>
       </span>
@@ -105,7 +118,12 @@ export function OrderRow({
       <span className={cn('text-sm text-text-secondary tabular-nums', SECONDARY[density])}>
         {formatDate(order.dueAt)}
       </span>
-      <span className={cn('min-w-0 items-center gap-2', density === 'full' ? 'hidden lg:flex' : 'hidden')}>
+      <span
+        className={cn(
+          'min-w-0 items-center gap-2',
+          density === 'full' ? 'hidden lg:flex' : 'hidden',
+        )}
+      >
         <Avatar name={assignee} size={20} />
         <span className="truncate text-sm text-text-secondary">{assignee}</span>
       </span>

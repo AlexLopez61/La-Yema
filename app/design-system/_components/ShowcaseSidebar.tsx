@@ -294,9 +294,7 @@ function CategoryBlock({
         } hover:bg-bg-elevated`}
       >
         <Icon className="size-4 shrink-0" strokeWidth={1.5} />
-        <span className="flex-1 truncate text-left text-xs font-medium">
-          {category.label}
-        </span>
+        <span className="flex-1 truncate text-left text-xs font-medium">{category.label}</span>
         <ChevronDown
           className={`size-3.5 shrink-0 transition-transform duration-150 ${
             open ? '' : '-rotate-90'

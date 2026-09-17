@@ -207,11 +207,7 @@ export function DateRangePicker({
           <ChevronDown className="-mr-1 size-3 opacity-60" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        align={align}
-        className="w-auto p-0"
-        sideOffset={6}
-      >
+      <PopoverContent align={align} className="w-auto p-0" sideOffset={6}>
         <div className="flex flex-col sm:flex-row">
           <div className="flex shrink-0 flex-col gap-0.5 border-b p-2 sm:border-b-0 sm:border-r">
             {presets.map((p) => {
@@ -251,18 +247,10 @@ export function DateRangePicker({
                   : 'Selecciona inicio y fin'}
               </span>
               <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setOpen(false)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
                   Cancelar
                 </Button>
-                <Button
-                  size="sm"
-                  onClick={applyCustom}
-                  disabled={!draft?.from || !draft?.to}
-                >
+                <Button size="sm" onClick={applyCustom} disabled={!draft?.from || !draft?.to}>
                   Aplicar
                 </Button>
               </div>

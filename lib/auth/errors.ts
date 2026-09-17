@@ -1,0 +1,40 @@
+/**
+ * Traduce los códigos que lanzan las RPCs (`raise exception '<codigo>'`) y los
+ * errores comunes de Postgres a mensajes en español para la UI.
+ */
+
+const RPC_MESSAGES: Record<string, string> = {
+  not_authenticated: 'Tu sesión no es válida. Vuelve a iniciar sesión.',
+  permission_denied: 'No tienes permiso para realizar esta acción.',
+  hierarchy_violation: 'Solo puedes gestionar usuarios y roles de un nivel inferior al tuyo.',
+  self_edit: 'No puedes editar tu propio usuario desde aquí.',
+  user_not_found: 'El usuario no existe.',
+  role_not_found: 'El rol no existe o está inactivo.',
+  invalid_name: 'Escribe un nombre de al menos 2 caracteres.',
+  role_name_taken: 'Ya existe un rol con ese nombre.',
+  permission_unknown: 'Uno de los permisos seleccionados no existe.',
+  permission_not_owned: 'Solo puedes asignar permisos que tú también tienes.',
+  system_role: 'Los roles del sistema no se pueden desactivar.',
+  role_in_use: 'Este rol tiene usuarios activos. Reasígnalos antes de desactivarlo.',
+  last_admin: 'No se puede desactivar al último administrador activo.',
+  system_category: 'Las categorías del sistema no se pueden desactivar.',
+  folio_prefix_required: 'Falta el prefijo del folio.',
+};
+
+type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };
+
+export function rpcErrorMessage(
+  error: PgLikeError | null | undefined,
+  fallback = 'No se pudo completar la operación. Inténtalo de nuevo.',
+): string {
+  if (!error) return fallback;
+  const code = (error.message ?? '').trim();
+  const known = RPC_MESSAGES[code];
+  if (known) return known;
+  if (error.code === '42501' || /row-level security/i.test(error.message ?? '')) {
+    return RPC_MESSAGES.permission_denied!;
+  }
+  if (error.code === '23505') return 'Ya existe un registro con ese nombre.';
+  if (error.code === '23503') return 'El registro está en uso y no se puede modificar así.';
+  return fallback;
+}
