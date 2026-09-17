@@ -21,7 +21,7 @@ export type Database = {
           entity: string
           entity_id: string | null
           id: number
-          metadata: NonNullable<Json>
+          metadata: Json
           user_id: string | null
         }
         Insert: {
@@ -30,7 +30,7 @@ export type Database = {
           entity: string
           entity_id?: string | null
           id?: never
-          metadata?: NonNullable<Json>
+          metadata?: Json
           user_id?: string | null
         }
         Update: {
@@ -39,13 +39,14 @@ export type Database = {
           entity?: string
           entity_id?: string | null
           id?: never
-          metadata?: NonNullable<Json>
+          metadata?: Json
           user_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "activity_log_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -218,6 +219,7 @@ export type Database = {
           {
             foreignKeyName: "profiles_role_id_fkey"
             columns: ["role_id"]
+            isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["id"]
           },
@@ -243,12 +245,14 @@ export type Database = {
           {
             foreignKeyName: "role_permissions_permission_key_fkey"
             columns: ["permission_key"]
+            isOneToOne: false
             referencedRelation: "permissions"
             referencedColumns: ["key"]
           },
           {
             foreignKeyName: "role_permissions_role_id_fkey"
             columns: ["role_id"]
+            isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["id"]
           },
@@ -331,9 +335,9 @@ export type Database = {
       }
       assert_manageable_level: { Args: { p_level: number }; Returns: undefined }
       assert_permission: { Args: { p_key: string }; Returns: undefined }
-      current_role_level: { Args: Record<PropertyKey, never>; Returns: number }
+      current_role_level: { Args: never; Returns: number }
       has_permission: { Args: { p_key: string }; Returns: boolean }
-      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_active_user: { Args: never; Returns: boolean }
       log_activity: {
         Args: {
           p_action: string
@@ -343,7 +347,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_permissions: { Args: never; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
       save_role: {
         Args: {
