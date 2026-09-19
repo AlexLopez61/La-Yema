@@ -46,6 +46,16 @@ const RPC_MESSAGES: Record<string, string> = {
   duplicate_line: 'Una presentación aparece en más de una línea.',
   invalid_price: 'El precio no puede ser negativo.',
   purchase_category_missing: 'Falta la categoría de egresos «Compra de huevo».',
+  customer_not_found: 'El cliente no existe.',
+  customer_inactive: 'El cliente está inactivo: reactívalo para cotizarle o venderle.',
+  customer_price_not_found: 'El precio especial no existe.',
+  invalid_range: 'El vencimiento no puede ser anterior al inicio.',
+  invalid_valid_until: 'La vigencia no puede terminar antes de la fecha de la cotización.',
+  invalid_discount: 'El descuento no es válido.',
+  discount_exceeds_subtotal: 'El descuento global no puede ser mayor que el subtotal.',
+  quote_not_found: 'La cotización no existe.',
+  quote_converted: 'Esta cotización ya se convirtió en venta y no se puede editar.',
+  not_implemented: 'Esta función todavía no está disponible.',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

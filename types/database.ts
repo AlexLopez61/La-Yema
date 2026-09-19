@@ -52,6 +52,70 @@ export type Database = {
           },
         ]
       }
+      customer_prices: {
+        Row: {
+          created_at: string
+          customer_id: string
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          notes: string | null
+          presentation_id: string
+          price: number
+          starts_at: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          presentation_id: string
+          price: number
+          starts_at?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          presentation_id?: string
+          price?: number
+          starts_at?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_prices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_prices_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_prices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_types: {
         Row: {
           created_at: string
@@ -673,6 +737,161 @@ export type Database = {
           },
         ]
       }
+      quote_lines: {
+        Row: {
+          id: string
+          line_discount_pct: number
+          presentation_id: string
+          price_source: Database["public"]["Enums"]["price_source"]
+          product_id: string
+          qty: number
+          quote_id: string
+          sort_order: number
+          subtotal: number | null
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          line_discount_pct?: number
+          presentation_id: string
+          price_source: Database["public"]["Enums"]["price_source"]
+          product_id: string
+          qty: number
+          quote_id: string
+          sort_order?: number
+          subtotal?: number | null
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          line_discount_pct?: number
+          presentation_id?: string
+          price_source?: Database["public"]["Enums"]["price_source"]
+          product_id?: string
+          qty?: number
+          quote_id?: string
+          sort_order?: number
+          subtotal?: number | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_lines_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_totals"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "quote_lines_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          address: string | null
+          created_at: string
+          customer_id: string
+          date: string
+          delivery_references: string | null
+          folio: string
+          global_discount: number
+          id: string
+          location: string | null
+          notes: string | null
+          proposed_payment:
+            | Database["public"]["Enums"]["sale_payment_method"]
+            | null
+          public_token: string
+          sale_id: string | null
+          status: Database["public"]["Enums"]["quote_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+          user_id: string | null
+          valid_until: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          customer_id: string
+          date?: string
+          delivery_references?: string | null
+          folio: string
+          global_discount?: number
+          id?: string
+          location?: string | null
+          notes?: string | null
+          proposed_payment?:
+            | Database["public"]["Enums"]["sale_payment_method"]
+            | null
+          public_token?: string
+          sale_id?: string | null
+          status?: Database["public"]["Enums"]["quote_status"]
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id?: string | null
+          valid_until: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          customer_id?: string
+          date?: string
+          delivery_references?: string | null
+          folio?: string
+          global_discount?: number
+          id?: string
+          location?: string | null
+          notes?: string | null
+          proposed_payment?:
+            | Database["public"]["Enums"]["sale_payment_method"]
+            | null
+          public_token?: string
+          sale_id?: string | null
+          status?: Database["public"]["Enums"]["quote_status"]
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id?: string | null
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       role_permissions: {
         Row: {
           created_at: string
@@ -926,6 +1145,60 @@ export type Database = {
       }
     }
     Views: {
+      customer_prices_status: {
+        Row: {
+          created_at: string | null
+          customer_id: string | null
+          ends_at: string | null
+          id: string | null
+          is_active: boolean | null
+          notes: string | null
+          presentation_id: string | null
+          price: number | null
+          starts_at: string | null
+          status: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          customer_id?: string | null
+          ends_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          notes?: string | null
+          presentation_id?: string | null
+          price?: number | null
+          starts_at?: string | null
+          status?: never
+        }
+        Update: {
+          created_at?: string | null
+          customer_id?: string | null
+          ends_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          notes?: string | null
+          presentation_id?: string | null
+          price?: number | null
+          starts_at?: string | null
+          status?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_prices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_prices_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_balances: {
         Row: {
           product_id: string | null
@@ -1024,6 +1297,10 @@ export type Database = {
       assert_manageable_level: { Args: { p_level: number }; Returns: undefined }
       assert_permission: { Args: { p_key: string }; Returns: undefined }
       business_today: { Args: never; Returns: string }
+      convert_quote_to_sale: {
+        Args: { p_payment?: Json; p_quote_id: string; p_warehouse_id: string }
+        Returns: string
+      }
       create_product: {
         Args: {
           p_base_unit: string
@@ -1035,6 +1312,8 @@ export type Database = {
         Returns: string
       }
       current_role_level: { Args: never; Returns: number }
+      get_public_quote: { Args: { p_token: string }; Returns: Json }
+      has_any_permission: { Args: { p_keys: string[] }; Returns: boolean }
       has_permission: { Args: { p_key: string }; Returns: boolean }
       is_active_user: { Args: never; Returns: boolean }
       lock_stock: {
@@ -1050,8 +1329,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      mark_quote_sent: { Args: { p_id: string }; Returns: undefined }
       my_permissions: { Args: never; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
+      quote_effective_status: {
+        Args: {
+          p_status: Database["public"]["Enums"]["quote_status"]
+          p_valid_until: string
+        }
+        Returns: Database["public"]["Enums"]["quote_status"]
+      }
       receive_purchase: { Args: { payload: Json }; Returns: Json }
       register_shrinkage: {
         Args: {
@@ -1062,6 +1349,33 @@ export type Database = {
           p_warehouse_id: string
         }
         Returns: Json
+      }
+      resolve_price: {
+        Args: {
+          p_customer_id: string
+          p_presentation_id: string
+          p_qty: number
+        }
+        Returns: {
+          price: number
+          source: Database["public"]["Enums"]["price_source"]
+        }[]
+      }
+      resolve_prices: {
+        Args: { p_customer_id: string; p_lines: Json }
+        Returns: Json
+      }
+      save_customer_price: {
+        Args: {
+          p_customer_id: string
+          p_ends_at?: string
+          p_id?: string
+          p_notes?: string
+          p_presentation_id: string
+          p_price: number
+          p_starts_at?: string
+        }
+        Returns: string
       }
       save_presentation: {
         Args: {
@@ -1077,6 +1391,7 @@ export type Database = {
         }
         Returns: string
       }
+      save_quote: { Args: { payload: Json }; Returns: Json }
       save_role: {
         Args: {
           p_id?: string
@@ -1085,6 +1400,10 @@ export type Database = {
           p_permission_keys: string[]
         }
         Returns: string
+      }
+      set_customer_price_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
       }
       set_presentation_active: {
         Args: { p_active: boolean; p_id: string }
@@ -1120,7 +1439,10 @@ export type Database = {
         | "traslado_entrada"
         | "cancelacion"
       money_method: "efectivo" | "transferencia" | "tarjeta"
+      price_source: "especial" | "mayoreo" | "general" | "manual"
       price_tier: "general" | "mayoreo"
+      quote_status: "borrador" | "enviada" | "convertida" | "vencida"
+      sale_payment_method: "efectivo" | "transferencia" | "tarjeta" | "credito"
       warehouse_kind: "bodega" | "vehiculo"
     }
     CompositeTypes: {
@@ -1259,7 +1581,10 @@ export const Constants = {
         "cancelacion",
       ],
       money_method: ["efectivo", "transferencia", "tarjeta"],
+      price_source: ["especial", "mayoreo", "general", "manual"],
       price_tier: ["general", "mayoreo"],
+      quote_status: ["borrador", "enviada", "convertida", "vencida"],
+      sale_payment_method: ["efectivo", "transferencia", "tarjeta", "credito"],
       warehouse_kind: ["bodega", "vehiculo"],
     },
   },

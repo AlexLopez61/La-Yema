@@ -1,15 +1,23 @@
+import * as React from 'react';
 import type { Metadata } from 'next';
 
-import { ModulePlaceholder } from '@/components/shell/ModulePlaceholder';
+import { QuotesView } from '@/components/quotes/QuotesView';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
-import { findNavItem } from '@/lib/navigation';
-
-const ITEM = findNavItem('/cotizaciones');
+import { listQuotes } from '@/lib/quotes/queries';
 
 export const metadata: Metadata = { title: 'Cotizaciones' };
 
-/** Relleno hasta que el módulo se construya con su molde (PLAN.md). */
-export default async function Page() {
+/**
+ * Cotizaciones · M2 lista + ficha en panel (`?ver=`) con `cotizaciones.ver`.
+ * Alta, edición y duplicado en la página enfocada M7 (`/cotizaciones/nueva`).
+ */
+export default async function CotizacionesPage() {
   await requirePagePermission('cotizaciones.ver');
-  return <ModulePlaceholder title="Cotizaciones" description={ITEM?.description} />;
+  const quotes = await listQuotes();
+
+  return (
+    <React.Suspense fallback={null}>
+      <QuotesView quotes={quotes} />
+    </React.Suspense>
+  );
 }

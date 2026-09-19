@@ -12,6 +12,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   Activity,
   Boxes,
+  FileText,
   ListTree,
   ShieldCheck,
   ShoppingCart,
@@ -53,6 +54,13 @@ const ACTION_LABELS: Record<string, string> = {
   'inventario.traslado': 'Traslado entre almacenes',
   'inventario.merma': 'Merma registrada',
   'compra.registrada': 'Compra registrada',
+  'precio.creado': 'Precio especial creado',
+  'precio.editado': 'Precio especial editado',
+  'precio.desactivado': 'Precio especial desactivado',
+  'precio.reactivado': 'Precio especial reactivado',
+  'cotizacion.creada': 'Cotización creada',
+  'cotizacion.editada': 'Cotización editada',
+  'cotizacion.enviada': 'Cotización enviada',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -63,6 +71,7 @@ const ENTITY_LABELS: Record<string, string> = {
   supplier: 'Proveedor',
   inventory_movement: 'Movimiento de inventario',
   purchase: 'Compra',
+  quote: 'Cotización',
 };
 
 export function actionLabel(action: string): string {
@@ -85,6 +94,7 @@ function iconFor(entity: string): {
   if (entity === 'role') return { icon: ShieldCheck, tone: 'warning' };
   if (entity === 'inventory_movement') return { icon: Boxes, tone: 'neutral' };
   if (entity === 'purchase') return { icon: ShoppingCart, tone: 'success' };
+  if (entity === 'quote') return { icon: FileText, tone: 'info' };
   if (isCatalogKind(entity)) return { icon: ListTree, tone: 'neutral' };
   return { icon: Activity, tone: 'neutral' };
 }
@@ -102,6 +112,17 @@ function subjectFrom(row: ActivityRow): string | null {
 function operationDetail(row: ActivityRow): string | null {
   const m = row.metadata;
   if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  if (row.entity === 'quote') {
+    const quoteParts: string[] = [];
+    if (typeof m.folio === 'string') quoteParts.push(m.folio);
+    const quoteTotal = Number(m.total);
+    if (Number.isFinite(quoteTotal)) quoteParts.push(formatCurrency(quoteTotal));
+    return quoteParts.length > 0 ? quoteParts.join(' · ') : null;
+  }
+  if (row.entity === 'customer' && typeof m.presentation === 'string') {
+    const price = Number(m.price);
+    return Number.isFinite(price) ? `${m.presentation} · ${formatCurrency(price)}` : m.presentation;
+  }
   if (row.entity === 'purchase') {
     const purchaseParts: string[] = [];
     if (typeof m.folio === 'string') purchaseParts.push(m.folio);

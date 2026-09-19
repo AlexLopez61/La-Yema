@@ -5,8 +5,12 @@ import type { Database } from '@/types/database';
 
 import { readSupabaseEnv } from './env';
 
-/** Rutas sin sesión. `/design-system` es la referencia viva del kit. */
-const PUBLIC_PREFIXES = ['/login', '/design-system', '/api/health'];
+/**
+ * Rutas sin sesión. `/design-system` es la referencia viva del kit; `/c` es la
+ * página pública de cotización (por token) y `/api/quotes` su PDF, que valida
+ * por sí mismo sesión o token.
+ */
+const PUBLIC_PREFIXES = ['/login', '/design-system', '/api/health', '/c', '/api/quotes'];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

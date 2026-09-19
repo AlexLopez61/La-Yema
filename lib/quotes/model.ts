@@ -1,0 +1,155 @@
+/**
+ * Cotizaciones: tipos y helpers compartidos por servidor, cliente, PDF y
+ * página pública (sin dependencias de servidor).
+ */
+
+import type { PriceSource } from '@/lib/finance/pricing';
+import type { Database } from '@/types/database';
+
+export type QuoteStatus = Database['public']['Enums']['quote_status'];
+export type SalePaymentMethod = Database['public']['Enums']['sale_payment_method'];
+
+export const QUOTE_STATUSES: QuoteStatus[] = ['borrador', 'enviada', 'convertida', 'vencida'];
+
+export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
+  borrador: 'Borrador',
+  enviada: 'Enviada',
+  convertida: 'Convertida',
+  vencida: 'Vencida',
+};
+
+export const QUOTE_STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'success' | 'warning'> = {
+  borrador: 'neutral',
+  enviada: 'info',
+  convertida: 'success',
+  vencida: 'warning',
+};
+
+export function isQuoteStatus(value: string | null | undefined): value is QuoteStatus {
+  return typeof value === 'string' && (QUOTE_STATUSES as string[]).includes(value);
+}
+
+export const SALE_PAYMENT_METHODS: SalePaymentMethod[] = [
+  'efectivo',
+  'transferencia',
+  'tarjeta',
+  'credito',
+];
+
+export const SALE_PAYMENT_METHOD_LABEL: Record<SalePaymentMethod, string> = {
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
+  tarjeta: 'Tarjeta',
+  credito: 'Crédito',
+};
+
+/** Días de vigencia por defecto de una cotización nueva (igual que `save_quote`). */
+export const QUOTE_VALID_DAYS = 15;
+
+/**
+ * «Vencida» no se guarda: una cotización en borrador o enviada vence sola al
+ * pasar `validUntil` (espejo de `quote_effective_status` en SQL).
+ */
+export function effectiveQuoteStatus(
+  stored: QuoteStatus,
+  validUntil: string,
+  today: string,
+): QuoteStatus {
+  if ((stored === 'borrador' || stored === 'enviada') && validUntil < today) return 'vencida';
+  return stored;
+}
+
+export type QuoteLineRow = {
+  id: string;
+  product: { id: string; name: string; baseUnit: string };
+  presentation: { id: string; name: string };
+  qty: number;
+  unitPrice: number;
+  priceSource: PriceSource;
+  lineDiscountPct: number;
+  subtotal: number;
+};
+
+export type QuoteRow = {
+  id: string;
+  folio: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  validUntil: string;
+  /** Estado efectivo (ya con el vencimiento derivado). */
+  status: QuoteStatus;
+  customer: { id: string; name: string; businessName: string | null; phone: string | null };
+  proposedPayment: SalePaymentMethod | null;
+  globalDiscount: number;
+  subtotal: number;
+  total: number;
+  location: string | null;
+  address: string | null;
+  deliveryReferences: string | null;
+  notes: string | null;
+  publicToken: string;
+  createdAt: string;
+  user: { id: string; fullName: string } | null;
+  lines: QuoteLineRow[];
+};
+
+export const QUOTES_LIMIT = 300;
+
+/** Lo que imprimen el PDF y la página pública (`get_public_quote`). */
+export type PrintableQuote = {
+  id: string;
+  folio: string;
+  date: string;
+  validUntil: string;
+  status: QuoteStatus;
+  customer: { name: string; businessName: string | null; phone: string | null };
+  seller: string | null;
+  proposedPayment: SalePaymentMethod | null;
+  globalDiscount: number;
+  subtotal: number;
+  total: number;
+  location: string | null;
+  address: string | null;
+  deliveryReferences: string | null;
+  notes: string | null;
+  lines: {
+    product: string;
+    presentation: string;
+    qty: number;
+    unitPrice: number;
+    lineDiscountPct: number;
+    subtotal: number;
+  }[];
+};
+
+export function toPrintable(quote: QuoteRow): PrintableQuote {
+  return {
+    id: quote.id,
+    folio: quote.folio,
+    date: quote.date,
+    validUntil: quote.validUntil,
+    status: quote.status,
+    customer: {
+      name: quote.customer.name,
+      businessName: quote.customer.businessName,
+      phone: quote.customer.phone,
+    },
+    seller: quote.user?.fullName ?? null,
+    proposedPayment: quote.proposedPayment,
+    globalDiscount: quote.globalDiscount,
+    subtotal: quote.subtotal,
+    total: quote.total,
+    location: quote.location,
+    address: quote.address,
+    deliveryReferences: quote.deliveryReferences,
+    notes: quote.notes,
+    lines: quote.lines.map((l) => ({
+      product: l.product.name,
+      presentation: l.presentation.name,
+      qty: l.qty,
+      unitPrice: l.unitPrice,
+      lineDiscountPct: l.lineDiscountPct,
+      subtotal: l.subtotal,
+    })),
+  };
+}

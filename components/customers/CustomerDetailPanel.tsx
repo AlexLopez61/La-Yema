@@ -2,15 +2,28 @@
 
 /**
  * M3 · Ficha de cliente en panel con tabs Datos · Precios · Historial ·
- * Adeudos (las tres últimas vacías hasta las fases de precios y ventas).
- * Primaria «Editar | ⌄» solo con `clientes.editar`; Desactivar / Reactivar
- * detrás del chevron solo con `clientes.desactivar`.
+ * Adeudos (las dos últimas vacías hasta la fase de ventas). Precios solo con
+ * `precios.ver`: precios especiales por estado, alta y edición en drawer con
+ * `precios.editar`. Primaria «Editar | ⌄» solo con `clientes.editar`;
+ * «Nueva cotización» con `cotizaciones.crear`; Desactivar / Reactivar detrás
+ * del chevron solo con `clientes.desactivar`.
  */
 
 import * as React from 'react';
-import { ExternalLink, Pencil, UserRoundCheck, UserRoundX } from 'lucide-react';
+import type { Route } from 'next';
+import Link from 'next/link';
+import {
+  ExternalLink,
+  FileText,
+  Pencil,
+  Plus,
+  Tag,
+  UserRoundCheck,
+  UserRoundX,
+} from 'lucide-react';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
+import { DenseList, DenseRow, IconCircle } from '@/components/shared/DetailCard';
 import {
   DetailPanelFrame,
   PanelFoot,
@@ -29,11 +42,32 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PRICE_TIER_LABEL } from '@/lib/catalogs/catalogs';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import { CUSTOMER_PRICE_STATUS_LABEL, type CustomerPriceRow } from '@/lib/pricing/model';
 
 type PanelTab = 'datos' | 'precios' | 'historial' | 'adeudos';
 
+const PRICE_TONE = {
+  vigente: 'success',
+  programado: 'info',
+  vencido: 'neutral',
+  inactivo: 'neutral',
+} as const;
+
+function validity(price: CustomerPriceRow): string {
+  if (price.startsAt && price.endsAt) {
+    return `del ${formatDate(price.startsAt)} al ${formatDate(price.endsAt)}`;
+  }
+  if (price.startsAt) return `desde el ${formatDate(price.startsAt)}`;
+  if (price.endsAt) return `hasta el ${formatDate(price.endsAt)}`;
+  return 'sin vencimiento';
+}
+
 export function CustomerDetailPanel({
   customer,
+  prices,
+  canSeePrices,
+  canEditPrices,
+  canQuote,
   canEdit,
   canDeactivate,
   busy,
@@ -41,8 +75,14 @@ export function CustomerDetailPanel({
   onEdit,
   onDeactivate,
   onReactivate,
+  onEditPrice,
 }: {
   customer: CustomerRow;
+  /** Precios especiales de este cliente, vigentes primero. */
+  prices: CustomerPriceRow[];
+  canSeePrices: boolean;
+  canEditPrices: boolean;
+  canQuote: boolean;
   canEdit: boolean;
   canDeactivate: boolean;
   busy: boolean;
@@ -50,11 +90,23 @@ export function CustomerDetailPanel({
   onEdit: () => void;
   onDeactivate: () => void;
   onReactivate: () => void;
+  /** null = alta de precio especial. */
+  onEditPrice: (price: CustomerPriceRow | null) => void;
 }) {
   const headingId = React.useId();
   const [tab, setTab] = React.useState<PanelTab>('datos');
 
   const menu: React.ReactNode[] = [];
+  if (canQuote && customer.isActive) {
+    menu.push(
+      <DropdownMenuItem key="quote" asChild>
+        <Link href={`/cotizaciones/nueva?cliente=${customer.id}` as Route}>
+          <FileText />
+          Nueva cotización
+        </Link>
+      </DropdownMenuItem>,
+    );
+  }
   if (customer.mapsUrl) {
     menu.push(
       <DropdownMenuItem key="maps" asChild>
@@ -128,7 +180,7 @@ export function CustomerDetailPanel({
           <div className="overflow-x-auto pb-px [scrollbar-width:none]">
             <TabsList variant="line" className="w-max min-w-full px-4">
               <TabsTrigger value="datos">Datos</TabsTrigger>
-              <TabsTrigger value="precios">Precios</TabsTrigger>
+              {canSeePrices && <TabsTrigger value="precios">Precios</TabsTrigger>}
               <TabsTrigger value="historial">Historial</TabsTrigger>
               <TabsTrigger value="adeudos">Adeudos</TabsTrigger>
             </TabsList>
@@ -192,11 +244,61 @@ export function CustomerDetailPanel({
           </TabsContent>
 
           <TabsContent value="precios">
-            <EmptyState
-              className="min-h-[240px]"
-              title="Sin precios especiales"
-              description="Aquí verás los precios especiales de este cliente, con su vigencia, cuando se registren."
-            />
+            <div className="flex items-center justify-between gap-3 px-4 pt-4">
+              <p className="text-text-secondary text-sm">
+                Tarifa por defecto:{' '}
+                <span className="text-text-primary font-medium">
+                  {PRICE_TIER_LABEL[customer.priceTier]}
+                </span>
+              </p>
+              {canEditPrices && (
+                <button
+                  type="button"
+                  onClick={() => onEditPrice(null)}
+                  className="text-text-secondary hover:text-text-primary focus-visible:shadow-focus inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs transition-colors outline-none"
+                >
+                  <Plus className="size-3.5" strokeWidth={1.5} />
+                  Agregar precio especial
+                </button>
+              )}
+            </div>
+            {prices.length === 0 ? (
+              <EmptyState
+                className="min-h-[220px]"
+                title="Sin precios especiales"
+                description="Este cliente paga su tarifa por defecto; el mayoreo también aplica por cantidad."
+              />
+            ) : (
+              <DenseList className="mt-3">
+                {prices.map((p) => (
+                  <DenseRow
+                    key={p.id}
+                    lead={<IconCircle icon={Tag} tone={PRICE_TONE[p.status]} />}
+                    title={`${p.productName} · ${p.presentationName}`}
+                    sub={
+                      <span className="tabular-nums">
+                        {CUSTOMER_PRICE_STATUS_LABEL[p.status]} · {validity(p)} · normal{' '}
+                        {formatCurrency(p.generalPrice)}
+                      </span>
+                    }
+                    right={
+                      <span
+                        className={
+                          p.status === 'vigente'
+                            ? 'text-text-primary text-sm font-medium tabular-nums'
+                            : 'text-text-tertiary text-sm tabular-nums'
+                        }
+                      >
+                        {formatCurrency(p.price)}
+                      </span>
+                    }
+                    onClick={canEditPrices ? () => onEditPrice(p) : undefined}
+                    ariaLabel={`Editar el precio especial de ${p.productName} · ${p.presentationName}`}
+                    className="px-4"
+                  />
+                ))}
+              </DenseList>
+            )}
           </TabsContent>
           <TabsContent value="historial">
             <EmptyState

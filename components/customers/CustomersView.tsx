@@ -15,6 +15,7 @@ import { CustomerDetailPanel } from '@/components/customers/CustomerDetailPanel'
 import { CustomerFormSheet } from '@/components/customers/CustomerFormSheet';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
+import { CustomerPriceSheet } from '@/components/pricing/CustomerPriceSheet';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
 import {
   ActiveFilter,
@@ -41,6 +42,7 @@ import type { CatalogItem } from '@/lib/catalogs/catalogs';
 import { setCustomerActiveAction } from '@/lib/customers/actions';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { formatCurrency } from '@/lib/i18n/formatters';
+import type { CustomerPriceRow, PresentationOption } from '@/lib/pricing/model';
 import { cn } from '@/lib/utils';
 
 const GRID_FULL =
@@ -51,16 +53,25 @@ export function CustomersView({
   customers,
   customerTypes,
   zones,
+  prices,
+  presentations,
 }: {
   customers: CustomerRow[];
   customerTypes: CatalogItem[];
   zones: CatalogItem[];
+  /** Precios especiales de todos los clientes (vacío sin `precios.ver`). */
+  prices: CustomerPriceRow[];
+  /** Presentaciones activas para el drawer de precio especial. */
+  presentations: PresentationOption[];
 }) {
   const router = useRouter();
   const permissions = usePermissions();
   const canCreate = permissions.has('clientes.crear');
   const canEdit = permissions.has('clientes.editar');
   const canDeactivate = permissions.has('clientes.desactivar');
+  const canSeePrices = permissions.has('precios.ver');
+  const canEditPrices = permissions.has('precios.editar');
+  const canQuote = permissions.has('cotizaciones.crear');
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
@@ -74,6 +85,11 @@ export function CustomersView({
     open: false,
     customer: null,
   });
+  const [priceSheet, setPriceSheet] = React.useState<{
+    open: boolean;
+    customer: { id: string; name: string } | null;
+    price: CustomerPriceRow | null;
+  }>({ open: false, customer: null, price: null });
   const [deactivateTarget, setDeactivateTarget] = React.useState<CustomerRow | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
@@ -291,6 +307,17 @@ export function CustomersView({
           selected ? (
             <CustomerDetailPanel
               customer={selected}
+              prices={prices.filter((p) => p.customerId === selected.id)}
+              canSeePrices={canSeePrices}
+              canEditPrices={canEditPrices && presentations.length > 0}
+              canQuote={canQuote}
+              onEditPrice={(price) =>
+                setPriceSheet({
+                  open: true,
+                  customer: { id: selected.id, name: selected.name },
+                  price,
+                })
+              }
               canEdit={canEdit}
               canDeactivate={canDeactivate}
               busy={busyId === selected.id}
@@ -315,6 +342,15 @@ export function CustomersView({
           router.refresh();
           setVer(id);
         }}
+      />
+
+      <CustomerPriceSheet
+        open={priceSheet.open}
+        customer={priceSheet.customer}
+        price={priceSheet.price}
+        presentations={presentations}
+        onOpenChange={(o) => setPriceSheet((p) => ({ ...p, open: o }))}
+        onSaved={() => router.refresh()}
       />
 
       <ConfirmActionModal
