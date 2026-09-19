@@ -1,0 +1,341 @@
+'use client';
+
+/**
+ * Clientes · M1 toolbar (buscador con F, Activos · Inactivos · Todos, filtros
+ * de tipo y zona, primaria «Nuevo cliente» solo con `clientes.crear`) + M2
+ * lista + ficha en panel (`?ver=`) con `HybridSplit`.
+ */
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { Plus, Search, SearchX, UserRoundX, Users } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { CustomerDetailPanel } from '@/components/customers/CustomerDetailPanel';
+import { CustomerFormSheet } from '@/components/customers/CustomerFormSheet';
+import { EmptyState } from '@/components/patterns/EmptyState';
+import { PageContainer } from '@/components/patterns/PageContainer';
+import { usePermissions } from '@/components/providers/PermissionsProvider';
+import {
+  ActiveFilter,
+  matchesActiveVista,
+  parseActiveVista,
+} from '@/components/shared/ActiveFilter';
+import { ActiveStatusDot } from '@/components/shared/ActiveStatusDot';
+import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
+import {
+  HybridSplit,
+  TABLE_HEAD_CLASS,
+  TableFooter,
+  tableRowClass,
+} from '@/components/shared/DetailPanel';
+import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
+import { SelectedStripe } from '@/components/shared/SelectedStripe';
+import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
+import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Kbd } from '@/components/ui/kbd';
+import type { CatalogItem } from '@/lib/catalogs/catalogs';
+import { setCustomerActiveAction } from '@/lib/customers/actions';
+import type { CustomerRow } from '@/lib/customers/queries';
+import { formatCurrency } from '@/lib/i18n/formatters';
+import { cn } from '@/lib/utils';
+
+const GRID_FULL =
+  'grid-cols-[minmax(0,1fr)_112px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_150px_112px]';
+const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_112px]';
+
+export function CustomersView({
+  customers,
+  customerTypes,
+  zones,
+}: {
+  customers: CustomerRow[];
+  customerTypes: CatalogItem[];
+  zones: CatalogItem[];
+}) {
+  const router = useRouter();
+  const permissions = usePermissions();
+  const canCreate = permissions.has('clientes.crear');
+  const canEdit = permissions.has('clientes.editar');
+  const canDeactivate = permissions.has('clientes.desactivar');
+
+  const [ver, setVer] = useShallowSearchParam('ver');
+  const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
+  const [tipo, setTipo] = useShallowSearchParam('tipo');
+  const [zona, setZona] = useShallowSearchParam('zona');
+  const [q, setQ] = useShallowSearchParam('q');
+  const vista = parseActiveVista(vistaParam);
+  const query = q ?? '';
+
+  const [sheet, setSheet] = React.useState<{ open: boolean; customer: CustomerRow | null }>({
+    open: false,
+    customer: null,
+  });
+  const [deactivateTarget, setDeactivateTarget] = React.useState<CustomerRow | null>(null);
+  const [busyId, setBusyId] = React.useState<string | null>(null);
+  const searchRef = React.useRef<HTMLInputElement>(null);
+  useSearchShortcut(searchRef);
+
+  const needle = query.trim().toLowerCase();
+  const base = customers.filter((c) => {
+    if (tipo && c.customerTypeId !== tipo) return false;
+    if (zona && c.zoneId !== zona) return false;
+    if (needle) {
+      const hay =
+        `${c.name} ${c.businessName ?? ''} ${c.phone ?? ''} ${c.folio} ${c.email ?? ''}`.toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
+  const counts = {
+    activos: base.filter((c) => c.isActive).length,
+    inactivos: base.filter((c) => !c.isActive).length,
+    todos: base.length,
+  };
+  const filtered = base.filter((c) => matchesActiveVista(vista, c.isActive));
+
+  const selected = ver ? customers.find((c) => c.id === ver) : undefined;
+  const open = selected !== undefined;
+  const hasFilters = Boolean(needle || tipo || zona || vista !== 'activos');
+
+  const typeOptions: FilterOption[] = customerTypes.map((t) => ({ value: t.id, label: t.name }));
+  const zoneOptions: FilterOption[] = zones.map((z) => ({ value: z.id, label: z.name }));
+
+  function clearFilters() {
+    setQ(null, { replace: true, clear: ['tipo', 'zona', 'vista'] });
+  }
+
+  async function setActive(customer: CustomerRow, active: boolean) {
+    setBusyId(customer.id);
+    const res = await setCustomerActiveAction(customer.id, active);
+    setBusyId(null);
+    if (!res.ok) {
+      toast.error(res.error);
+      return false;
+    }
+    toast.success(active ? `${customer.name} reactivado` : `${customer.name} desactivado`);
+    router.refresh();
+    return true;
+  }
+
+  const grid = open ? GRID_COMPACT : GRID_FULL;
+  const secondary = open ? 'hidden' : 'hidden lg:block';
+
+  return (
+    <PageContainer>
+      {/* Toolbar (M1) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-72">
+          <Search
+            aria-hidden
+            className="text-text-tertiary pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+            strokeWidth={1.5}
+          />
+          <Input
+            ref={searchRef}
+            value={query}
+            onChange={(e) => setQ(e.target.value, { replace: true })}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') e.currentTarget.blur();
+            }}
+            placeholder="Buscar por nombre, negocio, teléfono o folio…"
+            aria-label="Buscar clientes"
+            className="bg-bg-surface h-8 pr-9 pl-8"
+          />
+          <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
+        </div>
+        <ActiveFilter
+          vista={vista}
+          counts={counts}
+          onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
+        />
+        <FilterSelect
+          label="Tipo"
+          allLabel="Todos"
+          options={typeOptions}
+          value={tipo ?? undefined}
+          onChange={(v) => setTipo(v ?? null)}
+        />
+        <FilterSelect
+          label="Zona"
+          allLabel="Todas"
+          options={zoneOptions}
+          value={zona ?? undefined}
+          onChange={(v) => setZona(v ?? null)}
+        />
+        {canCreate && (
+          <Button
+            size="sm"
+            className="ml-auto"
+            onClick={() => setSheet({ open: true, customer: null })}
+          >
+            <Plus className="size-3.5" strokeWidth={1.5} />
+            Nuevo cliente
+          </Button>
+        )}
+      </div>
+
+      {/* Lista + ficha (M2) */}
+      <HybridSplit
+        open={open}
+        panelKey={selected?.id ?? null}
+        wide
+        list={
+          <>
+            <div className={cn(TABLE_HEAD_CLASS, grid)}>
+              <span className="h-5 leading-5">Cliente</span>
+              <span className={cn('h-5 leading-5', secondary)}>Tipo</span>
+              <span className={cn('h-5 leading-5', secondary)}>Zona</span>
+              <span className={cn('h-5 text-right leading-5', secondary)}>Crédito</span>
+              <span className="h-5 leading-5">Estado</span>
+            </div>
+
+            {filtered.length === 0 ? (
+              <EmptyState
+                className="min-h-[320px]"
+                icon={
+                  hasFilters ? (
+                    <SearchX size={24} strokeWidth={1.5} />
+                  ) : (
+                    <Users size={24} strokeWidth={1.5} />
+                  )
+                }
+                title={hasFilters ? 'Sin clientes con esos filtros' : 'Todavía no hay clientes'}
+                description={
+                  hasFilters
+                    ? 'Prueba con otra búsqueda o limpia los filtros.'
+                    : 'Registra tu primer cliente para empezar a vender y cotizar.'
+                }
+                action={
+                  hasFilters ? (
+                    <Button variant="outline" size="sm" onClick={clearFilters}>
+                      Limpiar filtros
+                    </Button>
+                  ) : canCreate ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSheet({ open: true, customer: null })}
+                    >
+                      <Plus className="size-3.5" strokeWidth={1.5} />
+                      Nuevo cliente
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              filtered.map((c, i) => {
+                const isSelected = c.id === selected?.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setVer(c.id)}
+                    aria-current={isSelected ? 'true' : undefined}
+                    className={cn('w-full', tableRowClass(isSelected, i % 2 === 1), grid)}
+                  >
+                    {isSelected && <SelectedStripe />}
+                    <span className="flex h-10 min-w-0 items-center gap-3">
+                      <Avatar name={c.name} size={32} square={Boolean(c.businessName)} />
+                      <span className="min-w-0">
+                        <span className="text-text-primary block truncate text-sm font-medium">
+                          {c.name}
+                        </span>
+                        <span className="text-text-tertiary block truncate text-xs">
+                          <span className="font-mono">{c.folio}</span>
+                          {c.businessName && ` · ${c.businessName}`}
+                          {c.phone && ` · ${c.phone}`}
+                        </span>
+                      </span>
+                    </span>
+                    <span className={cn('text-text-secondary truncate text-sm', secondary)}>
+                      {c.customerTypeName}
+                    </span>
+                    <span className={cn('text-text-secondary truncate text-sm', secondary)}>
+                      {c.zoneName ?? '—'}
+                    </span>
+                    <span
+                      className={cn('text-text-primary text-right text-sm tabular-nums', secondary)}
+                    >
+                      {c.creditLimit > 0 ? (
+                        <>
+                          {formatCurrency(c.creditLimit)}
+                          <span className="text-text-tertiary ml-1 text-xs">
+                            · {c.creditDays} d
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-text-tertiary">Sin crédito</span>
+                      )}
+                    </span>
+                    <span>
+                      <ActiveStatusDot active={c.isActive} />
+                    </span>
+                  </button>
+                );
+              })
+            )}
+
+            <TableFooter>
+              <span>
+                {filtered.length} {filtered.length === 1 ? 'cliente' : 'clientes'}
+              </span>
+              <span>{counts.activos} activos</span>
+            </TableFooter>
+          </>
+        }
+        panel={
+          selected ? (
+            <CustomerDetailPanel
+              customer={selected}
+              canEdit={canEdit}
+              canDeactivate={canDeactivate}
+              busy={busyId === selected.id}
+              onClose={() => setVer(null)}
+              onEdit={() => setSheet({ open: true, customer: selected })}
+              onDeactivate={() => setDeactivateTarget(selected)}
+              onReactivate={() => void setActive(selected, true)}
+            />
+          ) : null
+        }
+      />
+
+      <CustomerFormSheet
+        open={sheet.open}
+        customer={sheet.customer}
+        customerTypes={customerTypes.filter(
+          (t) => t.isActive || t.id === sheet.customer?.customerTypeId,
+        )}
+        zones={zones.filter((z) => z.isActive || z.id === sheet.customer?.zoneId)}
+        onOpenChange={(o) => setSheet((s) => ({ ...s, open: o }))}
+        onSaved={(id) => {
+          router.refresh();
+          setVer(id);
+        }}
+      />
+
+      <ConfirmActionModal
+        open={deactivateTarget !== null}
+        icon={UserRoundX}
+        title={
+          deactivateTarget ? `¿Desactivar a ${deactivateTarget.name}?` : '¿Desactivar cliente?'
+        }
+        description="Dejará de aparecer en ventas y cotizaciones nuevas. Su historial se conserva y puedes reactivarlo cuando quieras."
+        confirmLabel="Desactivar"
+        busyLabel="Desactivando…"
+        busy={deactivateTarget !== null && busyId === deactivateTarget.id}
+        onOpenChange={(o) => {
+          if (!o) setDeactivateTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!deactivateTarget) return;
+          const done = await setActive(deactivateTarget, false);
+          if (done) setDeactivateTarget(null);
+        }}
+      />
+    </PageContainer>
+  );
+}

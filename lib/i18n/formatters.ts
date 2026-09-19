@@ -23,6 +23,13 @@ export function formatCurrencyCompact(n: number): string {
   return currencyCompactFormatter.format(n);
 }
 
+const numberFormatter = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 3 });
+
+/** Cantidades (piezas, factores): separador de miles y hasta 3 decimales. */
+export function formatNumber(n: number): string {
+  return numberFormatter.format(n);
+}
+
 // parseISO (no `new Date(str)`): un date-only como '2026-06-05' debe ser
 // medianoche LOCAL. `new Date` lo parsea como medianoche UTC y en
 // America/Mexico_City (UTC-6) se mostraría el día anterior.

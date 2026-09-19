@@ -19,6 +19,16 @@ const RPC_MESSAGES: Record<string, string> = {
   last_admin: 'No se puede desactivar al último administrador activo.',
   system_category: 'Las categorías del sistema no se pueden desactivar.',
   folio_prefix_required: 'Falta el prefijo del folio.',
+  product_name_taken: 'Ya existe un producto con ese nombre.',
+  product_not_found: 'El producto no existe.',
+  presentation_required: 'Agrega al menos una presentación.',
+  one_default_presentation: 'Solo una presentación puede ser la predeterminada.',
+  presentation_name_taken: 'Ya existe una presentación con ese nombre en este producto.',
+  presentation_not_found: 'La presentación no existe.',
+  default_required: 'Elige otra presentación como predeterminada antes de quitar esta.',
+  default_presentation: 'La presentación predeterminada no se puede desactivar.',
+  invalid_factor: 'El factor debe ser mayor que cero.',
+  supplier_not_found: 'El proveedor no existe.',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

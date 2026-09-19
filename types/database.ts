@@ -79,6 +79,84 @@ export type Database = {
         }
         Relationships: []
       }
+      customers: {
+        Row: {
+          address: string | null
+          branch: string | null
+          business_name: string | null
+          created_at: string
+          credit_days: number
+          credit_limit: number
+          customer_type_id: string
+          email: string | null
+          folio: string
+          id: string
+          is_active: boolean
+          maps_url: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          rfc: string | null
+          updated_at: string
+          zone_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          branch?: string | null
+          business_name?: string | null
+          created_at?: string
+          credit_days?: number
+          credit_limit?: number
+          customer_type_id: string
+          email?: string | null
+          folio: string
+          id?: string
+          is_active?: boolean
+          maps_url?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          rfc?: string | null
+          updated_at?: string
+          zone_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          branch?: string | null
+          business_name?: string | null
+          created_at?: string
+          credit_days?: number
+          credit_limit?: number
+          customer_type_id?: string
+          email?: string | null
+          folio?: string
+          id?: string
+          is_active?: boolean
+          maps_url?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          rfc?: string | null
+          updated_at?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_customer_type_id_fkey"
+            columns: ["customer_type_id"]
+            isOneToOne: false
+            referencedRelation: "customer_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expense_categories: {
         Row: {
           code: string | null
@@ -181,6 +259,95 @@ export type Database = {
           label?: string
           module?: string
           sort_order?: number
+        }
+        Relationships: []
+      }
+      product_presentations: {
+        Row: {
+          created_at: string
+          factor: number
+          general_price: number
+          id: string
+          is_active: boolean
+          is_default: boolean
+          name: string
+          product_id: string
+          purchase_price: number
+          updated_at: string
+          wholesale_min_qty: number | null
+          wholesale_price: number
+        }
+        Insert: {
+          created_at?: string
+          factor: number
+          general_price?: number
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name: string
+          product_id: string
+          purchase_price?: number
+          updated_at?: string
+          wholesale_min_qty?: number | null
+          wholesale_price?: number
+        }
+        Update: {
+          created_at?: string
+          factor?: number
+          general_price?: number
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name?: string
+          product_id?: string
+          purchase_price?: number
+          updated_at?: string
+          wholesale_min_qty?: number | null
+          wholesale_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_presentations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          base_unit: string
+          created_at: string
+          folio: string
+          id: string
+          is_active: boolean
+          min_stock: number
+          name: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          base_unit?: string
+          created_at?: string
+          folio: string
+          id?: string
+          is_active?: boolean
+          min_stock?: number
+          name: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          base_unit?: string
+          created_at?: string
+          folio?: string
+          id?: string
+          is_active?: boolean
+          min_stock?: number
+          name?: string
+          notes?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -291,6 +458,81 @@ export type Database = {
         }
         Relationships: []
       }
+      supplier_products: {
+        Row: {
+          created_at: string
+          product_id: string
+          supplier_id: string
+        }
+        Insert: {
+          created_at?: string
+          product_id: string
+          supplier_id: string
+        }
+        Update: {
+          created_at?: string
+          product_id?: string
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_products_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suppliers: {
+        Row: {
+          address: string | null
+          company: string | null
+          created_at: string
+          email: string | null
+          folio: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          folio: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          folio?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       zones: {
         Row: {
           created_at: string
@@ -335,6 +577,16 @@ export type Database = {
       }
       assert_manageable_level: { Args: { p_level: number }; Returns: undefined }
       assert_permission: { Args: { p_key: string }; Returns: undefined }
+      create_product: {
+        Args: {
+          p_base_unit: string
+          p_min_stock: number
+          p_name: string
+          p_notes?: string
+          p_presentations: Json
+        }
+        Returns: string
+      }
       current_role_level: { Args: never; Returns: number }
       has_permission: { Args: { p_key: string }; Returns: boolean }
       is_active_user: { Args: never; Returns: boolean }
@@ -349,6 +601,20 @@ export type Database = {
       }
       my_permissions: { Args: never; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
+      save_presentation: {
+        Args: {
+          p_factor: number
+          p_general_price: number
+          p_id?: string
+          p_is_default?: boolean
+          p_name: string
+          p_product_id: string
+          p_purchase_price: number
+          p_wholesale_min_qty?: number
+          p_wholesale_price: number
+        }
+        Returns: string
+      }
       save_role: {
         Args: {
           p_id?: string
@@ -358,8 +624,16 @@ export type Database = {
         }
         Returns: string
       }
+      set_presentation_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
       set_role_active: {
         Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
+      set_supplier_products: {
+        Args: { p_product_ids: string[]; p_supplier_id: string }
         Returns: undefined
       }
     }

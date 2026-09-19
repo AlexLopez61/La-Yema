@@ -1,0 +1,50 @@
+import { z } from 'zod';
+
+import {
+  nonNegativeNumber,
+  optionalEmail,
+  optionalPhone,
+  optionalText,
+  optionalUrl,
+} from '@/lib/forms';
+
+const rfc = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .optional()
+  .transform((v) => (v ? v : undefined))
+  .pipe(
+    z
+      .string()
+      .regex(/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/, 'Escribe un RFC válido (12 o 13 caracteres)')
+      .optional(),
+  );
+
+export const customerSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Escribe un nombre de al menos 2 caracteres')
+    .max(120, 'Máximo 120 caracteres'),
+  businessName: optionalText(120, 'Nombre del negocio'),
+  phone: optionalPhone,
+  email: optionalEmail,
+  address: optionalText(200, 'Dirección'),
+  rfc,
+  customerTypeId: z.uuid('Elige el tipo de cliente'),
+  zoneId: z.uuid().nullable().optional(),
+  branch: optionalText(80, 'Sucursal'),
+  creditLimit: nonNegativeNumber('Límite de crédito'),
+  creditDays: z.coerce
+    .number({ message: 'Días de crédito: escribe un número' })
+    .int('Días de crédito: debe ser un entero')
+    .min(0, 'Días de crédito: no puede ser negativo')
+    .max(365, 'Días de crédito: máximo 365'),
+  mapsUrl: optionalUrl,
+  notes: optionalText(500, 'Observaciones'),
+});
+export type CustomerInput = z.input<typeof customerSchema>;
+
+export const updateCustomerSchema = customerSchema.extend({ id: z.uuid() });
+export type UpdateCustomerInput = z.input<typeof updateCustomerSchema>;
