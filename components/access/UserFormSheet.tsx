@@ -2,7 +2,7 @@
 
 /**
  * M6 · Alta y edición de usuario en drawer: `Sheet sm:max-w-md`, header
- * fijo, body de `FormCard`s (Datos · Acceso) y footer fijo [Cancelar]
+ * fijo, body de `FormCard`s (Datos · Acceso · Reparto) y footer fijo [Cancelar]
  * [Crear usuario | Guardar cambios]. react-hook-form + Zod; el body se monta
  * keyed por usuario para resetear sin `useEffect`.
  */
@@ -11,7 +11,7 @@ import * as React from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KeyRound, UserRound } from 'lucide-react';
+import { KeyRound, Truck, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 
 import type { RoleOption } from '@/components/access/UsersView';
@@ -39,9 +39,11 @@ import type { UserRow } from '@/lib/access/queries';
 import type { ActionResult } from '@/lib/actionResult';
 import { createUserSchema, updateUserSchema } from '@/lib/access/schemas';
 import { createUserAction, updateUserAction } from '@/lib/access/users.actions';
+import { WAREHOUSE_KIND_LABEL, type WarehouseRow } from '@/lib/inventory/model';
 import { cn } from '@/lib/utils';
 
 const FORM_ID = 'user-form';
+const NONE = '__none__';
 
 const CreateSchema = createUserSchema.omit({ defaultWarehouseId: true });
 const EditSchema = updateUserSchema.omit({ defaultWarehouseId: true });
@@ -51,12 +53,14 @@ type FormValues = {
   email: string;
   roleId: string;
   password: string;
+  defaultWarehouseId: string;
 };
 
 export function UserFormSheet({
   open,
   user,
   roles,
+  warehouses,
   onOpenChange,
   onSaved,
 }: {
@@ -65,6 +69,8 @@ export function UserFormSheet({
   user: UserRow | null;
   /** Roles asignables (nivel inferior al del usuario actual). */
   roles: RoleOption[];
+  /** Almacenes activos (más el que ya tenga el usuario, aunque esté inactivo). */
+  warehouses: WarehouseRow[];
   onOpenChange: (open: boolean) => void;
   onSaved: (id: string) => void;
 }) {
@@ -80,7 +86,7 @@ export function UserFormSheet({
           </SheetTitle>
           <SheetDescription>
             {isEdit
-              ? 'Cambia el nombre o el rol. El correo no se modifica desde aquí.'
+              ? 'Cambia el nombre, el rol o el almacén. El correo no se modifica desde aquí.'
               : 'La cuenta queda activa de inmediato con la contraseña inicial que definas.'}
           </SheetDescription>
         </SheetHeader>
@@ -90,6 +96,7 @@ export function UserFormSheet({
             key={user?.id ?? 'new'}
             user={user}
             roles={roles}
+            warehouses={warehouses}
             onPending={setPending}
             onSaved={(id) => {
               onSaved(id);
@@ -114,11 +121,13 @@ export function UserFormSheet({
 function UserForm({
   user,
   roles,
+  warehouses,
   onPending,
   onSaved,
 }: {
   user: UserRow | null;
   roles: RoleOption[];
+  warehouses: WarehouseRow[];
   onPending: (pending: boolean) => void;
   onSaved: (id: string) => void;
 }) {
@@ -133,12 +142,14 @@ function UserForm({
             roleId: EditSchema.shape.roleId,
             email: z.string(),
             password: z.string(),
+            defaultWarehouseId: z.string(),
           })
         : z.object({
             fullName: CreateSchema.shape.fullName,
             email: CreateSchema.shape.email,
             roleId: CreateSchema.shape.roleId,
             password: CreateSchema.shape.password,
+            defaultWarehouseId: z.string(),
           }),
     [isEdit],
   );
@@ -156,6 +167,7 @@ function UserForm({
       email: user?.email ?? '',
       roleId: user?.roleId ?? (roles.length === 1 ? roles[0]!.id : ''),
       password: '',
+      defaultWarehouseId: user?.defaultWarehouseId ?? '',
     },
   });
 
@@ -168,6 +180,7 @@ function UserForm({
         id: user.id,
         fullName: values.fullName,
         roleId: values.roleId,
+        defaultWarehouseId: values.defaultWarehouseId || null,
       });
       res = r.ok ? { ok: true, data: { id: user.id } } : r;
     } else {
@@ -176,6 +189,7 @@ function UserForm({
         email: values.email,
         roleId: values.roleId,
         password: values.password,
+        defaultWarehouseId: values.defaultWarehouseId || null,
       });
     }
     onPending(false);
@@ -278,6 +292,41 @@ function UserForm({
             />
           </Field>
         )}
+      </FormCard>
+
+      <FormCard icon={Truck} title="Reparto" hint="De dónde descuentan sus ventas">
+        <Field
+          label="Almacén por defecto"
+          hint="Se preselecciona al vender o trasladar; siempre se puede cambiar."
+          error={errors.defaultWarehouseId?.message}
+        >
+          <Controller
+            control={control}
+            name="defaultWarehouseId"
+            render={({ field }) => (
+              <Select
+                value={field.value || NONE}
+                onValueChange={(v) => field.onChange(v === NONE ? '' : v)}
+              >
+                <SelectTrigger className={cn(SELECT_CLASS, 'bg-bg-base')}>
+                  <SelectValue placeholder="Sin almacén" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>Sin almacén</SelectItem>
+                  {warehouses.map((w) => (
+                    <SelectItem key={w.id} value={w.id} textValue={w.name}>
+                      {w.name}
+                      <span className="text-text-tertiary text-xs">
+                        {WAREHOUSE_KIND_LABEL[w.kind].toLowerCase()}
+                        {!w.isActive && ' · inactivo'}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </Field>
       </FormCard>
 
       <ActionErrorAlert state={alert} />

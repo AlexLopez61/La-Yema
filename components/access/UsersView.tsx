@@ -35,6 +35,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import type { UserRow } from '@/lib/access/queries';
 import { setUserActiveAction } from '@/lib/access/users.actions';
+import type { WarehouseRow } from '@/lib/inventory/model';
 import { cn } from '@/lib/utils';
 
 export type RoleOption = { id: string; name: string; level: number; isSystem: boolean };
@@ -72,11 +73,13 @@ export function StatusDot({ active }: { active: boolean }) {
 export function UsersView({
   users,
   roles,
+  warehouses,
   me,
   canManageAccounts,
 }: {
   users: UserRow[];
   roles: RoleOption[];
+  warehouses: WarehouseRow[];
   me: { id: string; roleLevel: number };
   /** Hay service_role en el servidor: se pueden crear cuentas y restablecer contraseñas. */
   canManageAccounts: boolean;
@@ -316,6 +319,9 @@ export function UsersView({
           selected ? (
             <UserDetailPanel
               user={selected}
+              warehouseName={
+                warehouses.find((w) => w.id === selected.defaultWarehouseId)?.name ?? null
+              }
               manageable={canManage(selected)}
               isSelf={selected.id === me.id}
               canManageAccounts={canManageAccounts}
@@ -334,6 +340,7 @@ export function UsersView({
         open={sheet.open}
         user={sheet.user}
         roles={assignableRoles}
+        warehouses={warehouses.filter((w) => w.isActive || w.id === sheet.user?.defaultWarehouseId)}
         onOpenChange={(o) => setSheet((s) => ({ ...s, open: o }))}
         onSaved={(id) => {
           router.refresh();

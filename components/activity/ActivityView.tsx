@@ -9,7 +9,7 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Activity, ListTree, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+import { Activity, Boxes, ListTree, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
@@ -21,7 +21,8 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import type { ActivityRow } from '@/lib/activity/queries';
 import { CATALOG_META, isCatalogKind } from '@/lib/catalogs/catalogs';
-import { formatDateTime } from '@/lib/i18n/formatters';
+import { formatCurrency, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
+import { unitLabel } from '@/lib/products/model';
 import { cn } from '@/lib/utils';
 
 const GRID = 'grid-cols-[minmax(0,1fr)_140px] sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_140px]';
@@ -40,11 +41,18 @@ const ACTION_LABELS: Record<string, string> = {
   'catalogo.editado': 'Elemento de catálogo editado',
   'catalogo.desactivado': 'Elemento de catálogo desactivado',
   'catalogo.reactivado': 'Elemento de catálogo reactivado',
+  'inventario.ajuste': 'Ajuste de inventario',
+  'inventario.traslado': 'Traslado entre almacenes',
+  'inventario.merma': 'Merma registrada',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
   profile: 'Usuario',
   role: 'Rol',
+  product: 'Producto',
+  customer: 'Cliente',
+  supplier: 'Proveedor',
+  inventory_movement: 'Movimiento de inventario',
 };
 
 export function actionLabel(action: string): string {
@@ -62,6 +70,7 @@ export function entityLabel(entity: string): string {
 function iconFor(entity: string): { icon: LucideIcon; tone: 'neutral' | 'info' | 'warning' } {
   if (entity === 'profile') return { icon: UserRound, tone: 'info' };
   if (entity === 'role') return { icon: ShieldCheck, tone: 'warning' };
+  if (entity === 'inventory_movement') return { icon: Boxes, tone: 'neutral' };
   if (isCatalogKind(entity)) return { icon: ListTree, tone: 'neutral' };
   return { icon: Activity, tone: 'neutral' };
 }
@@ -73,6 +82,27 @@ function subjectFrom(row: ActivityRow): string | null {
     if (typeof name === 'string' && name) return name;
   }
   return null;
+}
+
+/** Detalle de las operaciones de inventario: cantidad, almacenes y egreso. */
+function inventoryDetail(row: ActivityRow): string | null {
+  const m = row.metadata;
+  if (row.entity !== 'inventory_movement' || !m || typeof m !== 'object' || Array.isArray(m)) {
+    return null;
+  }
+  const parts: string[] = [];
+  const qty = Number(m.qty_base);
+  if (Number.isFinite(qty) && qty !== 0) {
+    const unit = typeof m.unit === 'string' ? m.unit : 'pieza';
+    const sign = row.action === 'inventario.ajuste' ? (qty > 0 ? '+' : '−') : '';
+    parts.push(`${sign}${formatNumber(Math.abs(qty))} ${unitLabel(unit, Math.abs(qty))}`);
+  }
+  if (typeof m.from === 'string' && typeof m.to === 'string') parts.push(`${m.from} → ${m.to}`);
+  if (typeof m.warehouse === 'string') parts.push(m.warehouse);
+  if (typeof m.reason === 'string' && m.reason) parts.push(m.reason);
+  const amount = Number(m.amount);
+  if (Number.isFinite(amount) && amount > 0) parts.push(`egreso de ${formatCurrency(amount)}`);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 export function ActivityView({
@@ -183,6 +213,7 @@ export function ActivityView({
           rows.map((row, i) => {
             const { icon, tone } = iconFor(row.entity);
             const subject = subjectFrom(row);
+            const detail = inventoryDetail(row);
             return (
               <div
                 key={row.id}
@@ -203,8 +234,12 @@ export function ActivityView({
                     </span>
                     <span className="text-text-tertiary block truncate text-xs">
                       {entityLabel(row.entity)}
-                      {row.entityId && (
-                        <span className="font-mono"> · {row.entityId.slice(0, 8)}</span>
+                      {detail ? (
+                        <span> · {detail}</span>
+                      ) : (
+                        row.entityId && (
+                          <span className="font-mono"> · {row.entityId.slice(0, 8)}</span>
+                        )
                       )}
                       <span className="sm:hidden"> · {row.user?.fullName ?? 'Sistema'}</span>
                     </span>

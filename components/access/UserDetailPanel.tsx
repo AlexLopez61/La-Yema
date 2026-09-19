@@ -28,6 +28,7 @@ import { formatDate } from '@/lib/i18n/formatters';
 
 export function UserDetailPanel({
   user,
+  warehouseName,
   manageable,
   isSelf,
   canManageAccounts,
@@ -39,6 +40,8 @@ export function UserDetailPanel({
   onReactivate,
 }: {
   user: UserRow;
+  /** Nombre del almacén por defecto (null = sin asignar). */
+  warehouseName: string | null;
   manageable: boolean;
   isSelf: boolean;
   canManageAccounts: boolean;
@@ -119,7 +122,7 @@ export function UserDetailPanel({
             <span className="tabular-nums">{user.roleLevel}</span>
           </PanelField>
           <PanelField label="Almacén por defecto">
-            <span className="text-text-tertiary">Se asigna en Inventario</span>
+            {warehouseName ?? <span className="text-text-tertiary">Sin asignar</span>}
           </PanelField>
         </dl>
         <PanelFoot>

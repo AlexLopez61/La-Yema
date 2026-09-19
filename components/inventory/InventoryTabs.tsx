@@ -30,7 +30,9 @@ export function InventoryTabs({
     <PageContainer className="flex h-full min-h-0 flex-col">
       <Tabs
         value={tab}
-        onValueChange={(v) => setTabParam(v === fallback ? null : v, { clear: ['ver', 'q'] })}
+        onValueChange={(v) =>
+          setTabParam(v === fallback ? null : v, { clear: ['ver', 'q', 'vista'] })
+        }
         className="min-h-0 flex-1"
       >
         <TabsList variant="line">

@@ -29,6 +29,15 @@ const RPC_MESSAGES: Record<string, string> = {
   default_presentation: 'La presentación predeterminada no se puede desactivar.',
   invalid_factor: 'El factor debe ser mayor que cero.',
   supplier_not_found: 'El proveedor no existe.',
+  warehouse_not_found: 'El almacén no existe o está inactivo.',
+  warehouse_has_stock:
+    'Este almacén todavía tiene existencia. Trasládala o ajústala a cero antes de desactivarlo.',
+  same_warehouse: 'El almacén destino debe ser distinto del origen.',
+  invalid_qty: 'La cantidad debe ser mayor que cero.',
+  reason_required: 'Elige el motivo del ajuste.',
+  insufficient_stock: 'No alcanza la existencia en ese almacén.',
+  product_inactive: 'El producto está inactivo: reactívalo para darle entradas.',
+  shrinkage_category_missing: 'Falta la categoría de egresos «Merma».',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

@@ -2,27 +2,91 @@ import * as React from 'react';
 import type { Metadata } from 'next';
 
 import { InventoryTabs } from '@/components/inventory/InventoryTabs';
+import { MovementsView } from '@/components/inventory/MovementsView';
+import { StockView } from '@/components/inventory/StockView';
 import { ProductsView } from '@/components/products/ProductsView';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
+import { isMovementKind } from '@/lib/inventory/model';
+import { listMovements, listStock, listWarehouses } from '@/lib/inventory/queries';
 import { listProducts } from '@/lib/products/queries';
+import { resolveDateWindow } from '@/lib/utils/dateWindow';
 
 export const metadata: Metadata = { title: 'Inventario' };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Inventario · M0 con tabs de módulo. En esta fase solo existe Productos
- * (catálogo con presentaciones); Existencias y Movimientos llegan en la fase 2.
- * La página abre con `inventario.ver` o `productos.ver`; cada tab exige el suyo.
+ * Inventario · M0 con tabs de módulo (`?tab=`): Existencias y Movimientos con
+ * `inventario.ver`, Productos con `productos.ver`. La página abre con
+ * cualquiera de los dos. Los filtros de Movimientos viven en la URL
+ * (`?desde&hasta&preset&tipo&almacen&producto`) y se resuelven aquí.
  */
-export default async function InventarioPage() {
+export default async function InventarioPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    desde?: string;
+    hasta?: string;
+    preset?: string;
+    tipo?: string;
+    almacen?: string;
+    producto?: string;
+  }>;
+}) {
   const profile = await requirePagePermission('inventario.ver', 'productos.ver');
+  const canSeeStock = profile.permissions.includes('inventario.ver');
   const canSeeProducts = profile.permissions.includes('productos.ver');
-  const products = canSeeProducts ? await listProducts() : [];
+  const params = await searchParams;
+
+  const dateWindow = resolveDateWindow(params);
+  const kind = isMovementKind(params.tipo) ? params.tipo : undefined;
+  const warehouseId = params.almacen && UUID.test(params.almacen) ? params.almacen : undefined;
+  const productId = params.producto && UUID.test(params.producto) ? params.producto : undefined;
+
+  const [products, warehouses, stock, movements] = await Promise.all([
+    listProducts(),
+    canSeeStock ? listWarehouses() : [],
+    canSeeStock ? listStock() : [],
+    canSeeStock
+      ? listMovements({ from: dateWindow.from, to: dateWindow.to, kind, warehouseId, productId })
+      : [],
+  ]);
+
+  const activeWarehouses = warehouses.filter((w) => w.isActive);
+  const context = {
+    products: products.filter((p) => p.isActive),
+    warehouses: activeWarehouses,
+    stock,
+    defaultWarehouseId: profile.defaultWarehouseId,
+  };
 
   return (
     <React.Suspense fallback={null}>
       <InventoryTabs
-        tabs={[{ value: 'productos', label: 'Productos', visible: canSeeProducts }]}
-        panels={{ productos: <ProductsView products={products} /> }}
+        tabs={[
+          { value: 'existencias', label: 'Existencias', visible: canSeeStock },
+          { value: 'movimientos', label: 'Movimientos', visible: canSeeStock },
+          { value: 'productos', label: 'Productos', visible: canSeeProducts },
+        ]}
+        panels={{
+          existencias: <StockView stock={stock} warehouses={activeWarehouses} context={context} />,
+          movimientos: (
+            <MovementsView
+              movements={movements}
+              warehouses={warehouses}
+              products={products.map((p) => ({ id: p.id, name: p.name }))}
+              filters={{
+                range: { from: dateWindow.from, to: dateWindow.to, preset: dateWindow.preset },
+                isDefaultRange: !params.preset && !params.desde && !params.hasta,
+                kind,
+                warehouseId,
+                productId,
+              }}
+              context={context}
+            />
+          ),
+          productos: <ProductsView products={products} />,
+        }}
       />
     </React.Suspense>
   );

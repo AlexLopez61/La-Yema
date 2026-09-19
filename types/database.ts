@@ -187,6 +187,73 @@ export type Database = {
         }
         Relationships: []
       }
+      expenses: {
+        Row: {
+          amount: number
+          category_id: string
+          concept: string
+          created_at: string
+          date: string
+          id: string
+          method: Database["public"]["Enums"]["money_method"] | null
+          notes: string | null
+          ref_id: string | null
+          ref_type: string | null
+          supplier_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          category_id: string
+          concept: string
+          created_at?: string
+          date?: string
+          id?: string
+          method?: Database["public"]["Enums"]["money_method"] | null
+          notes?: string | null
+          ref_id?: string | null
+          ref_type?: string | null
+          supplier_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          category_id?: string
+          concept?: string
+          created_at?: string
+          date?: string
+          id?: string
+          method?: Database["public"]["Enums"]["money_method"] | null
+          notes?: string | null
+          ref_id?: string | null
+          ref_type?: string | null
+          supplier_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       folio_counters: {
         Row: {
           last_value: number
@@ -234,6 +301,77 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      inventory_movements: {
+        Row: {
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["inventory_movement_kind"]
+          notes: string | null
+          product_id: string
+          qty_base: number
+          reason: string | null
+          ref_id: string | null
+          ref_type: string | null
+          user_id: string | null
+          warehouse_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["inventory_movement_kind"]
+          notes?: string | null
+          product_id: string
+          qty_base: number
+          reason?: string | null
+          ref_id?: string | null
+          ref_type?: string | null
+          user_id?: string | null
+          warehouse_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["inventory_movement_kind"]
+          notes?: string | null
+          product_id?: string
+          qty_base?: number
+          reason?: string | null
+          ref_id?: string | null
+          ref_type?: string | null
+          user_id?: string | null
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_totals"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       permissions: {
         Row: {
@@ -313,6 +451,13 @@ export type Database = {
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "product_presentations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_totals"
+            referencedColumns: ["product_id"]
+          },
         ]
       }
       products: {
@@ -383,6 +528,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_default_warehouse_fk"
+            columns: ["default_warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_role_id_fkey"
             columns: ["role_id"]
@@ -483,6 +635,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "supplier_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_totals"
+            referencedColumns: ["product_id"]
+          },
+          {
             foreignKeyName: "supplier_products_supplier_id_fkey"
             columns: ["supplier_id"]
             isOneToOne: false
@@ -533,6 +692,33 @@ export type Database = {
         }
         Relationships: []
       }
+      warehouses: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          kind: Database["public"]["Enums"]["warehouse_kind"]
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind?: Database["public"]["Enums"]["warehouse_kind"]
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind?: Database["public"]["Enums"]["warehouse_kind"]
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       zones: {
         Row: {
           created_at: string
@@ -559,9 +745,56 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      stock_balances: {
+        Row: {
+          product_id: string | null
+          qty: number | null
+          warehouse_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_totals"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_totals: {
+        Row: {
+          is_low: boolean | null
+          product_id: string | null
+          qty: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      adjust_stock: {
+        Args: {
+          p_notes?: string
+          p_product_id: string
+          p_qty_base: number
+          p_reason: string
+          p_warehouse_id: string
+        }
+        Returns: string
+      }
       admin_set_user_active: {
         Args: { p_active: boolean; p_user_id: string }
         Returns: undefined
@@ -577,6 +810,7 @@ export type Database = {
       }
       assert_manageable_level: { Args: { p_level: number }; Returns: undefined }
       assert_permission: { Args: { p_key: string }; Returns: undefined }
+      business_today: { Args: never; Returns: string }
       create_product: {
         Args: {
           p_base_unit: string
@@ -590,6 +824,10 @@ export type Database = {
       current_role_level: { Args: never; Returns: number }
       has_permission: { Args: { p_key: string }; Returns: boolean }
       is_active_user: { Args: never; Returns: boolean }
+      lock_stock: {
+        Args: { p_product_id: string; p_warehouse_id: string }
+        Returns: number
+      }
       log_activity: {
         Args: {
           p_action: string
@@ -601,6 +839,16 @@ export type Database = {
       }
       my_permissions: { Args: never; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
+      register_shrinkage: {
+        Args: {
+          p_notes?: string
+          p_product_id: string
+          p_qty_base: number
+          p_reason?: string
+          p_warehouse_id: string
+        }
+        Returns: Json
+      }
       save_presentation: {
         Args: {
           p_factor: number
@@ -636,9 +884,30 @@ export type Database = {
         Args: { p_product_ids: string[]; p_supplier_id: string }
         Returns: undefined
       }
+      transfer_stock: {
+        Args: {
+          p_from_warehouse_id: string
+          p_notes?: string
+          p_product_id: string
+          p_qty_base: number
+          p_to_warehouse_id: string
+        }
+        Returns: string
+      }
+      unit_label: { Args: { p_n: number; p_unit: string }; Returns: string }
     }
     Enums: {
+      inventory_movement_kind:
+        | "compra"
+        | "venta"
+        | "ajuste"
+        | "merma"
+        | "traslado_salida"
+        | "traslado_entrada"
+        | "cancelacion"
+      money_method: "efectivo" | "transferencia" | "tarjeta"
       price_tier: "general" | "mayoreo"
+      warehouse_kind: "bodega" | "vehiculo"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -766,7 +1035,18 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      inventory_movement_kind: [
+        "compra",
+        "venta",
+        "ajuste",
+        "merma",
+        "traslado_salida",
+        "traslado_entrada",
+        "cancelacion",
+      ],
+      money_method: ["efectivo", "transferencia", "tarjeta"],
       price_tier: ["general", "mayoreo"],
+      warehouse_kind: ["bodega", "vehiculo"],
     },
   },
 } as const

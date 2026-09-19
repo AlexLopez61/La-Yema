@@ -26,6 +26,7 @@ import {
   type CatalogItem,
   type CatalogKind,
 } from '@/lib/catalogs/catalogs';
+import { WAREHOUSE_KIND_LABEL } from '@/lib/inventory/model';
 import { cn } from '@/lib/utils';
 
 const HEAD_CLASS = 'text-text-tertiary h-9 text-xs font-normal';
@@ -72,6 +73,7 @@ export function CatalogCard({
               {meta.hasPriceTier && (
                 <TableHead className={HEAD_CLASS}>Tarifa por defecto</TableHead>
               )}
+              {meta.hasWarehouseKind && <TableHead className={HEAD_CLASS}>Tipo</TableHead>}
               <TableHead className={cn(HEAD_CLASS, 'w-10 px-0')}>
                 <span className="sr-only">Acciones</span>
               </TableHead>
@@ -97,6 +99,11 @@ export function CatalogCard({
                 {meta.hasPriceTier && (
                   <TableCell className="text-text-secondary h-10">
                     {item.defaultPriceTier ? PRICE_TIER_LABEL[item.defaultPriceTier] : '—'}
+                  </TableCell>
+                )}
+                {meta.hasWarehouseKind && (
+                  <TableCell className="text-text-secondary h-10">
+                    {item.warehouseKind ? WAREHOUSE_KIND_LABEL[item.warehouseKind] : '—'}
                   </TableCell>
                 )}
                 <TableCell className="h-10 px-0 text-right">
