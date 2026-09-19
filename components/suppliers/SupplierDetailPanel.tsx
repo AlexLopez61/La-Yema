@@ -2,12 +2,15 @@
 
 /**
  * M3 · Ficha de proveedor en panel con tabs Datos · Compras · Precios (las
- * dos últimas vacías hasta la fase de compras). Primaria «Editar | ⌄» con
- * `proveedores.editar`; Desactivar / Reactivar con `proveedores.desactivar`.
+ * dos últimas solo con `compras.ver`). Primaria «Editar | ⌄» con
+ * `proveedores.editar`; «Registrar compra» con `compras.registrar`;
+ * Desactivar / Reactivar con `proveedores.desactivar`.
  */
 
 import * as React from 'react';
-import { Package, Pencil, Truck, TruckElectric } from 'lucide-react';
+import type { Route } from 'next';
+import Link from 'next/link';
+import { Package, Pencil, ShoppingCart, Tag, Truck, TruckElectric } from 'lucide-react';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { DenseList, DenseRow, IconCircle } from '@/components/shared/DetailCard';
@@ -26,13 +29,18 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatDate } from '@/lib/i18n/formatters';
+import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import type { SupplierPriceEntry, SupplierPurchaseSummary } from '@/lib/purchases/model';
 import type { SupplierRow } from '@/lib/suppliers/queries';
 
 type PanelTab = 'datos' | 'compras' | 'precios';
 
 export function SupplierDetailPanel({
   supplier,
+  purchases,
+  prices,
+  canSeePurchases,
+  canRegisterPurchase,
   canEdit,
   canDeactivate,
   busy,
@@ -43,6 +51,12 @@ export function SupplierDetailPanel({
   onReactivate,
 }: {
   supplier: SupplierRow;
+  /** Compras de este proveedor, más recientes primero. */
+  purchases: SupplierPurchaseSummary[];
+  /** Historial de precios de este proveedor, más reciente primero. */
+  prices: SupplierPriceEntry[];
+  canSeePurchases: boolean;
+  canRegisterPurchase: boolean;
   canEdit: boolean;
   canDeactivate: boolean;
   busy: boolean;
@@ -55,7 +69,33 @@ export function SupplierDetailPanel({
   const headingId = React.useId();
   const [tab, setTab] = React.useState<PanelTab>('datos');
 
+  // Un renglón por presentación: el primero es el último precio, el resto su historial.
+  const priceGroups = React.useMemo(() => {
+    const groups = new Map<string, SupplierPriceEntry[]>();
+    for (const entry of prices) {
+      const list = groups.get(entry.presentationId) ?? [];
+      list.push(entry);
+      groups.set(entry.presentationId, list);
+    }
+    return [...groups.values()].sort((a, b) =>
+      `${a[0]!.productName} ${a[0]!.presentationName}`.localeCompare(
+        `${b[0]!.productName} ${b[0]!.presentationName}`,
+        'es',
+      ),
+    );
+  }, [prices]);
+
   const menu: React.ReactNode[] = [];
+  if (canRegisterPurchase && supplier.isActive) {
+    menu.push(
+      <DropdownMenuItem key="purchase" asChild>
+        <Link href={`/compras/nueva?proveedor=${supplier.id}` as Route}>
+          <ShoppingCart />
+          Registrar compra
+        </Link>
+      </DropdownMenuItem>,
+    );
+  }
   if (canEdit) {
     menu.push(
       <DropdownMenuItem key="products" onSelect={onEditProducts}>
@@ -127,8 +167,8 @@ export function SupplierDetailPanel({
           <div className="overflow-x-auto pb-px [scrollbar-width:none]">
             <TabsList variant="line" className="w-max min-w-full px-4">
               <TabsTrigger value="datos">Datos</TabsTrigger>
-              <TabsTrigger value="compras">Compras</TabsTrigger>
-              <TabsTrigger value="precios">Precios</TabsTrigger>
+              {canSeePurchases && <TabsTrigger value="compras">Compras</TabsTrigger>}
+              {canSeePurchases && <TabsTrigger value="precios">Precios</TabsTrigger>}
             </TabsList>
           </div>
 
@@ -168,18 +208,92 @@ export function SupplierDetailPanel({
           </TabsContent>
 
           <TabsContent value="compras">
-            <EmptyState
-              className="min-h-[240px]"
-              title="Sin compras todavía"
-              description="Las compras registradas a este proveedor aparecerán aquí con su total."
-            />
+            {purchases.length === 0 ? (
+              <EmptyState
+                className="min-h-[240px]"
+                title="Sin compras todavía"
+                description="Las compras registradas a este proveedor aparecerán aquí con su total."
+              />
+            ) : (
+              <>
+                <DenseList className="mt-0 border-t-0">
+                  {purchases.map((p) => (
+                    <DenseRow
+                      key={p.id}
+                      lead={<IconCircle icon={ShoppingCart} tone="success" />}
+                      title={<span className="tabular-nums">{formatDate(p.date)}</span>}
+                      sub={
+                        <>
+                          <span className="font-mono">{p.folio}</span> · {p.lineCount}{' '}
+                          {p.lineCount === 1 ? 'línea' : 'líneas'}
+                        </>
+                      }
+                      right={
+                        <span className="text-text-primary text-sm font-medium tabular-nums">
+                          {formatCurrency(p.total)}
+                        </span>
+                      }
+                      href={`/compras?ver=${p.id}` as Route}
+                      ariaLabel={`Ver la compra ${p.folio}`}
+                      className="px-4"
+                    />
+                  ))}
+                </DenseList>
+                <PanelFoot>
+                  <span>
+                    {purchases.length} {purchases.length === 1 ? 'compra' : 'compras'} por
+                  </span>
+                  <span className="text-text-secondary tabular-nums">
+                    {formatCurrency(purchases.reduce((sum, p) => sum + p.total, 0))}
+                  </span>
+                </PanelFoot>
+              </>
+            )}
           </TabsContent>
           <TabsContent value="precios">
-            <EmptyState
-              className="min-h-[240px]"
-              title="Sin precios de compra"
-              description="El último precio y el historial por producto aparecerán con la primera compra."
-            />
+            {priceGroups.length === 0 ? (
+              <EmptyState
+                className="min-h-[240px]"
+                title="Sin precios de compra"
+                description="El último precio y el historial por producto aparecerán con la primera compra."
+              />
+            ) : (
+              <DenseList className="mt-0 border-t-0">
+                {priceGroups.map((group) => {
+                  const [last, ...previous] = group;
+                  if (!last) return null;
+                  return (
+                    <DenseRow
+                      key={last.presentationId}
+                      lead={<IconCircle icon={Tag} />}
+                      title={`${last.productName} · ${last.presentationName}`}
+                      sub={
+                        <>
+                          <span className="tabular-nums">Último el {formatDate(last.date)}</span>
+                          {previous.length > 0 && (
+                            <span className="tabular-nums">
+                              {' '}
+                              · antes{' '}
+                              {previous
+                                .slice(0, 3)
+                                .map((h) => formatCurrency(h.price))
+                                .join(', ')}
+                              {previous.length > 3 && ` y ${previous.length - 3} más`}
+                            </span>
+                          )}
+                        </>
+                      }
+                      right={
+                        <span className="text-text-primary text-sm font-medium tabular-nums">
+                          {formatCurrency(last.price)}
+                        </span>
+                      }
+                      className="px-4"
+                    />
+                  );
+                })}
+              </DenseList>
+            )}
           </TabsContent>
         </Tabs>
       </PanelHero>

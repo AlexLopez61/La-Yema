@@ -544,6 +544,135 @@ export type Database = {
           },
         ]
       }
+      purchase_lines: {
+        Row: {
+          factor: number
+          id: string
+          presentation_id: string
+          product_id: string
+          purchase_id: string
+          qty: number
+          sort_order: number
+          subtotal: number | null
+          unit_price: number
+        }
+        Insert: {
+          factor: number
+          id?: string
+          presentation_id: string
+          product_id: string
+          purchase_id: string
+          qty: number
+          sort_order?: number
+          subtotal?: number | null
+          unit_price: number
+        }
+        Update: {
+          factor?: number
+          id?: string
+          presentation_id?: string
+          product_id?: string
+          purchase_id?: string
+          qty?: number
+          sort_order?: number
+          subtotal?: number | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_lines_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_totals"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "purchase_lines_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchases: {
+        Row: {
+          created_at: string
+          date: string
+          folio: string
+          id: string
+          notes: string | null
+          payment_method: Database["public"]["Enums"]["money_method"]
+          subtotal: number
+          supplier_id: string
+          total: number
+          user_id: string | null
+          warehouse_id: string
+        }
+        Insert: {
+          created_at?: string
+          date?: string
+          folio: string
+          id?: string
+          notes?: string | null
+          payment_method: Database["public"]["Enums"]["money_method"]
+          subtotal?: number
+          supplier_id: string
+          total?: number
+          user_id?: string | null
+          warehouse_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          folio?: string
+          id?: string
+          notes?: string | null
+          payment_method?: Database["public"]["Enums"]["money_method"]
+          subtotal?: number
+          supplier_id?: string
+          total?: number
+          user_id?: string | null
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchases_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchases_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       role_permissions: {
         Row: {
           created_at: string
@@ -609,6 +738,58 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      supplier_price_history: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          presentation_id: string
+          price: number
+          purchase_id: string | null
+          supplier_id: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          presentation_id: string
+          price: number
+          purchase_id?: string | null
+          supplier_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          presentation_id?: string
+          price?: number
+          purchase_id?: string | null
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_price_history_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_price_history_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_price_history_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       supplier_products: {
         Row: {
@@ -783,6 +964,38 @@ export type Database = {
         }
         Relationships: []
       }
+      supplier_last_prices: {
+        Row: {
+          date: string | null
+          presentation_id: string | null
+          price: number | null
+          purchase_id: string | null
+          supplier_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_price_history_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_price_history_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_price_history_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       adjust_stock: {
@@ -839,6 +1052,7 @@ export type Database = {
       }
       my_permissions: { Args: never; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
+      receive_purchase: { Args: { payload: Json }; Returns: Json }
       register_shrinkage: {
         Args: {
           p_notes?: string

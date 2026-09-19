@@ -38,6 +38,14 @@ const RPC_MESSAGES: Record<string, string> = {
   insufficient_stock: 'No alcanza la existencia en ese almacén.',
   product_inactive: 'El producto está inactivo: reactívalo para darle entradas.',
   shrinkage_category_missing: 'Falta la categoría de egresos «Merma».',
+  invalid_payload: 'Los datos de la operación no son válidos.',
+  supplier_inactive: 'El proveedor está inactivo: reactívalo para registrarle compras.',
+  invalid_payment_method: 'Elige la forma de pago.',
+  invalid_date: 'La fecha no puede ser posterior a hoy.',
+  lines_required: 'Agrega al menos una línea.',
+  duplicate_line: 'Una presentación aparece en más de una línea.',
+  invalid_price: 'El precio no puede ser negativo.',
+  purchase_category_missing: 'Falta la categoría de egresos «Compra de huevo».',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

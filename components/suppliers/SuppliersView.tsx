@@ -38,6 +38,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import type { ProductOption } from '@/lib/products/queries';
+import type { SupplierPurchaseData } from '@/lib/purchases/model';
 import { setSupplierActiveAction } from '@/lib/suppliers/actions';
 import type { SupplierRow } from '@/lib/suppliers/queries';
 import { cn } from '@/lib/utils';
@@ -49,15 +50,20 @@ const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_112px]';
 export function SuppliersView({
   suppliers,
   products,
+  purchaseData,
 }: {
   suppliers: SupplierRow[];
   products: ProductOption[];
+  /** Compras e historial de precios de todos los proveedores (vacío sin `compras.ver`). */
+  purchaseData: SupplierPurchaseData;
 }) {
   const router = useRouter();
   const permissions = usePermissions();
   const canCreate = permissions.has('proveedores.crear');
   const canEdit = permissions.has('proveedores.editar');
   const canDeactivate = permissions.has('proveedores.desactivar');
+  const canSeePurchases = permissions.has('compras.ver');
+  const canRegisterPurchase = permissions.has('compras.registrar');
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
@@ -250,6 +256,10 @@ export function SuppliersView({
           selected ? (
             <SupplierDetailPanel
               supplier={selected}
+              purchases={purchaseData.purchases.filter((p) => p.supplierId === selected.id)}
+              prices={purchaseData.prices.filter((p) => p.supplierId === selected.id)}
+              canSeePurchases={canSeePurchases}
+              canRegisterPurchase={canRegisterPurchase}
               canEdit={canEdit}
               canDeactivate={canDeactivate}
               busy={busyId === selected.id}

@@ -9,7 +9,15 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Activity, Boxes, ListTree, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+import {
+  Activity,
+  Boxes,
+  ListTree,
+  ShieldCheck,
+  ShoppingCart,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
@@ -44,6 +52,7 @@ const ACTION_LABELS: Record<string, string> = {
   'inventario.ajuste': 'Ajuste de inventario',
   'inventario.traslado': 'Traslado entre almacenes',
   'inventario.merma': 'Merma registrada',
+  'compra.registrada': 'Compra registrada',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -53,6 +62,7 @@ const ENTITY_LABELS: Record<string, string> = {
   customer: 'Cliente',
   supplier: 'Proveedor',
   inventory_movement: 'Movimiento de inventario',
+  purchase: 'Compra',
 };
 
 export function actionLabel(action: string): string {
@@ -67,10 +77,14 @@ export function entityLabel(entity: string): string {
   return ENTITY_LABELS[entity] ?? entity;
 }
 
-function iconFor(entity: string): { icon: LucideIcon; tone: 'neutral' | 'info' | 'warning' } {
+function iconFor(entity: string): {
+  icon: LucideIcon;
+  tone: 'neutral' | 'info' | 'warning' | 'success';
+} {
   if (entity === 'profile') return { icon: UserRound, tone: 'info' };
   if (entity === 'role') return { icon: ShieldCheck, tone: 'warning' };
   if (entity === 'inventory_movement') return { icon: Boxes, tone: 'neutral' };
+  if (entity === 'purchase') return { icon: ShoppingCart, tone: 'success' };
   if (isCatalogKind(entity)) return { icon: ListTree, tone: 'neutral' };
   return { icon: Activity, tone: 'neutral' };
 }
@@ -84,12 +98,19 @@ function subjectFrom(row: ActivityRow): string | null {
   return null;
 }
 
-/** Detalle de las operaciones de inventario: cantidad, almacenes y egreso. */
-function inventoryDetail(row: ActivityRow): string | null {
+/** Detalle de las operaciones de inventario y compras: cantidad, almacenes y montos. */
+function operationDetail(row: ActivityRow): string | null {
   const m = row.metadata;
-  if (row.entity !== 'inventory_movement' || !m || typeof m !== 'object' || Array.isArray(m)) {
-    return null;
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  if (row.entity === 'purchase') {
+    const purchaseParts: string[] = [];
+    if (typeof m.folio === 'string') purchaseParts.push(m.folio);
+    if (typeof m.warehouse === 'string') purchaseParts.push(`entra a ${m.warehouse}`);
+    const total = Number(m.total);
+    if (Number.isFinite(total)) purchaseParts.push(formatCurrency(total));
+    return purchaseParts.length > 0 ? purchaseParts.join(' · ') : null;
   }
+  if (row.entity !== 'inventory_movement') return null;
   const parts: string[] = [];
   const qty = Number(m.qty_base);
   if (Number.isFinite(qty) && qty !== 0) {
@@ -213,7 +234,7 @@ export function ActivityView({
           rows.map((row, i) => {
             const { icon, tone } = iconFor(row.entity);
             const subject = subjectFrom(row);
-            const detail = inventoryDetail(row);
+            const detail = operationDetail(row);
             return (
               <div
                 key={row.id}
