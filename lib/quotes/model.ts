@@ -88,6 +88,8 @@ export type QuoteRow = {
   deliveryReferences: string | null;
   notes: string | null;
   publicToken: string;
+  /** Venta en la que se convirtió. */
+  saleId: string | null;
   createdAt: string;
   user: { id: string; fullName: string } | null;
   lines: QuoteLineRow[];

@@ -187,6 +187,15 @@ export function QuoteForm({
   }));
   const totals = documentTotals(numericLines, Number(globalDiscount));
 
+  /** Envío inválido: lleva al primer campo con error (en el celular queda fuera de pantalla). */
+  function onInvalid() {
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`#${FORM_ID} [aria-invalid="true"]`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  }
+
   async function submit(values: QuoteFormValues) {
     setPending(true);
     setAlert({ status: 'success' });
@@ -265,7 +274,12 @@ export function QuoteForm({
       <Topbar title={title} pending={pending} canSubmit />
 
       <main className="animate-in fade-in-0 slide-in-from-bottom-1 mx-auto w-full max-w-[960px] px-4 pt-8 pb-24 duration-300 ease-out motion-reduce:animate-none sm:px-6 sm:pt-10">
-        <form id={FORM_ID} onSubmit={handleSubmit(submit)} className="space-y-6" noValidate>
+        <form
+          id={FORM_ID}
+          onSubmit={handleSubmit(submit, onInvalid)}
+          className="space-y-6"
+          noValidate
+        >
           <SettingsCard
             title="Cliente y condiciones"
             description="El cliente define los precios: especial vigente, mayoreo por tipo o por cantidad, o general."

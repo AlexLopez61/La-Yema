@@ -56,6 +56,22 @@ const RPC_MESSAGES: Record<string, string> = {
   quote_not_found: 'La cotización no existe.',
   quote_converted: 'Esta cotización ya se convirtió en venta y no se puede editar.',
   not_implemented: 'Esta función todavía no está disponible.',
+  quote_expired:
+    'Esta cotización ya venció. Duplícala para cotizar con los precios de hoy y conviértela después.',
+  sale_not_found: 'La venta no existe.',
+  sale_cancelled: 'Esta venta está cancelada.',
+  sale_has_payments: 'Esta venta ya tiene pagos registrados y no se puede cancelar.',
+  sale_already_paid: 'Esta venta ya está pagada.',
+  cancel_reason_required: 'Explica por qué se cancela la venta.',
+  invalid_total: 'El total de la venta debe ser mayor que cero.',
+  invalid_amount: 'El monto debe ser mayor que cero.',
+  invalid_initial_payment: 'El pago inicial no puede ser mayor que el total.',
+  invalid_initial_method: 'Elige cómo se recibió el pago inicial.',
+  payment_exceeds_balance: 'El abono no puede ser mayor que el saldo.',
+  credit_limit_exceeded: 'La venta rebasa el límite de crédito del cliente.',
+  total_below_paid: 'El total no puede quedar por debajo de lo ya cobrado.',
+  paid_sale_total_locked: 'Esta venta ya se cobró completa: su total no puede cambiar.',
+  income_category_missing: 'Falta una categoría de ingresos del sistema.',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

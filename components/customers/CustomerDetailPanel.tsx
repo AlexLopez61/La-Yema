@@ -2,10 +2,12 @@
 
 /**
  * M3 · Ficha de cliente en panel con tabs Datos · Precios · Historial ·
- * Adeudos (las dos últimas vacías hasta la fase de ventas). Precios solo con
+ * Adeudos. Historial (ventas, cotizaciones, pagos) y Adeudos (cuentas por
+ * cobrar con saldo) se cargan al abrir la tab. Precios solo con
  * `precios.ver`: precios especiales por estado, alta y edición en drawer con
  * `precios.editar`. Primaria «Editar | ⌄» solo con `clientes.editar`;
- * «Nueva cotización» con `cotizaciones.crear`; Desactivar / Reactivar detrás
+ * «Nueva venta» con `ventas.crear` y «Nueva cotización» con
+ * `cotizaciones.crear`; Desactivar / Reactivar detrás
  * del chevron solo con `clientes.desactivar`.
  */
 
@@ -17,11 +19,17 @@ import {
   FileText,
   Pencil,
   Plus,
+  Receipt,
   Tag,
   UserRoundCheck,
   UserRoundX,
 } from 'lucide-react';
 
+import {
+  CustomerDebtsTab,
+  CustomerHistoryTab,
+  useCustomerHistory,
+} from '@/components/customers/CustomerHistoryTabs';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { DenseList, DenseRow, IconCircle } from '@/components/shared/DetailCard';
 import {
@@ -68,6 +76,10 @@ export function CustomerDetailPanel({
   canSeePrices,
   canEditPrices,
   canQuote,
+  canSell,
+  canSeeSales,
+  canSeeQuotes,
+  canSeeReceivables,
   canEdit,
   canDeactivate,
   busy,
@@ -83,6 +95,10 @@ export function CustomerDetailPanel({
   canSeePrices: boolean;
   canEditPrices: boolean;
   canQuote: boolean;
+  canSell: boolean;
+  canSeeSales: boolean;
+  canSeeQuotes: boolean;
+  canSeeReceivables: boolean;
   canEdit: boolean;
   canDeactivate: boolean;
   busy: boolean;
@@ -95,8 +111,21 @@ export function CustomerDetailPanel({
 }) {
   const headingId = React.useId();
   const [tab, setTab] = React.useState<PanelTab>('datos');
+  const canSeeHistory = canSeeSales || canSeeQuotes || canSeeReceivables;
+  const canSeeDebts = canSeeSales || canSeeReceivables;
+  const history = useCustomerHistory(customer.id, tab === 'historial' || tab === 'adeudos');
 
   const menu: React.ReactNode[] = [];
+  if (canSell && customer.isActive) {
+    menu.push(
+      <DropdownMenuItem key="sale" asChild>
+        <Link href={`/ventas/nueva?cliente=${customer.id}` as Route}>
+          <Receipt />
+          Nueva venta
+        </Link>
+      </DropdownMenuItem>,
+    );
+  }
   if (canQuote && customer.isActive) {
     menu.push(
       <DropdownMenuItem key="quote" asChild>
@@ -181,8 +210,8 @@ export function CustomerDetailPanel({
             <TabsList variant="line" className="w-max min-w-full px-4">
               <TabsTrigger value="datos">Datos</TabsTrigger>
               {canSeePrices && <TabsTrigger value="precios">Precios</TabsTrigger>}
-              <TabsTrigger value="historial">Historial</TabsTrigger>
-              <TabsTrigger value="adeudos">Adeudos</TabsTrigger>
+              {canSeeHistory && <TabsTrigger value="historial">Historial</TabsTrigger>}
+              {canSeeDebts && <TabsTrigger value="adeudos">Adeudos</TabsTrigger>}
             </TabsList>
           </div>
 
@@ -301,17 +330,17 @@ export function CustomerDetailPanel({
             )}
           </TabsContent>
           <TabsContent value="historial">
-            <EmptyState
-              className="min-h-[240px]"
-              title="Sin movimientos todavía"
-              description="Las ventas, cotizaciones y pagos de este cliente aparecerán aquí."
+            <CustomerHistoryTab
+              state={history}
+              canSeeSales={canSeeSales}
+              canSeeQuotes={canSeeQuotes}
             />
           </TabsContent>
           <TabsContent value="adeudos">
-            <EmptyState
-              className="min-h-[240px]"
-              title="Sin adeudos"
-              description="Las ventas a crédito pendientes de este cliente aparecerán aquí."
+            <CustomerDebtsTab
+              state={history}
+              creditLimit={customer.creditLimit}
+              canSeeReceivables={canSeeReceivables}
             />
           </TabsContent>
         </Tabs>

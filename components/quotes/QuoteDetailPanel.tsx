@@ -3,16 +3,16 @@
 /**
  * M3 · Ficha de cotización en panel: hero con cliente, folio y estado; tile
  * del total; líneas con la fuente del precio y sus descuentos; entrega,
- * observaciones y link público. Primaria «PDF | ⌄» con Compartir, Editar
- * (`cotizaciones.editar`, mientras no esté convertida) y Duplicar
- * (`cotizaciones.crear`). «Convertir en venta» llega con Ventas (fase 5): lo
- * que todavía no se puede hacer no se renderiza.
+ * observaciones y link público. Primaria «PDF | ⌄» con Compartir, Convertir
+ * en venta (`cotizaciones.convertir`, solo si está vigente y sin convertir),
+ * Editar (`cotizaciones.editar`, mientras no esté convertida) y Duplicar
+ * (`cotizaciones.crear`). Una cotización convertida enlaza a su venta.
  */
 
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import { Copy, ExternalLink, FileDown, FileText, Pencil, Share2 } from 'lucide-react';
+import { Copy, ExternalLink, FileDown, FileText, Pencil, Receipt, Share2 } from 'lucide-react';
 
 import { IconCircle } from '@/components/shared/DetailCard';
 import {
@@ -42,19 +42,26 @@ export function QuoteDetailPanel({
   quote,
   canEdit,
   canCreate,
+  canConvert,
+  canSeeSales,
   onClose,
   onShare,
   onCopyLink,
+  onConvert,
 }: {
   quote: QuoteRow;
   canEdit: boolean;
   canCreate: boolean;
+  canConvert: boolean;
+  canSeeSales: boolean;
   onClose: () => void;
   onShare: () => void;
   onCopyLink: () => void;
+  onConvert: () => void;
 }) {
   const headingId = React.useId();
   const editable = canEdit && quote.status !== 'convertida';
+  const convertible = canConvert && (quote.status === 'borrador' || quote.status === 'enviada');
   const pdfHref = `/api/quotes/${quote.id}/pdf`;
 
   const menu: React.ReactNode[] = [
@@ -75,6 +82,24 @@ export function QuoteDetailPanel({
       </a>
     </DropdownMenuItem>,
   ];
+  if (convertible) {
+    menu.unshift(
+      <DropdownMenuItem key="convert" onSelect={onConvert}>
+        <Receipt />
+        Convertir en venta
+      </DropdownMenuItem>,
+    );
+  }
+  if (quote.saleId && canSeeSales) {
+    menu.unshift(
+      <DropdownMenuItem key="sale" asChild>
+        <Link href={`/ventas?ver=${quote.saleId}` as Route}>
+          <Receipt />
+          Ver la venta
+        </Link>
+      </DropdownMenuItem>,
+    );
+  }
   if (editable || canCreate) menu.push(<DropdownMenuSeparator key="sep" />);
   if (editable) {
     menu.push(

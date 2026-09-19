@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
+import { ConvertQuoteModal } from '@/components/quotes/ConvertQuoteModal';
 import { QuoteDetailPanel } from '@/components/quotes/QuoteDetailPanel';
 import { IconCircle } from '@/components/shared/DetailCard';
 import {
@@ -33,6 +34,7 @@ import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import type { WarehouseRow } from '@/lib/inventory/model';
 import { markQuoteSentAction } from '@/lib/quotes/actions';
 import {
   isQuoteStatus,
@@ -70,11 +72,23 @@ function StatusDot({ status }: { status: QuoteStatus }) {
 
 const NEW_QUOTE: Route = '/cotizaciones/nueva';
 
-export function QuotesView({ quotes }: { quotes: QuoteRow[] }) {
+export function QuotesView({
+  quotes,
+  warehouses,
+  defaultWarehouseId,
+}: {
+  quotes: QuoteRow[];
+  /** Almacenes activos, para convertir una cotización en venta. */
+  warehouses: WarehouseRow[];
+  defaultWarehouseId: string | null;
+}) {
   const router = useRouter();
   const permissions = usePermissions();
   const canCreate = permissions.has('cotizaciones.crear');
   const canEdit = permissions.has('cotizaciones.editar');
+  const canConvert = permissions.has('cotizaciones.convertir') && warehouses.length > 0;
+  const canSeeSales = permissions.has('ventas.ver');
+  const [convertTarget, setConvertTarget] = React.useState<QuoteRow | null>(null);
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [estadoParam, setEstadoParam] = useShallowSearchParam('estado');
@@ -306,12 +320,24 @@ export function QuotesView({ quotes }: { quotes: QuoteRow[] }) {
               quote={selected}
               canEdit={canEdit}
               canCreate={canCreate}
+              canConvert={canConvert}
+              canSeeSales={canSeeSales}
+              onConvert={() => setConvertTarget(selected)}
               onClose={() => setVer(null)}
               onShare={() => void share(selected)}
               onCopyLink={() => void copyLink(selected)}
             />
           ) : null
         }
+      />
+
+      <ConvertQuoteModal
+        quote={convertTarget}
+        warehouses={warehouses}
+        defaultWarehouseId={defaultWarehouseId}
+        onOpenChange={(o) => {
+          if (!o) setConvertTarget(null);
+        }}
       />
     </PageContainer>
   );

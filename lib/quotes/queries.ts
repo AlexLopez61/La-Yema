@@ -15,7 +15,7 @@ import type { Json } from '@/types/database';
 export type { PrintableQuote, QuoteRow } from '@/lib/quotes/model';
 
 const QUOTE_SELECT =
-  'id, folio, date, valid_until, status, proposed_payment, global_discount, subtotal, total, location, address, delivery_references, notes, public_token, created_at, customers ( id, name, business_name, phone ), profiles ( id, full_name ), quote_lines ( id, qty, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) )' as const;
+  'id, folio, date, valid_until, status, proposed_payment, global_discount, subtotal, total, location, address, delivery_references, notes, public_token, sale_id, created_at, customers ( id, name, business_name, phone ), profiles ( id, full_name ), quote_lines ( id, qty, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) )' as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -47,6 +47,7 @@ function toQuoteRow(q: QuoteRecord, today: string): QuoteRow {
     deliveryReferences: q.delivery_references,
     notes: q.notes,
     publicToken: q.public_token,
+    saleId: q.sale_id,
     createdAt: q.created_at,
     user: q.profiles ? { id: q.profiles.id, fullName: q.profiles.full_name } : null,
     lines: [...(q.quote_lines ?? [])]

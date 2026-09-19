@@ -72,6 +72,10 @@ export function CustomersView({
   const canSeePrices = permissions.has('precios.ver');
   const canEditPrices = permissions.has('precios.editar');
   const canQuote = permissions.has('cotizaciones.crear');
+  const canSell = permissions.has('ventas.crear');
+  const canSeeSales = permissions.has('ventas.ver');
+  const canSeeQuotes = permissions.has('cotizaciones.ver');
+  const canSeeReceivables = permissions.has('cobranza.ver');
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
@@ -311,6 +315,10 @@ export function CustomersView({
               canSeePrices={canSeePrices}
               canEditPrices={canEditPrices && presentations.length > 0}
               canQuote={canQuote}
+              canSell={canSell}
+              canSeeSales={canSeeSales}
+              canSeeQuotes={canSeeQuotes}
+              canSeeReceivables={canSeeReceivables}
               onEditPrice={(price) =>
                 setPriceSheet({
                   open: true,

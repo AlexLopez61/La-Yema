@@ -14,6 +14,7 @@ import {
   Boxes,
   FileText,
   ListTree,
+  Receipt,
   ShieldCheck,
   ShoppingCart,
   UserRound,
@@ -61,6 +62,11 @@ const ACTION_LABELS: Record<string, string> = {
   'cotizacion.creada': 'Cotización creada',
   'cotizacion.editada': 'Cotización editada',
   'cotizacion.enviada': 'Cotización enviada',
+  'cotizacion.convertida': 'Cotización convertida en venta',
+  'venta.registrada': 'Venta registrada',
+  'venta.modificada': 'Venta modificada',
+  'venta.cancelada': 'Venta cancelada',
+  'cobranza.abono': 'Abono registrado',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -72,6 +78,7 @@ const ENTITY_LABELS: Record<string, string> = {
   inventory_movement: 'Movimiento de inventario',
   purchase: 'Compra',
   quote: 'Cotización',
+  sale: 'Venta',
 };
 
 export function actionLabel(action: string): string {
@@ -95,6 +102,7 @@ function iconFor(entity: string): {
   if (entity === 'inventory_movement') return { icon: Boxes, tone: 'neutral' };
   if (entity === 'purchase') return { icon: ShoppingCart, tone: 'success' };
   if (entity === 'quote') return { icon: FileText, tone: 'info' };
+  if (entity === 'sale') return { icon: Receipt, tone: 'success' };
   if (isCatalogKind(entity)) return { icon: ListTree, tone: 'neutral' };
   return { icon: Activity, tone: 'neutral' };
 }
@@ -112,6 +120,16 @@ function subjectFrom(row: ActivityRow): string | null {
 function operationDetail(row: ActivityRow): string | null {
   const m = row.metadata;
   if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  if (row.entity === 'sale') {
+    const saleParts: string[] = [];
+    if (typeof m.folio === 'string') saleParts.push(m.folio);
+    const amount = Number(m.amount ?? m.total);
+    if (Number.isFinite(amount)) saleParts.push(formatCurrency(amount));
+    const balance = Number(m.balance);
+    if (Number.isFinite(balance) && balance > 0) saleParts.push(`saldo ${formatCurrency(balance)}`);
+    if (typeof m.reason === 'string' && m.reason) saleParts.push(m.reason);
+    return saleParts.length > 0 ? saleParts.join(' · ') : null;
+  }
   if (row.entity === 'quote') {
     const quoteParts: string[] = [];
     if (typeof m.folio === 'string') quoteParts.push(m.folio);
