@@ -50,19 +50,27 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
+  // Una redirección crea otra respuesta: hay que copiarle las cookies que el
+  // refresco de sesión haya escrito, o el navegador se queda con el token viejo.
+  const redirectTo = (url: URL) => {
+    const redirect = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  };
+
   if (!isAuthenticated && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = '';
     if (pathname !== '/') url.searchParams.set('next', pathname + search);
-    return NextResponse.redirect(url);
+    return redirectTo(url);
   }
 
   if (isAuthenticated && pathname === '/login') {
     const url = request.nextUrl.clone();
     url.pathname = '/';
     url.search = '';
-    return NextResponse.redirect(url);
+    return redirectTo(url);
   }
 
   return response;

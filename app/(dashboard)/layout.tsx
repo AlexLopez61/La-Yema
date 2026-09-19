@@ -20,7 +20,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     cookies(),
   ]);
 
-  if (!session) redirect('/login');
+  // Si el servidor no reconoce la sesión (usuario borrado, token caducado sin
+  // refresco) o el perfil está desactivado, se cierra la sesión vía /logout:
+  // ir directo a /login entraría en bucle con el middleware, que verifica el
+  // JWT localmente y lo seguiría dando por bueno.
+  if (!session) redirect('/logout?reason=expired');
   if (!profile) redirect('/logout?reason=inactive');
 
   const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';

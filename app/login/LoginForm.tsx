@@ -15,6 +15,7 @@ const initialState: LoginState = { status: 'idle' };
 
 const REASON_MESSAGES: Record<string, string> = {
   inactive: 'Tu cuenta está desactivada. Pide a un administrador que la reactive.',
+  expired: 'Tu sesión terminó. Vuelve a iniciar sesión.',
 };
 
 function SubmitButton() {
