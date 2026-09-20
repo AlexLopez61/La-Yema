@@ -267,13 +267,16 @@ export function SaleForm({
     }));
 
     if (sale) {
-      if (refunds && values.reason.trim().length < 3) {
+      // El resolver de saleSchema recorta reason y refundMethod: se leen en vivo.
+      const reason = getValues('reason') ?? '';
+      const refundMethod = getValues('refundMethod') ?? '';
+      if (refunds && reason.trim().length < 3) {
         setError('reason', { message: 'Explica por qué se regresa dinero' });
         setPending(false);
         onInvalid();
         return;
       }
-      if (needsRefundMethod && !values.refundMethod) {
+      if (needsRefundMethod && !refundMethod) {
         setError('refundMethod', { message: 'Elige cómo se regresa el dinero' });
         setPending(false);
         onInvalid();
@@ -283,8 +286,8 @@ export function SaleForm({
         id: sale.id,
         globalDiscount: values.globalDiscount,
         notes: values.notes,
-        reason: refunds ? values.reason : '',
-        refundMethod: needsRefundMethod ? values.refundMethod : null,
+        reason: refunds ? reason : '',
+        refundMethod: needsRefundMethod ? refundMethod : null,
         lines: lineInputs,
       });
       if (!res.ok) return showFailure(res.error, res.fieldErrors);
