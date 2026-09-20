@@ -60,7 +60,6 @@ const RPC_MESSAGES: Record<string, string> = {
     'Esta cotización ya venció. Duplícala para cotizar con los precios de hoy y conviértela después.',
   sale_not_found: 'La venta no existe.',
   sale_cancelled: 'Esta venta está cancelada.',
-  sale_has_payments: 'Esta venta ya tiene pagos registrados y no se puede cancelar.',
   sale_already_paid: 'Esta venta ya está pagada.',
   cancel_reason_required: 'Explica por qué se cancela la venta.',
   invalid_total: 'El total de la venta debe ser mayor que cero.',
@@ -69,9 +68,26 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_initial_method: 'Elige cómo se recibió el pago inicial.',
   payment_exceeds_balance: 'El abono no puede ser mayor que el saldo.',
   credit_limit_exceeded: 'La venta rebasa el límite de crédito del cliente.',
-  total_below_paid: 'El total no puede quedar por debajo de lo ya cobrado.',
-  paid_sale_total_locked: 'Esta venta ya se cobró completa: su total no puede cambiar.',
   income_category_missing: 'Falta una categoría de ingresos del sistema.',
+  refund_method_required: 'Elige cómo se le regresa el dinero al cliente.',
+  refund_reason_required: 'Explica por qué se regresa dinero al cliente.',
+  refund_category_missing: 'Falta la categoría de egresos «Devolución a cliente».',
+  refund_exceeds_paid: 'No se puede regresar más de lo que el cliente pagó.',
+  invalid_concept: 'Escribe un concepto de al menos 2 caracteres.',
+  category_not_found: 'La categoría no existe o está inactiva.',
+  system_category_manual:
+    'Esa categoría es del sistema: sus movimientos se generan solos desde ventas, compras e inventario.',
+  entry_not_found: 'El movimiento no existe.',
+  entry_not_manual:
+    'Los movimientos automáticos se corrigen desde su origen (venta, compra o merma).',
+  entry_voided: 'Este movimiento ya está anulado.',
+  entry_in_closed_cut:
+    'Este movimiento ya entró en un corte de caja cerrado: corrígelo con un movimiento contrario.',
+  void_reason_required: 'Explica por qué se anula.',
+  invalid_closing_date: 'El corte solo puede llevar la fecha de hoy o la de ayer.',
+  closing_date_taken: 'Ya existe un corte con esa fecha o una posterior.',
+  invalid_opening_cash: 'La caja inicial no puede ser negativa.',
+  invalid_counted_cash: 'El efectivo contado no puede ser negativo.',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

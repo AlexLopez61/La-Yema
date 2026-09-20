@@ -18,6 +18,10 @@ export type SaleFormValues = {
   globalDiscount: string;
   notes: string;
   lines: QuoteLineValues[];
+  /** Solo en edición, cuando el total baja de lo cobrado: por qué se regresa dinero. */
+  reason: string;
+  /** Solo en edición con devolución: cómo se regresa el dinero. */
+  refundMethod: MoneyMethod | '';
 };
 
 export const EMPTY_SALE_LINE = EMPTY_QUOTE_LINE;
@@ -35,6 +39,8 @@ export function newSaleValues(options: {
     globalDiscount: '',
     notes: '',
     lines: [EMPTY_SALE_LINE],
+    reason: '',
+    refundMethod: '',
   };
 }
 
@@ -51,6 +57,8 @@ export function saleToFormValues(sale: SaleRow): SaleFormValues {
     initialPaymentMethod: '',
     globalDiscount: sale.globalDiscount > 0 ? String(sale.globalDiscount) : '',
     notes: sale.notes ?? '',
+    reason: '',
+    refundMethod: '',
     lines: sale.lines.map((l) => ({
       presentationId: l.presentation.id,
       qty: String(l.qty),

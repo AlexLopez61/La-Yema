@@ -17,34 +17,34 @@
 
 ## 1. Decisiones ya tomadas (no volver a preguntar)
 
-| Tema                  | Decisión                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stack                 | Next.js 15 App Router, React 19, TypeScript strict, Tailwind v4, shadcn new-york (del kit), Supabase (Postgres, Auth, RLS), Vercel          |
-| Repo                  | `la-yema-app`, privado, creado desde la plantilla `AlexLopez61/kit-estilo-naja-ui-ux`                                                       |
-| Tenancy               | Instancia única para LA YEMA. Sin `tenant_id`.                                                                                              |
-| Tema                  | Claro por defecto, selector claro/oscuro en `NavUser`                                                                                       |
-| Auth                  | Email + contraseña. Sin registro público; las cuentas las crea un usuario con permiso                                                       |
-| Usuarios              | Roles con **nivel** jerárquico y permisos configurables desde la app. Roles semilla: Administrador (nivel 1), Empleado (nivel 10)           |
-| Inventario            | Producto base + presentaciones con factor de conversión. La existencia vive en unidad base                                                  |
-| Almacenes             | Bodega + un almacén por vehículo de reparto. Las ventas descuentan del vehículo que entrega                                                 |
-| Mayoreo               | El tipo de cliente fija la tarifa por defecto; la cantidad puede mejorarla (`wholesale_min_qty` por presentación)                           |
-| Precios especiales    | Una sola tabla `customer_prices` por cliente y presentación, con vigencia opcional                                                          |
-| Descuentos            | Por línea y global, ambos                                                                                                                   |
-| Límite de crédito     | Avisa en cliente; el servidor permite continuar solo con `ventas.exceder_credito`                                                           |
-| Cotizaciones          | PDF en servidor + página pública con token; compartir con Web Share API                                                                     |
-| Cancelación de ventas | Permitida con `ventas.cancelar`; revierte inventario; bloqueada si ya hay abonos                                                            |
-| Utilidad estimada     | Ingresos − egresos del periodo. Compras y merma generan egreso automático para que el cálculo sea consistente                               |
-| Merma                 | Movimiento con motivo específico + egreso automático por costo (último precio de compra prorrateado)                                        |
-| Corte de caja         | Uno global por día. Caja inicial = efectivo contado del corte anterior, editable. Ventas en efectivo posteriores al corte caen al siguiente |
-| Dashboard             | Utilidad, egresos y cuentas por cobrar visibles solo con `reportes.ver_finanzas`                                                            |
-| Búsqueda global       | Paleta ⌘K (cmdk) solo para clientes y ventas                                                                                                |
-| Reportes              | Filtros por periodo (M12) y exportación CSV                                                                                                 |
-| Borrado               | Lógico (`is_active`) en todo. Nada se elimina físicamente desde la app                                                                      |
-| Zonas                 | Catálogo editable en Configuración. Cada venta copia la zona del cliente en el momento                                                      |
-| Sucursal              | Campo de texto opcional en cliente, sin lógica                                                                                              |
-| Móvil                 | Admin en escritorio; **Nueva venta**, **Registrar abono** y **Corte** deben funcionar bien en celular. Responsive, sin PWA                  |
-| Dinero                | `numeric(14,2)`; subtotales `GENERATED ALWAYS AS … STORED`; formato con `lib/i18n/formatters`                                               |
-| Folios                | `next_folio(prefix)` en SQL: `CLI-`, `PRD-`, `PRV-`, `CMP-`, `COT-`, `VTA-`, `CTE-`                                                         |
+| Tema                  | Decisión                                                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stack                 | Next.js 15 App Router, React 19, TypeScript strict, Tailwind v4, shadcn new-york (del kit), Supabase (Postgres, Auth, RLS), Vercel                               |
+| Repo                  | `la-yema-app`, privado, creado desde la plantilla `AlexLopez61/kit-estilo-naja-ui-ux`                                                                            |
+| Tenancy               | Instancia única para LA YEMA. Sin `tenant_id`.                                                                                                                   |
+| Tema                  | Claro por defecto, selector claro/oscuro en `NavUser`                                                                                                            |
+| Auth                  | Email + contraseña. Sin registro público; las cuentas las crea un usuario con permiso                                                                            |
+| Usuarios              | Roles con **nivel** jerárquico y permisos configurables desde la app. Roles semilla: Administrador (nivel 1), Empleado (nivel 10)                                |
+| Inventario            | Producto base + presentaciones con factor de conversión. La existencia vive en unidad base                                                                       |
+| Almacenes             | Bodega + un almacén por vehículo de reparto. Las ventas descuentan del vehículo que entrega                                                                      |
+| Mayoreo               | El tipo de cliente fija la tarifa por defecto; la cantidad puede mejorarla (`wholesale_min_qty` por presentación)                                                |
+| Precios especiales    | Una sola tabla `customer_prices` por cliente y presentación, con vigencia opcional                                                                               |
+| Descuentos            | Por línea y global, ambos                                                                                                                                        |
+| Límite de crédito     | Avisa en cliente; el servidor permite continuar solo con `ventas.exceder_credito`                                                                                |
+| Cotizaciones          | PDF en servidor + página pública con token; compartir con Web Share API                                                                                          |
+| Cancelación de ventas | Permitida con `ventas.cancelar`; revierte inventario. Con pagos: se anula el cobro si aún no entra a un corte, si no se devuelve (egreso «Devolución a cliente») |
+| Utilidad estimada     | Ingresos − egresos del periodo. Compras y merma generan egreso automático para que el cálculo sea consistente                                                    |
+| Merma                 | Movimiento con motivo específico + egreso automático por costo (último precio de compra prorrateado)                                                             |
+| Corte de caja         | Uno global por día (hoy o ayer si quedó sin corte). Caja inicial = contado del corte anterior, editable. Lo posterior al corte cae al siguiente                  |
+| Dashboard             | Utilidad, egresos y cuentas por cobrar visibles solo con `reportes.ver_finanzas`                                                                                 |
+| Búsqueda global       | Paleta ⌘K (cmdk) solo para clientes y ventas                                                                                                                     |
+| Reportes              | Filtros por periodo (M12) y exportación CSV                                                                                                                      |
+| Borrado               | Lógico (`is_active`) en todo. Nada se elimina físicamente desde la app                                                                                           |
+| Zonas                 | Catálogo editable en Configuración. Cada venta copia la zona del cliente en el momento                                                                           |
+| Sucursal              | Campo de texto opcional en cliente, sin lógica                                                                                                                   |
+| Móvil                 | Admin en escritorio; **Nueva venta**, **Registrar abono** y **Corte** deben funcionar bien en celular. Responsive, sin PWA                                       |
+| Dinero                | `numeric(14,2)`; subtotales `GENERATED ALWAYS AS … STORED`; formato con `lib/i18n/formatters`                                                                    |
+| Folios                | `next_folio(prefix)` en SQL: `CLI-`, `PRD-`, `PRV-`, `CMP-`, `COT-`, `VTA-`, `CTE-`                                                                              |
 
 ### Fuera del alcance del precio base (sección 11 de la propuesta)
 
@@ -52,7 +52,7 @@ Facturación, WhatsApp, recordatorios automáticos, rutas, GPS, portal de client
 
 ### Extras acordados que rebasan la propuesta (decidir si se cotizan aparte)
 
-Jerarquía y permisos configurables (2.16 solo pedía dos roles), vehículos como almacenes con traslados, merma con egreso automático, cancelación de ventas, link público de cotización, exportación CSV, búsqueda global.
+Jerarquía y permisos configurables (2.16 solo pedía dos roles), vehículos como almacenes con traslados, merma con egreso automático, cancelación de ventas, link público de cotización, exportación CSV, búsqueda global, **devolución híbrida** (aprobada el 19/09/2026: cancelar y corregir ventas ya cobradas anulando el cobro o devolviendo el dinero según si entró a un corte, con merma opcional del producto dañado) y anulación de ingresos y egresos manuales.
 
 ---
 
@@ -306,6 +306,7 @@ Pantallas
 - [ ] Día con 3 ventas en efectivo, 1 transferencia, 1 egreso de combustible: efectivo esperado correcto
 - [ ] Diferencia negativa se muestra en coral, positiva neutra
 - [ ] Venta en efectivo registrada después del corte no altera el corte cerrado y aparece en el siguiente
+- [ ] Devolución híbrida: cancelar una venta cobrada antes del corte pide la forma de devolución y crea el egreso; una posterior al corte se anula sin egreso; editar a la baja/alza regresa o cobra la diferencia
 
 ---
 

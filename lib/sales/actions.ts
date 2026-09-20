@@ -11,6 +11,7 @@ import {
 } from '@/lib/actionResult';
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
+import type { MoneyMethod } from '@/lib/finance/money';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import { unitLabel } from '@/lib/products/model';
 import type { CustomerHistory } from '@/lib/sales/model';
@@ -47,7 +48,31 @@ const FIELD_BY_ERROR: Record<string, string> = {
   invalid_initial_method: 'initialPaymentMethod',
   discount_exceeds_subtotal: 'globalDiscount',
   lines_required: 'lines',
+  refund_method_required: 'refundMethod',
+  refund_reason_required: 'reason',
+  cancel_reason_required: 'reason',
 };
+
+/** Cómo regresó el dinero de una venta cobrada al cancelarla o reducir su total. */
+export type RefundOutcome = {
+  mode: 'none' | 'anulacion' | 'devolucion';
+  refunded: number;
+  method: MoneyMethod | null;
+};
+
+function refundFrom(
+  result: Record<string, Json | undefined>,
+  key: 'mode' | 'refund_mode',
+): RefundOutcome {
+  const mode = result[key];
+  const method = result.method ?? result.refund_method;
+  return {
+    mode: mode === 'anulacion' || mode === 'devolucion' ? mode : 'none',
+    refunded: Number(result.refunded ?? 0),
+    method:
+      method === 'efectivo' || method === 'transferencia' || method === 'tarjeta' ? method : null,
+  };
+}
 
 function revalidateSales() {
   for (const path of [
@@ -56,6 +81,8 @@ function revalidateSales() {
     '/inventario',
     '/cotizaciones',
     '/clientes',
+    '/caja',
+    '/ingresos-egresos',
   ]) {
     revalidatePath(path);
   }
@@ -96,6 +123,12 @@ async function saleFailure(
       Number(detail.available ?? 0),
     )} y esta venta deja ${formatCurrency(Number(detail.owed ?? 0))} a crédito. Cobra un pago inicial o pide que la autorice alguien con permiso.`;
     return fail(message, { paymentMethod: message });
+  }
+
+  if (error.message === 'permission_denied' && error.details === 'ventas.cancelar') {
+    const message =
+      'Bajar el total de lo ya cobrado regresa dinero al cliente y requiere el permiso de cancelar ventas.';
+    return fail(message, { lines: message });
   }
 
   const message = rpcErrorMessage(error);
@@ -200,7 +233,9 @@ export async function convertQuoteAction(
 /** Modifica líneas, descuento y notas de una venta activa (RPC `update_sale`). */
 export async function updateSaleAction(
   input: UpdateSaleInput,
-): Promise<ActionResult<{ id: string; folio: string; total: number }>> {
+): Promise<
+  ActionResult<{ id: string; folio: string; total: number; refund: RefundOutcome; charged: number }>
+> {
   const auth = await requirePermission('ventas.modificar');
   if (!auth.ok) return auth;
 
@@ -214,6 +249,8 @@ export async function updateSaleAction(
       id: v.id,
       global_discount: v.globalDiscount,
       notes: v.notes ?? null,
+      reason: v.reason ?? null,
+      refund_method: v.refundMethod,
       lines: v.lines.map((l) => ({
         presentation_id: l.presentationId,
         qty: l.qty,
@@ -223,14 +260,6 @@ export async function updateSaleAction(
     } as Json,
   });
   if (error) {
-    if (error.message === 'total_below_paid' || error.message === 'paid_sale_total_locked') {
-      const paid = formatCurrency(Number(error.details ?? 0));
-      const message =
-        error.message === 'total_below_paid'
-          ? `El total no puede quedar por debajo de lo ya cobrado (${paid}).`
-          : `Esta venta ya se cobró completa (${paid}): su total no puede cambiar. Si hubo un error, cancélala y regístrala de nuevo.`;
-      return fail(message, { lines: message });
-    }
     const { data: sale } = await supabase
       .from('sales')
       .select('warehouse_id')
@@ -240,11 +269,17 @@ export async function updateSaleAction(
   }
 
   const result = outcomeFrom(data);
+  const raw =
+    data && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, Json | undefined>)
+      : {};
   revalidateSales();
   return ok({
     id: result.status === 'done' ? result.id : v.id,
     folio: result.status === 'done' ? result.folio : '',
     total: result.status === 'done' ? result.total : 0,
+    refund: refundFrom(raw, 'refund_mode'),
+    charged: Number(raw.charged ?? 0),
   });
 }
 
@@ -282,8 +317,14 @@ export async function registerPaymentAction(
   return ok({ balance: Number((result as Record<string, Json | undefined>).balance ?? 0) });
 }
 
-/** Cancela una venta sin pagos y regresa su inventario (RPC `cancel_sale`). */
-export async function cancelSaleAction(input: CancelSaleInput): Promise<ActionResult<void>> {
+/**
+ * Cancela una venta activa (RPC `cancel_sale`): regresa el inventario y, si
+ * estaba cobrada, anula o devuelve el dinero. Con `damaged` el producto sale
+ * enseguida como merma.
+ */
+export async function cancelSaleAction(
+  input: CancelSaleInput,
+): Promise<ActionResult<RefundOutcome & { shrinkage: number }>> {
   const auth = await requirePermission('ventas.cancelar');
   if (!auth.ok) return auth;
 
@@ -291,19 +332,24 @@ export async function cancelSaleAction(input: CancelSaleInput): Promise<ActionRe
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc('cancel_sale', {
+  const { data, error } = await supabase.rpc('cancel_sale', {
     p_sale_id: parsed.data.saleId,
     p_reason: parsed.data.reason,
+    p_refund_method: parsed.data.refundMethod ?? undefined,
+    p_damaged: parsed.data.damaged ?? false,
   });
   if (error) {
     const message = rpcErrorMessage(error);
-    return error.message === 'cancel_reason_required'
-      ? fail(message, { reason: message })
-      : fail(message);
+    const field = FIELD_BY_ERROR[error.message];
+    return field ? fail(message, { [field]: message }) : fail(message);
   }
 
+  const raw =
+    data && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, Json | undefined>)
+      : {};
   revalidateSales();
-  return ok(undefined);
+  return ok({ ...refundFrom(raw, 'mode'), shrinkage: Number(raw.shrinkage ?? 0) });
 }
 
 /** Historial y adeudos de un cliente para las tabs de su ficha (lectura bajo demanda). */

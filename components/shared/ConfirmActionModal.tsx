@@ -20,6 +20,7 @@ export function ConfirmActionModal({
   busyLabel,
   icon,
   tone = 'danger',
+  size = 'sm',
   busy = false,
   onOpenChange,
   onConfirm,
@@ -33,6 +34,8 @@ export function ConfirmActionModal({
   busyLabel?: string;
   icon?: LucideIcon;
   tone?: 'danger' | 'brand';
+  /** Ancho del modal; `md` cuando el cuerpo lleva varios campos. */
+  size?: 'sm' | 'md';
   busy?: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void | Promise<void>;
@@ -43,7 +46,7 @@ export function ConfirmActionModal({
       onOpenChange={(o) => {
         if (!busy) onOpenChange(o);
       }}
-      size="sm"
+      size={size}
       headerAlign="center"
       footerMuted
       icon={icon}

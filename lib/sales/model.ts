@@ -42,6 +42,12 @@ export type SaleLineRow = {
   subtotal: number;
 };
 
+export const PAYMENT_KIND_LABEL: Record<PaymentKind, string> = {
+  venta: 'Pago al vender',
+  abono: 'Abono',
+  devolucion: 'Devolución al cliente',
+};
+
 export type SalePaymentRow = {
   id: string;
   kind: PaymentKind;
@@ -51,7 +57,36 @@ export type SalePaymentRow = {
   notes: string | null;
   createdAt: string;
   user: { id: string; fullName: string } | null;
+  /** Anulado: no suma en nada (error de captura corregido). */
+  voidedAt: string | null;
+  voidReason: string | null;
+  /** Corte de caja que ya lo incluyó; null = todavía abierto. */
+  cashClosingId: string | null;
 };
+
+/**
+ * Cómo regresa el dinero de una venta cobrada (espejo de `return_sale_money`):
+ * si ningún pago vigente está en un corte cerrado se ANULA (números limpios);
+ * si alguno ya lo está, se DEVUELVE con un egreso y hay que elegir la forma.
+ */
+export type RefundMode = 'anulacion' | 'devolucion';
+
+export function refundModeOf(
+  payments: Pick<SalePaymentRow, 'voidedAt' | 'cashClosingId'>[],
+): RefundMode {
+  return payments.some((p) => p.voidedAt === null && p.cashClosingId !== null)
+    ? 'devolucion'
+    : 'anulacion';
+}
+
+/** Lo devuelto al cliente (renglones `devolucion` vigentes). */
+export function refundedAmount(
+  payments: Pick<SalePaymentRow, 'kind' | 'voidedAt' | 'amount'>[],
+): number {
+  return payments
+    .filter((p) => p.kind === 'devolucion' && p.voidedAt === null)
+    .reduce((sum, p) => sum + p.amount, 0);
+}
 
 export type SaleRow = {
   id: string;
@@ -160,5 +195,12 @@ export type CustomerHistory = {
     paymentStatus: SalePaymentStatus;
   }[];
   quotes: { id: string; folio: string; date: string; total: number }[];
-  payments: { id: string; date: string; amount: number; method: MoneyMethod; saleFolio: string }[];
+  payments: {
+    id: string;
+    kind: PaymentKind;
+    date: string;
+    amount: number;
+    method: MoneyMethod;
+    saleFolio: string;
+  }[];
 };

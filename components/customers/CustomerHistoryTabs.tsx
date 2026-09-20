@@ -8,7 +8,7 @@
 
 import * as React from 'react';
 import type { Route } from 'next';
-import { FileText, HandCoins, Receipt, Wallet } from 'lucide-react';
+import { FileText, HandCoins, Receipt, Undo2, Wallet } from 'lucide-react';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { DenseList, DenseRow, IconCircle } from '@/components/shared/DetailCard';
@@ -152,14 +152,20 @@ export function CustomerHistoryTab({
           {payments.map((p) => (
             <DenseRow
               key={p.id}
-              lead={<IconCircle icon={HandCoins} tone="success" />}
+              lead={
+                <IconCircle
+                  icon={p.kind === 'devolucion' ? Undo2 : HandCoins}
+                  tone={p.kind === 'devolucion' ? 'warning' : 'success'}
+                />
+              }
               title={<span className="tabular-nums">{formatDate(p.date)}</span>}
               sub={
                 <>
+                  {p.kind === 'devolucion' ? 'Devolución · ' : ''}
                   {MONEY_METHOD_LABEL[p.method]} · <span className="font-mono">{p.saleFolio}</span>
                 </>
               }
-              right={money(p.amount)}
+              right={money(p.kind === 'devolucion' ? -p.amount : p.amount)}
               className="px-4"
             />
           ))}

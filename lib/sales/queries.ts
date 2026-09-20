@@ -15,7 +15,7 @@ import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 export type { CustomerCredit, SaleRow } from '@/lib/sales/model';
 
 const SALE_SELECT =
-  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, notes, cancelled_at, cancel_reason, created_at, customers ( id, name, business_name, phone ), warehouses ( id, name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, profiles ( id, full_name ) )' as const;
+  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, notes, cancelled_at, cancel_reason, created_at, customers ( id, name, business_name, phone ), warehouses ( id, name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, voided_at, void_reason, cash_closing_id, profiles!payments_user_id_fkey ( id, full_name ) )' as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -79,6 +79,9 @@ function toSaleRow(s: SaleRecord): SaleRow {
         notes: p.notes,
         createdAt: p.created_at,
         user: p.profiles ? { id: p.profiles.id, fullName: p.profiles.full_name } : null,
+        voidedAt: p.voided_at,
+        voidReason: p.void_reason,
+        cashClosingId: p.cash_closing_id,
       })),
   };
 }
@@ -197,8 +200,9 @@ export async function getCustomerHistory(customerId: string): Promise<CustomerHi
       .limit(HISTORY_LIMIT),
     supabase
       .from('payments')
-      .select('id, date, amount, method, created_at, sales!inner ( folio, customer_id )')
+      .select('id, kind, date, amount, method, created_at, sales!inner ( folio, customer_id )')
       .eq('sales.customer_id', customerId)
+      .is('voided_at', null)
       .order('created_at', { ascending: false })
       .limit(HISTORY_LIMIT),
   ]);
@@ -244,6 +248,7 @@ export async function getCustomerHistory(customerId: string): Promise<CustomerHi
     })),
     payments: (payments.data ?? []).map((p) => ({
       id: p.id,
+      kind: p.kind,
       date: p.date,
       amount: Number(p.amount),
       method: p.method,

@@ -17,7 +17,10 @@ import {
   Receipt,
   ShieldCheck,
   ShoppingCart,
+  TrendingDown,
+  TrendingUp,
   UserRound,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -67,6 +70,11 @@ const ACTION_LABELS: Record<string, string> = {
   'venta.modificada': 'Venta modificada',
   'venta.cancelada': 'Venta cancelada',
   'cobranza.abono': 'Abono registrado',
+  'ingreso.registrado': 'Ingreso registrado',
+  'ingreso.anulado': 'Ingreso anulado',
+  'egreso.registrado': 'Egreso registrado',
+  'egreso.anulado': 'Egreso anulado',
+  'caja.corte': 'Corte de caja',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -79,6 +87,9 @@ const ENTITY_LABELS: Record<string, string> = {
   purchase: 'Compra',
   quote: 'Cotización',
   sale: 'Venta',
+  income: 'Ingreso',
+  expense: 'Egreso',
+  cash_closing: 'Corte de caja',
 };
 
 export function actionLabel(action: string): string {
@@ -103,6 +114,9 @@ function iconFor(entity: string): {
   if (entity === 'purchase') return { icon: ShoppingCart, tone: 'success' };
   if (entity === 'quote') return { icon: FileText, tone: 'info' };
   if (entity === 'sale') return { icon: Receipt, tone: 'success' };
+  if (entity === 'income') return { icon: TrendingUp, tone: 'success' };
+  if (entity === 'expense') return { icon: TrendingDown, tone: 'warning' };
+  if (entity === 'cash_closing') return { icon: Wallet, tone: 'info' };
   if (isCatalogKind(entity)) return { icon: ListTree, tone: 'neutral' };
   return { icon: Activity, tone: 'neutral' };
 }
@@ -127,6 +141,12 @@ function operationDetail(row: ActivityRow): string | null {
     if (Number.isFinite(amount)) saleParts.push(formatCurrency(amount));
     const balance = Number(m.balance);
     if (Number.isFinite(balance) && balance > 0) saleParts.push(`saldo ${formatCurrency(balance)}`);
+    const refunded = Number(m.refunded);
+    if (Number.isFinite(refunded) && refunded > 0) {
+      saleParts.push(
+        `${m.refund_mode === 'devolucion' ? 'devolución' : 'cobro anulado'} ${formatCurrency(refunded)}`,
+      );
+    }
     if (typeof m.reason === 'string' && m.reason) saleParts.push(m.reason);
     return saleParts.length > 0 ? saleParts.join(' · ') : null;
   }
@@ -148,6 +168,27 @@ function operationDetail(row: ActivityRow): string | null {
     const total = Number(m.total);
     if (Number.isFinite(total)) purchaseParts.push(formatCurrency(total));
     return purchaseParts.length > 0 ? purchaseParts.join(' · ') : null;
+  }
+  if (row.entity === 'income' || row.entity === 'expense') {
+    const entryParts: string[] = [];
+    if (typeof m.category === 'string') entryParts.push(m.category);
+    const entryAmount = Number(m.amount);
+    if (Number.isFinite(entryAmount)) entryParts.push(formatCurrency(entryAmount));
+    if (typeof m.reason === 'string' && m.reason) entryParts.push(m.reason);
+    return entryParts.length > 0 ? entryParts.join(' · ') : null;
+  }
+  if (row.entity === 'cash_closing') {
+    const cutParts: string[] = [];
+    if (typeof m.folio === 'string') cutParts.push(m.folio);
+    const expected = Number(m.expected_cash);
+    if (Number.isFinite(expected)) cutParts.push(`esperado ${formatCurrency(expected)}`);
+    const diff = Number(m.difference);
+    if (Number.isFinite(diff) && diff !== 0) {
+      cutParts.push(
+        diff < 0 ? `faltaron ${formatCurrency(-diff)}` : `sobraron ${formatCurrency(diff)}`,
+      );
+    }
+    return cutParts.length > 0 ? cutParts.join(' · ') : null;
   }
   if (row.entity !== 'inventory_movement') return null;
   const parts: string[] = [];

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
 
-import { InventoryTabs } from '@/components/inventory/InventoryTabs';
+import { ModuleTabs } from '@/components/shared/ModuleTabs';
 import { MovementsView } from '@/components/inventory/MovementsView';
 import { StockView } from '@/components/inventory/StockView';
 import { ProductsView } from '@/components/products/ProductsView';
@@ -62,7 +62,7 @@ export default async function InventarioPage({
 
   return (
     <React.Suspense fallback={null}>
-      <InventoryTabs
+      <ModuleTabs
         tabs={[
           { value: 'existencias', label: 'Existencias', visible: canSeeStock },
           { value: 'movimientos', label: 'Movimientos', visible: canSeeStock },

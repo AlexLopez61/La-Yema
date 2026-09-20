@@ -43,6 +43,7 @@ import {
   SALE_PAYMENT_STATUS_TONE,
   SALE_PAYMENT_STATUSES,
   SALES_LIMIT,
+  refundModeOf,
   type PaymentTarget,
   type SalePaymentStatus,
   type SaleRow,
@@ -392,6 +393,8 @@ export function SalesView({
                 folio: cancelTarget.folio,
                 customerName: cancelTarget.customer.name,
                 total: cancelTarget.total,
+                paidAmount: cancelTarget.paidAmount,
+                refundMode: refundModeOf(cancelTarget.payments),
               }
             : null
         }

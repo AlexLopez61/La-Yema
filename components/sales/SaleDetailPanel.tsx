@@ -5,7 +5,9 @@
  * del total con lo pagado y el saldo; líneas, pagos y notas. La primaria es lo
  * que se puede hacer ahora: «Registrar abono» si hay saldo
  * (`cobranza.registrar_abono`), si no «Editar» (`ventas.modificar`). «Cancelar
- * venta» solo aparece sin pagos y con `ventas.cancelar`.
+ * venta» aparece con `ventas.cancelar` aunque haya pagos: el modal explica si
+ * el cobro se anula o se devuelve. Los pagos anulados se muestran tachados y
+ * las devoluciones con signo negativo.
  */
 
 import * as React from 'react';
@@ -31,8 +33,11 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdow
 import { MONEY_METHOD_LABEL } from '@/lib/finance/money';
 import { PRICE_SOURCE_LABEL } from '@/lib/finance/pricing';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
+import { cn } from '@/lib/utils';
 import { SALE_PAYMENT_METHOD_LABEL } from '@/lib/quotes/model';
 import {
+  PAYMENT_KIND_LABEL,
+  refundedAmount,
   SALE_PAYMENT_STATUS_LABEL,
   SALE_PAYMENT_STATUS_TONE,
   type SaleRow,
@@ -62,7 +67,8 @@ export function SaleDetailPanel({
   const active = sale.status === 'activa';
   const payable = active && sale.balance > 0 && canPay;
   const editable = active && canEdit;
-  const cancellable = active && sale.paidAmount === 0 && canCancel;
+  const cancellable = active && canCancel;
+  const refunded = refundedAmount(sale.payments);
   const overdue = active && sale.balance > 0 && sale.dueDate !== null && sale.dueDate < today;
   const editHref = `/ventas/${sale.id}/editar` as Route;
 
@@ -151,7 +157,9 @@ export function SaleDetailPanel({
             valueClassName={active ? undefined : 'text-text-tertiary line-through'}
             sub={
               !active
-                ? 'Venta cancelada: no cuenta en ventas ni en cuentas por cobrar'
+                ? refunded > 0
+                  ? `Venta cancelada · se devolvieron ${formatCurrency(refunded)} al cliente`
+                  : 'Venta cancelada: no cuenta en ventas ni en cuentas por cobrar'
                 : sale.balance > 0
                   ? `Pagado ${formatCurrency(sale.paidAmount)} · saldo ${formatCurrency(sale.balance)}`
                   : 'Pagada por completo'
@@ -244,24 +252,48 @@ export function SaleDetailPanel({
           <p className="text-text-tertiary text-sm">Todavía no hay pagos registrados.</p>
         ) : (
           <ul className="divide-border-subtle -mx-4 -mb-4 divide-y">
-            {sale.payments.map((p) => (
-              <li key={p.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
-                <span className="min-w-0">
-                  <span className="text-text-primary block text-sm font-medium">
-                    {p.kind === 'venta' ? 'Pago al vender' : 'Abono'} ·{' '}
-                    {MONEY_METHOD_LABEL[p.method].toLowerCase()}
+            {sale.payments.map((p) => {
+              const voided = p.voidedAt !== null;
+              const refund = p.kind === 'devolucion';
+              return (
+                <li key={p.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                  <span className="min-w-0">
+                    <span
+                      className={cn(
+                        'block text-sm font-medium',
+                        voided ? 'text-text-tertiary line-through' : 'text-text-primary',
+                      )}
+                    >
+                      {PAYMENT_KIND_LABEL[p.kind]} · {MONEY_METHOD_LABEL[p.method].toLowerCase()}
+                    </span>
+                    <span className="text-text-tertiary block truncate text-xs tabular-nums">
+                      {voided ? (
+                        <>Anulado{p.voidReason && ` · ${p.voidReason}`}</>
+                      ) : (
+                        <>
+                          {formatDate(p.date)}
+                          {p.user && ` · ${p.user.fullName}`}
+                          {p.notes && ` · ${p.notes}`}
+                        </>
+                      )}
+                    </span>
                   </span>
-                  <span className="text-text-tertiary block truncate text-xs tabular-nums">
-                    {formatDate(p.date)}
-                    {p.user && ` · ${p.user.fullName}`}
-                    {p.notes && ` · ${p.notes}`}
+                  <span
+                    className={cn(
+                      'shrink-0 text-sm font-medium tabular-nums',
+                      voided
+                        ? 'text-text-tertiary line-through'
+                        : refund
+                          ? 'text-danger-text'
+                          : 'text-text-primary',
+                    )}
+                  >
+                    {refund ? '−' : ''}
+                    {formatCurrency(p.amount)}
                   </span>
-                </span>
-                <span className="text-text-primary shrink-0 text-sm font-medium tabular-nums">
-                  {formatCurrency(p.amount)}
-                </span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
             {active && sale.balance > 0 && (
               <li className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span className="text-text-primary font-medium">Saldo</span>

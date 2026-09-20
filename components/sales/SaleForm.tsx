@@ -29,6 +29,7 @@ import {
   RotateCcw,
   Trash2,
   TriangleAlert,
+  Undo2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -64,9 +65,14 @@ import { WAREHOUSE_KIND_LABEL, type WarehouseRow } from '@/lib/inventory/model';
 import { resolvePricesAction } from '@/lib/pricing/actions';
 import type { PresentationOption } from '@/lib/pricing/model';
 import { unitLabel } from '@/lib/products/model';
-import { SALE_PAYMENT_METHOD_LABEL, SALE_PAYMENT_METHODS } from '@/lib/quotes/model';
+import {
+  SALE_PAYMENT_METHOD_LABEL,
+  SALE_PAYMENT_METHODS,
+  type SalePaymentMethod,
+} from '@/lib/quotes/model';
 import { registerSaleAction, updateSaleAction } from '@/lib/sales/actions';
 import { EMPTY_SALE_LINE, type SaleFormValues } from '@/lib/sales/formValues';
+import type { RefundMode } from '@/lib/sales/model';
 import { saleSchema } from '@/lib/sales/schemas';
 import { cn } from '@/lib/utils';
 
@@ -102,8 +108,19 @@ export function SaleForm({
   canExceedCredit,
   initialValues,
 }: {
-  /** null = venta nueva. En edición: lo cobrado fija el piso del total. */
-  sale: { id: string; folio: string; paidAmount: number } | null;
+  /**
+   * null = venta nueva. En edición el total es libre: si baja de lo cobrado
+   * se regresa la diferencia (anulación o devolución según `refundMode`, con
+   * `ventas.cancelar`); si sube en una venta de contado se cobra.
+   */
+  sale: {
+    id: string;
+    folio: string;
+    paidAmount: number;
+    paymentMethod: SalePaymentMethod;
+    refundMode: RefundMode;
+    canRefund: boolean;
+  } | null;
   customers: SaleCustomerOption[];
   /** Almacenes activos (más el de la venta que se edita). */
   warehouses: WarehouseRow[];
@@ -220,6 +237,11 @@ export function SaleForm({
   const owed = onCredit ? roundMoney(Math.max(totals.total - initial, 0)) : 0;
   const creditAvailable = customer ? roundMoney(customer.creditLimit - customer.balance) : 0;
   const overCredit = !isEdit && onCredit && customer !== undefined && owed > creditAvailable;
+  // Edición: dinero que se regresa (< 0) o se cobra de más (> 0) respecto a lo pagado.
+  const moneyDelta = sale ? roundMoney(totals.total - sale.paidAmount) : 0;
+  const refunds = sale !== null && moneyDelta < 0;
+  const charges = sale !== null && sale.paymentMethod !== 'credito' && moneyDelta > 0;
+  const needsRefundMethod = refunds && sale.refundMode === 'devolucion';
 
   const neededByProduct = new Map<string, number>();
   for (const l of lines ?? []) {
@@ -245,14 +267,38 @@ export function SaleForm({
     }));
 
     if (sale) {
+      if (refunds && values.reason.trim().length < 3) {
+        setError('reason', { message: 'Explica por qué se regresa dinero' });
+        setPending(false);
+        onInvalid();
+        return;
+      }
+      if (needsRefundMethod && !values.refundMethod) {
+        setError('refundMethod', { message: 'Elige cómo se regresa el dinero' });
+        setPending(false);
+        onInvalid();
+        return;
+      }
       const res = await updateSaleAction({
         id: sale.id,
         globalDiscount: values.globalDiscount,
         notes: values.notes,
+        reason: refunds ? values.reason : '',
+        refundMethod: needsRefundMethod ? values.refundMethod : null,
         lines: lineInputs,
       });
       if (!res.ok) return showFailure(res.error, res.fieldErrors);
-      toast.success(`Venta ${sale.folio} actualizada · total ${formatCurrency(res.data.total)}`);
+      const money =
+        res.data.refund.mode === 'devolucion'
+          ? ` · devolución de ${formatCurrency(res.data.refund.refunded)}`
+          : res.data.refund.mode === 'anulacion'
+            ? ` · se anularon ${formatCurrency(res.data.refund.refunded)} del cobro`
+            : res.data.charged > 0
+              ? ` · se cobraron ${formatCurrency(res.data.charged)} de diferencia`
+              : '';
+      toast.success(
+        `Venta ${sale.folio} actualizada · total ${formatCurrency(res.data.total)}${money}`,
+      );
       router.push(`/ventas?ver=${sale.id}` as Route);
       return;
     }
@@ -688,6 +734,94 @@ export function SaleForm({
                     />
                   )}
                 </Field>
+
+                {sale && moneyDelta !== 0 && (
+                  <div
+                    role={refunds && !sale.canRefund ? 'alert' : undefined}
+                    className={cn(
+                      'flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm',
+                      refunds && !sale.canRefund
+                        ? 'border-warning/40 bg-warning-subtle text-warning-text'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {refunds ? (
+                      <Undo2 className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+                    ) : (
+                      <HandCoins className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+                    )}
+                    <p className="tabular-nums">
+                      {refunds ? (
+                        <>
+                          El total queda {formatCurrency(-moneyDelta)} por debajo de lo cobrado.{' '}
+                          {!sale.canRefund
+                            ? 'Regresar dinero al cliente requiere el permiso de cancelar ventas.'
+                            : sale.refundMode === 'anulacion'
+                              ? 'Como el cobro todavía no entra a un corte de caja, se anula esa parte del cobro.'
+                              : 'Como el cobro ya está en un corte cerrado, se registra hoy una devolución al cliente por esa diferencia.'}
+                        </>
+                      ) : charges ? (
+                        <>
+                          Se cobra la diferencia de {formatCurrency(moneyDelta)} en{' '}
+                          {SALE_PAYMENT_METHOD_LABEL[sale.paymentMethod].toLowerCase()}.
+                        </>
+                      ) : (
+                        <>El saldo a crédito quedará en {formatCurrency(moneyDelta)}.</>
+                      )}
+                    </p>
+                  </div>
+                )}
+
+                {refunds && sale.canRefund && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className={needsRefundMethod ? undefined : 'sm:col-span-2'}>
+                      <Field label="Motivo" required error={errors.reason?.message}>
+                        <Textarea
+                          {...register('reason')}
+                          placeholder="Ej. Regresó dos conos rotos"
+                          className="min-h-20"
+                          aria-invalid={Boolean(errors.reason)}
+                        />
+                      </Field>
+                    </div>
+                    {needsRefundMethod && (
+                      <Field
+                        label="¿Cómo se regresa el dinero?"
+                        required
+                        error={errors.refundMethod?.message}
+                      >
+                        <Controller
+                          control={control}
+                          name="refundMethod"
+                          render={({ field }) => (
+                            <div
+                              className="flex flex-wrap gap-2"
+                              role="radiogroup"
+                              aria-label="Forma de devolución"
+                              aria-invalid={Boolean(errors.refundMethod)}
+                            >
+                              {MONEY_METHODS.map((m) => {
+                                const active = field.value === m;
+                                return (
+                                  <button
+                                    key={m}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={active}
+                                    onClick={() => field.onChange(m)}
+                                    className={cn(CHIP, active ? CHIP_ACTIVE : CHIP_IDLE)}
+                                  >
+                                    {MONEY_METHOD_LABEL[m]}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        />
+                      </Field>
+                    )}
+                  </div>
+                )}
 
                 {onCredit && !isEdit && (
                   <div className="grid gap-4 sm:grid-cols-2">

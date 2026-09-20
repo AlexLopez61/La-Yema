@@ -93,8 +93,22 @@ export const saleSchema = z
   });
 export type SaleInput = z.input<typeof saleSchema>;
 
+const optionalMoneyMethod = z.preprocess(
+  (v) => (v === '' || v === undefined ? null : v),
+  moneyMethod.nullable(),
+);
+
+/**
+ * Si el total baja de lo cobrado, el servidor regresa la diferencia: pide
+ * `reason` y, cuando toca devolución, `refundMethod`.
+ */
 export const updateSaleSchema = z
-  .object({ id: z.uuid(), ...lineFields })
+  .object({
+    id: z.uuid(),
+    ...lineFields,
+    reason: optionalText(300, 'Motivo'),
+    refundMethod: optionalMoneyMethod,
+  })
   .superRefine((v, ctx) => noDuplicateLines(v, ctx));
 export type UpdateSaleInput = z.input<typeof updateSaleSchema>;
 
@@ -118,5 +132,9 @@ export type PaymentInput = z.input<typeof paymentSchema>;
 export const cancelSaleSchema = z.object({
   saleId: z.uuid(),
   reason: z.string().trim().min(3, 'Explica por qué se cancela').max(300, 'Máximo 300 caracteres'),
+  /** Cómo se le regresa el dinero; solo cuando la venta ya entró en un corte cerrado. */
+  refundMethod: optionalMoneyMethod,
+  /** El producto regresó dañado: sale como merma en el mismo paso. */
+  damaged: z.boolean().optional(),
 });
 export type CancelSaleInput = z.input<typeof cancelSaleSchema>;

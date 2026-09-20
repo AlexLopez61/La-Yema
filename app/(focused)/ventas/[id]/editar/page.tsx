@@ -5,6 +5,7 @@ import { SaleForm } from '@/components/sales/SaleForm';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
 import { loadSaleFormData } from '@/lib/sales/formData';
 import { saleToFormValues } from '@/lib/sales/formValues';
+import { refundModeOf } from '@/lib/sales/model';
 import { getSale } from '@/lib/sales/queries';
 
 export const metadata: Metadata = { title: 'Editar venta' };
@@ -32,7 +33,14 @@ export default async function EditarVentaPage({ params }: { params: Promise<{ id
 
   return (
     <SaleForm
-      sale={{ id: sale.id, folio: sale.folio, paidAmount: sale.paidAmount }}
+      sale={{
+        id: sale.id,
+        folio: sale.folio,
+        paidAmount: sale.paidAmount,
+        paymentMethod: sale.paymentMethod,
+        refundMode: refundModeOf(sale.payments),
+        canRefund: profile.permissions.includes('ventas.cancelar'),
+      }}
       customers={data.customers}
       warehouses={data.warehouses}
       presentations={data.presentations}

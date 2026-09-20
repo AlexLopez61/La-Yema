@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * M0 · Tabs de módulo de Inventario (`?tab=`), variante line con subrayado
+ * M0 · Tabs de módulo (`?tab=`), variante line con subrayado
  * deslizante. Recibe las pestañas visibles según permisos y el contenido de
  * cada una (server components pasados como children).
  */
@@ -12,13 +12,13 @@ import { PageContainer } from '@/components/patterns/PageContainer';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-export type InventoryTab = { value: string; label: string; visible: boolean };
+export type ModuleTab = { value: string; label: string; visible: boolean };
 
-export function InventoryTabs({
+export function ModuleTabs({
   tabs,
   panels,
 }: {
-  tabs: InventoryTab[];
+  tabs: ModuleTab[];
   panels: Record<string, React.ReactNode>;
 }) {
   const visible = tabs.filter((t) => t.visible);
