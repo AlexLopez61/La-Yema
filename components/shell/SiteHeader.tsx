@@ -13,6 +13,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { usePermissions } from '@/components/providers/PermissionsProvider';
+import { CommandPalette } from '@/components/shell/CommandPalette';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { findNavItem } from '@/lib/navigation';
@@ -37,13 +39,25 @@ function crumbsFromPathname(pathname: string): Crumb[] {
   return crumbs;
 }
 
+/** Con cualquiera de estos permisos la búsqueda global puede devolver algo (la RLS decide qué). */
+const SEARCH_PERMISSIONS = [
+  'clientes.ver',
+  'ventas.ver',
+  'ventas.crear',
+  'cobranza.ver',
+  'cotizaciones.ver',
+] as const;
+
 /**
- * Barra superior mínima de la vista: trigger del sidebar y breadcrumb. El
+ * Barra superior mínima de la vista: trigger del sidebar, breadcrumb y la
+ * búsqueda global ⌘K (solo para roles que pueden ver clientes o ventas). El
  * selector de tema vive en el menú de usuario (`NavUser`).
  */
 export function SiteHeader({ appName = 'Inicio' }: { appName?: string }) {
   const pathname = usePathname();
   const crumbs = crumbsFromPathname(pathname);
+  const permissions = usePermissions();
+  const canSearch = SEARCH_PERMISSIONS.some((key) => permissions.has(key));
 
   return (
     <header className="bg-background flex h-(--header-height) shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
@@ -77,6 +91,7 @@ export function SiteHeader({ appName = 'Inicio' }: { appName?: string }) {
             )}
           </BreadcrumbList>
         </Breadcrumb>
+        {canSearch && <CommandPalette />}
       </div>
     </header>
   );

@@ -1828,7 +1828,9 @@ export type Database = {
         Returns: Json
       }
       current_role_level: { Args: Record<PropertyKey, never>; Returns: number }
+      dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       get_public_quote: { Args: { p_token: string }; Returns: Json }
+      global_search: { Args: { p_query: string }; Returns: Json }
       has_any_permission: { Args: { p_keys: string[] }; Returns: boolean }
       has_permission: { Args: { p_key: string }; Returns: boolean }
       is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -1881,6 +1883,70 @@ export type Database = {
           p_warehouse_id: string
         }
         Returns: Json
+      }
+      report_cash_closings: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          card_sales: number
+          cash_expenses: number
+          cash_sales: number
+          closed_by: string
+          counted_cash: number
+          date: string
+          difference: number
+          expected_cash: number
+          folio: string
+          id: string
+          opening_cash: number
+          other_income: number
+          transfer_sales: number
+        }[]
+      }
+      report_income_expense: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      report_purchases: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      report_receivables: { Args: Record<PropertyKey, never>; Returns: Json }
+      report_sales_by_zone: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          customers: number
+          sales: number
+          total: number
+          zone: string
+          zone_id: string
+        }[]
+      }
+      report_sales_summary: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      report_top_customers: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          balance: number
+          customer_id: string
+          folio: string
+          name: string
+          sales: number
+          total: number
+          zone: string
+        }[]
+      }
+      report_top_products: {
+        Args: { p_from: string; p_limit?: number; p_to: string }
+        Returns: {
+          base_unit: string
+          product: string
+          product_id: string
+          qty_base: number
+          sales: number
+          total: number
+        }[]
       }
       resolve_price: {
         Args: {

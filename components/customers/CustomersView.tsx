@@ -85,8 +85,10 @@ export function CustomersView({
   const vista = parseActiveVista(vistaParam);
   const query = q ?? '';
 
+  // `?nuevo=1` (acceso rápido de Inicio) abre el alta directamente.
+  const [nuevo, setNuevo] = useShallowSearchParam('nuevo');
   const [sheet, setSheet] = React.useState<{ open: boolean; customer: CustomerRow | null }>({
-    open: false,
+    open: nuevo === '1' && canCreate,
     customer: null,
   });
   const [priceSheet, setPriceSheet] = React.useState<{
@@ -345,7 +347,10 @@ export function CustomersView({
           (t) => t.isActive || t.id === sheet.customer?.customerTypeId,
         )}
         zones={zones.filter((z) => z.isActive || z.id === sheet.customer?.zoneId)}
-        onOpenChange={(o) => setSheet((s) => ({ ...s, open: o }))}
+        onOpenChange={(o) => {
+          setSheet((s) => ({ ...s, open: o }));
+          if (!o && nuevo) setNuevo(null, { replace: true });
+        }}
         onSaved={(id) => {
           router.refresh();
           setVer(id);

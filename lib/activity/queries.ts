@@ -1,7 +1,11 @@
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
+import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 import type { Json } from '@/types/database';
+
+// El negocio opera en America/Mexico_City (UTC−6, sin horario de verano).
+const BUSINESS_UTC_OFFSET = '-06:00';
 
 export type ActivityRow = {
   id: number;
@@ -17,10 +21,16 @@ export type ActivityFilters = {
   userId?: string;
   entity?: string;
   action?: string;
+  /** Periodo inclusivo, `YYYY-MM-DD` en la zona del negocio; sin ellos no se filtra por fecha. */
+  from?: string;
+  to?: string;
   limit?: number;
 };
 
-/** Últimas entradas de la bitácora (RLS: solo con `configuracion.actividad`). */
+/**
+ * Últimas entradas de la bitácora (RLS: solo con `configuracion.actividad`),
+ * opcionalmente acotadas a un periodo (días completos en la zona del negocio).
+ */
 export async function listActivity(filters: ActivityFilters = {}): Promise<ActivityRow[]> {
   const supabase = await createClient();
   let query = supabase
@@ -34,6 +44,13 @@ export async function listActivity(filters: ActivityFilters = {}): Promise<Activ
   if (filters.userId) query = query.eq('user_id', filters.userId);
   if (filters.entity) query = query.eq('entity', filters.entity);
   if (filters.action) query = query.eq('action', filters.action);
+  if (filters.from) {
+    query = query.gte('created_at', `${filters.from}T00:00:00${BUSINESS_UTC_OFFSET}`);
+  }
+  if (filters.to) {
+    const until = toIsoDate(addDays(parseIsoDate(filters.to), 1));
+    query = query.lt('created_at', `${until}T00:00:00${BUSINESS_UTC_OFFSET}`);
+  }
 
   const { data, error } = await query;
   if (error) throw new Error(`activity_log: ${error.message}`);

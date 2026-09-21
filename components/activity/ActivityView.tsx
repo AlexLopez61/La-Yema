@@ -2,8 +2,8 @@
 
 /**
  * Configuración › Actividad · M1 lista plana sobre `activity_log`: toolbar
- * con filtros de usuario, entidad y acción (server-driven, en la URL) y card
- * nivel 3 con filas de 64 px. Sin acciones: es solo lectura.
+ * con filtros de periodo, usuario, entidad y acción (server-driven, en la URL)
+ * y card nivel 3 con filas de 64 px. Sin acciones: es solo lectura.
  */
 
 import * as React from 'react';
@@ -27,6 +27,7 @@ import {
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
 import { PageHeader } from '@/components/patterns/PageHeader';
+import { DateRangePicker, type DateRangeValue } from '@/components/shared/DateRangePicker';
 import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
@@ -215,25 +216,56 @@ export function ActivityView({
   rows: ActivityRow[];
   facets: { entities: string[]; actions: string[] };
   users: { id: string; fullName: string }[];
-  filters: { userId?: string; entity?: string; action?: string };
+  filters: {
+    /** Sin periodo en la URL llega «Todo el tiempo» (no se filtra por fecha). */
+    range: DateRangeValue;
+    isDefaultRange: boolean;
+    userId?: string;
+    entity?: string;
+    action?: string;
+  };
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  function setFilter(key: 'usuario' | 'entidad' | 'accion', value: string | undefined) {
+  function navigate(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set(key, value);
-    else params.delete(key);
+    mutate(params);
     const qs = params.toString();
     router.replace((qs ? `${pathname}?${qs}` : pathname) as Route);
+  }
+
+  function setFilter(key: 'usuario' | 'entidad' | 'accion', value: string | undefined) {
+    navigate((params) => {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    });
+  }
+
+  function setRange(next: DateRangeValue) {
+    navigate((params) => {
+      params.delete('desde');
+      params.delete('hasta');
+      params.delete('preset');
+      // «Todo el tiempo» es el estado por defecto: la URL queda sin periodo.
+      if (next.preset === 'all_time') return;
+      if (next.preset && next.preset !== 'custom') {
+        params.set('preset', next.preset);
+      } else {
+        params.set('desde', next.from);
+        params.set('hasta', next.to);
+      }
+    });
   }
 
   function clearFilters() {
     router.replace(pathname as Route);
   }
 
-  const hasFilters = Boolean(filters.userId || filters.entity || filters.action);
+  const hasFilters = Boolean(
+    filters.userId || filters.entity || filters.action || !filters.isDefaultRange,
+  );
   const userOptions: FilterOption[] = users.map((u) => ({
     value: u.id,
     label: u.fullName,
@@ -257,6 +289,7 @@ export function ActivityView({
       />
 
       <div className="flex flex-wrap items-center gap-2">
+        <DateRangePicker value={filters.range} onChange={setRange} align="start" />
         <FilterSelect
           label="Usuario"
           allLabel="Todos"
