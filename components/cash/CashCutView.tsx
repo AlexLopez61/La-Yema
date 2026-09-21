@@ -412,7 +412,7 @@ function Row({
         {label}
         {hint && <span className="text-text-tertiary block text-xs">{hint}</span>}
       </dt>
-      <dd className="text-text-primary font-medium tabular-nums">
+      <dd className="text-text-primary shrink-0 font-medium whitespace-nowrap tabular-nums">
         {sign}
         {formatCurrency(value)}
       </dd>
