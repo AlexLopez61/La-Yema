@@ -13,7 +13,7 @@ export function ModuleTransition({ children }: { children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    ref.current?.parentElement?.scrollTo({ top: 0 });
+    ref.current?.closest('[data-view-scroller]')?.scrollTo({ top: 0 });
   }, [moduleKey]);
 
   return (

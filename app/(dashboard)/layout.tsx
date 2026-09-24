@@ -5,6 +5,7 @@ import { PermissionsProvider } from '@/components/providers/PermissionsProvider'
 import { AppSidebar } from '@/components/shell/AppSidebar';
 import { ModuleTransition } from '@/components/shell/ModuleTransition';
 import { SiteHeader } from '@/components/shell/SiteHeader';
+import { ViewScroller } from '@/components/shell/ViewScroller';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { logoutAction } from '@/lib/auth/actions';
 import { getCurrentProfile, getSession } from '@/lib/auth/session';
@@ -40,7 +41,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {
             '--sidebar-width': '240px',
             '--sidebar-width-icon': '64px',
-            '--header-height': 'calc(var(--spacing) * 12)',
           } as React.CSSProperties
         }
       >
@@ -52,12 +52,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
           variant="inset"
         />
         <SidebarInset className="overflow-hidden">
-          <SiteHeader appName="Inicio" />
-          {/* [scrollbar-gutter:stable] reserva el carril del scrollbar para que el
-              ancho útil no cambie entre páginas con y sin scroll. */}
-          <div className="scrollbar-soft min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+          {/* El encabezado flota sobre el contenido con liquid glass (ViewScroller). */}
+          <ViewScroller header={<SiteHeader appName="Inicio" />}>
             <ModuleTransition>{children}</ModuleTransition>
-          </div>
+          </ViewScroller>
         </SidebarInset>
       </SidebarProvider>
     </PermissionsProvider>

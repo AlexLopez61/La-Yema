@@ -52,6 +52,10 @@ const SEARCH_PERMISSIONS = [
  * Barra superior mínima de la vista: trigger del sidebar, breadcrumb y la
  * búsqueda global ⌘K (solo para roles que pueden ver clientes o ventas). El
  * selector de tema vive en el menú de usuario (`NavUser`).
+ *
+ * Es una cápsula flotante `sticky` dentro de `ViewScroller`, que le pone el
+ * liquid glass (`data-glass="on"`); sin él (celular, sin WebGL, mientras
+ * carga) queda sólida. `-mb-14` = `mt-2` + `h-12`: no ocupa lugar en el flujo.
  */
 export function SiteHeader({ appName = 'Inicio' }: { appName?: string }) {
   const pathname = usePathname();
@@ -60,8 +64,11 @@ export function SiteHeader({ appName = 'Inicio' }: { appName?: string }) {
   const canSearch = SEARCH_PERMISSIONS.some((key) => permissions.has(key));
 
   return (
-    <header className="flex h-(--header-height) shrink-0 items-center gap-2 bg-transparent transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
-      <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
+    <header
+      data-glass-header
+      className="border-border bg-card sticky top-2 z-30 mx-2 mt-2 -mb-14 flex h-12 shrink-0 items-center gap-2 rounded-full border shadow-xs data-[glass=on]:border-transparent data-[glass=on]:bg-transparent data-[glass=on]:shadow-none md:mx-4"
+    >
+      <div className="flex w-full items-center gap-1 px-3 lg:gap-2 lg:px-4">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mx-2 data-[orientation=vertical]:h-4" />
         <Breadcrumb className="flex-1">
