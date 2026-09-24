@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { CommandPalette } from '@/components/shell/CommandPalette';
+import { LiquidGlassRefraction } from '@/components/shell/LiquidGlassRefraction';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { findNavItem } from '@/lib/navigation';
@@ -53,21 +54,24 @@ const SEARCH_PERMISSIONS = [
  * búsqueda global ⌘K (solo para roles que pueden ver clientes o ventas). El
  * selector de tema vive en el menú de usuario (`NavUser`).
  *
- * Es una cápsula flotante `sticky` dentro de `ViewScroller`, que le pone el
- * liquid glass (`data-glass="on"`); sin él (celular, sin WebGL, mientras
- * carga) queda sólida. `-mb-14` = `mt-2` + `h-12`: no ocupa lugar en el flujo.
+ * Es una cápsula flotante `sticky` dentro del contenedor de scroll de la vista
+ * y el contenido pasa por detrás; el vidrio es CSS (`.liquid-glass` en
+ * globals.css) más la refracción de `LiquidGlassRefraction` en Chromium.
+ * `-mb-14` = `mt-2` + `h-12`: no ocupa lugar en el flujo.
  */
 export function SiteHeader({ appName = 'Inicio' }: { appName?: string }) {
   const pathname = usePathname();
   const crumbs = crumbsFromPathname(pathname);
   const permissions = usePermissions();
   const canSearch = SEARCH_PERMISSIONS.some((key) => permissions.has(key));
+  const headerRef = React.useRef<HTMLElement>(null);
 
   return (
     <header
-      data-glass-header
-      className="border-border bg-card sticky top-2 z-30 mx-2 mt-2 -mb-14 flex h-12 shrink-0 items-center gap-2 rounded-full border shadow-xs data-[glass=on]:border-transparent data-[glass=on]:bg-transparent data-[glass=on]:shadow-none md:mx-4"
+      ref={headerRef}
+      className="liquid-glass sticky top-2 z-30 mx-2 mt-2 -mb-14 flex h-12 shrink-0 items-center gap-2 rounded-full md:mx-4"
     >
+      <LiquidGlassRefraction targetRef={headerRef} />
       <div className="flex w-full items-center gap-1 px-3 lg:gap-2 lg:px-4">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mx-2 data-[orientation=vertical]:h-4" />

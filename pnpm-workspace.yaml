@@ -4,13 +4,7 @@ packages:
 allowBuilds:
   sharp: true
   unrs-resolver: true
-  # Su postinstall corre patch-package (dependencia de desarrollo de la librería); el
-  # build publicado ya trae html-to-image parcheado. Nuestro parche va en patches/.
-  '@ybouane/liquidglass': false
 
 onlyBuiltDependencies:
   - sharp
   - unrs-resolver
-
-patchedDependencies:
-  '@ybouane/liquidglass@1.0.3': patches/@ybouane__liquidglass@1.0.3.patch

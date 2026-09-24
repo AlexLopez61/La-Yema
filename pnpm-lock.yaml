@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-patchedDependencies:
-  '@ybouane/liquidglass@1.0.3': 8494f51927fe7067a64100609427701a2e79a61a20667a0a20e958f3dae91aed
-
 importers:
 
   .:
@@ -23,9 +20,6 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.116.0
         version: 2.116.0
-      '@ybouane/liquidglass':
-        specifier: 1.0.3
-        version: 1.0.3(patch_hash=8494f51927fe7067a64100609427701a2e79a61a20667a0a20e958f3dae91aed)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -1882,9 +1876,6 @@ packages:
     resolution: {integrity: sha512-nAB74NfSNKknqQ1RrYj6uz8FcXEomu/MATJZxh/x+BArzN2U3JbOYC0APYzUIGhVY3m5hRxA8VPNdPBoG8txlA==}
     cpu: [x64]
     os: [win32]
-
-  '@ybouane/liquidglass@1.0.3':
-    resolution: {integrity: sha512-Ro/Q3vaEduvj1yUp/TVz9AYmxY+cYhnBj76eJ/Y9VQoPlRA0DWrKPQufEzrDSYzAWXL3qxiFibi5XQVW/egTnA==}
 
   abs-svg-path@0.1.1:
     resolution: {integrity: sha512-d8XPSGjfyzlXC3Xx891DJRyZfqk5JU0BJrDQcsWomFIV1/BIzPW5HDH5iDdWpqWaav0YVIEzT1RHTwWr0FFshA==}
@@ -6038,8 +6029,6 @@ snapshots:
 
   '@unrs/resolver-binding-win32-x64-msvc@1.12.2':
     optional: true
-
-  '@ybouane/liquidglass@1.0.3(patch_hash=8494f51927fe7067a64100609427701a2e79a61a20667a0a20e958f3dae91aed)': {}
 
   abs-svg-path@0.1.1: {}
 

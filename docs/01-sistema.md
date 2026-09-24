@@ -288,7 +288,7 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 ## 8. Layout
 
 - **Marco**: sidebar inset a la izquierda + vista con `m-2 rounded-xl shadow-md`. Sin topbar global: las acciones viven junto al contenido.
-- **Encabezado de la vista (liquid glass, Alex 24/09/2026)**: cápsula flotante `sticky` dentro del contenedor de scroll (`components/shell/ViewScroller`), `h-12 rounded-full`, a 8 px del borde; el contenido pasa por detrás y el vidrio lo refracta con `@ybouane/liquidglass` (WebGL, parcheada en `patches/`). La captura del contenido se rehace solo cuando cambia (en tiempo ocioso) o cambia el tema; el scroll solo recompone. Activo desde `md` y sin `prefers-reduced-transparency`; en celular, sin WebGL o antes de cargar, la cápsula es sólida (`bg-card border`). Es la única superficie de vidrio de la app.
+- **Encabezado de la vista (liquid glass, Alex 24/09/2026)**: cápsula flotante `sticky` dentro del contenedor de scroll de la vista (`[data-view-scroller]` en `app/(dashboard)/layout.tsx`), `h-12 rounded-full`, a 8 px del borde; el contenido pasa por detrás. El vidrio es CSS: clase `.liquid-glass` en `globals.css` (tinte `--glass-bg`, borde `--glass-border`, brillo interior `--glass-highlight`, sombra `--glass-shadow`, `backdrop-filter: blur(14px) saturate(170%)`) y, en Chromium, refracción de lente con un filtro SVG de desplazamiento hecho a la medida (`components/shell/LiquidGlassRefraction`, `data-refract`: `blur(6px)` y después el filtro). Lo pinta el navegador sobre lo que ya está en pantalla: sin costo al hacer scroll y también en celular; Safari y Firefox se quedan con el desenfoque. Con `prefers-reduced-transparency` queda sólido. Es la única superficie de vidrio de la app. Se descartó `@ybouane/liquidglass` (copiaba el DOM con html-to-image: ~0.7 s por captura).
 - **`PageContainer`** envuelve toda página del dashboard: `mx-auto w-full max-w-[1700px] space-y-6 p-6 md:p-8`. Con `flex h-full min-h-0 flex-col` cuando el scroll debe vivir dentro de la lista y del panel.
 - **Apertura de página** (`02-moldes` M0): los módulos operativos abren con su toolbar o sus tabs, sin título. `PageHeader` (migaja + título + descripción) queda para Configuración y páginas de detalle.
 - **Rutas enfocadas** (`app/(focused)`): flujos de alta a pantalla completa sin sidebar, topbar propio de 48 px, contenido `max-w-[960px]`.
@@ -321,8 +321,8 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 ## 11. Reglas absolutas
 
 1. Nunca blanco puro para texto; nunca literales de color de Tailwind ni hex en componentes; nunca clases `dark:` (el tema cambia solo por variables CSS).
-2. Nunca gradientes, glassmorphism, neumorphism, glow ni neon. Excepciones sancionadas y encapsuladas: el glow de foco, el encabezado de la vista con liquid glass (`ViewScroller`, pedido por Alex el 24/09/2026 aunque la especificación del tema prohíbe glass) y el toolbar del panel de ficha (`panelChrome.ts`, pendiente de revisar).
-3. Nunca `backdrop-blur` fuera de `panelChrome.ts`; el vidrio del encabezado no usa `backdrop-filter` sino la librería.
+2. Nunca gradientes, glassmorphism, neumorphism, glow ni neon. Excepciones sancionadas y encapsuladas: el glow de foco, el encabezado de la vista con liquid glass (`.liquid-glass`, pedido por Alex el 24/09/2026 aunque la especificación del tema prohíbe glass) y el toolbar del panel de ficha (`panelChrome.ts`, pendiente de revisar).
+3. Nunca `backdrop-blur` / `backdrop-filter` fuera de `panelChrome.ts` y `.liquid-glass`.
 4. Nunca bordes redondeados en un solo lado ni `border-l` como divisor de panel.
 5. Nunca Title Case ni MAYÚSCULAS en texto de UI.
 6. Nunca emojis decorativos ni un segundo sistema de iconos.

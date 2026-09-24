@@ -18,7 +18,7 @@ Fuentes de verdad, en este orden:
 
 ## 2. Stack
 
-Next.js 15 (App Router, `typedRoutes`), React 19, TypeScript strict, Tailwind v4 (`@theme inline` en `app/globals.css`, sin `tailwind.config`), shadcn/ui new-york sobre Radix copiado en `components/ui`, Geist (paquete `geist`), lucide-react, `next-themes`, sonner, `tw-animate-css`, recharts, react-hook-form + zod, date-fns. `@ybouane/liquidglass` 1.0.3 (parcheada con `pnpm patch` en `patches/`; solo para el encabezado de la vista, `components/shell/ViewScroller`).
+Next.js 15 (App Router, `typedRoutes`), React 19, TypeScript strict, Tailwind v4 (`@theme inline` en `app/globals.css`, sin `tailwind.config`), shadcn/ui new-york sobre Radix copiado en `components/ui`, Geist (paquete `geist`), lucide-react, `next-themes`, sonner, `tw-animate-css`, recharts, react-hook-form + zod, date-fns.
 
 Comandos: `pnpm dev`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format`.
 
@@ -37,7 +37,7 @@ Comandos: `pnpm dev`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format`
 4. **Filas.** Hover `hover:bg-row-hover`; seleccionada `bg-bg-elevated` + `SelectedStripe`, sin halo; `cursor-pointer` explícito; sin bordes verticales; montos a la derecha con `tabular-nums`.
 5. **Foco** = `focus-visible:border-ring/50 focus-visible:shadow-focus`. Nunca `ring-2`, `ring-[3px]`, borde azul sólido.
 6. **Tipografía.** Geist; Fraunces (`font-display`) solo en el logotipo y el saludo del Inicio. 400 cuerpo, 500 labels, valores y títulos (los títulos viejos en 600 pasan a 500 al tocar su pantalla), 600 cifras de KPI. Escala compacta del kit (`text-sm` = 13 px). Sentence case; nunca `uppercase`. Placeholders `text-text-disabled`.
-7. **Movimiento.** 150 ms hover, 300 ms paneles; entradas `animate-in fade-in-0 slide-in-from-bottom-1 duration-300`; acordeones con `DisclosureRow` o `Collapsible` animado, nunca `<details>`; sin scale, bounce ni blur. Única superficie de vidrio: el encabezado de la vista (liquid glass en `components/shell/ViewScroller`, `docs/01-sistema.md` §8).
+7. **Movimiento.** 150 ms hover, 300 ms paneles; entradas `animate-in fade-in-0 slide-in-from-bottom-1 duration-300`; acordeones con `DisclosureRow` o `Collapsible` animado, nunca `<details>`; sin scale, bounce ni blur. Única superficie de vidrio: el encabezado de la vista (clase `.liquid-glass` + `components/shell/LiquidGlassRefraction`, `docs/01-sistema.md` §8).
 8. **Modales** sobre `NajaModal` (`headerAlign="center"`, `footerMuted`, `StepCard`), destructivos sobre `ConfirmDeleteModal`. Nunca `Dialog` crudo. Drawers: `Sheet` con `sm:max-w-*`, nunca `w-full`.
 9. **Páginas** dentro de `PageContainer`. Módulos operativos abren con toolbar o tabs, sin `PageHeader` (reservado a configuración y detalle). Tabs `variant="line"`, tope siete.
 10. **Moldes.** Antes de construir una pantalla, elegir su molde en `docs/02-moldes.md` (M1 lista, M2/M3 lista + ficha en panel, M4 ficha en página, M5 cockpit, M6 drawer, M7 página enfocada, M8 modal, M10 configuración) y copiar la receta. Desviarse requiere una razón escrita en el PR.
