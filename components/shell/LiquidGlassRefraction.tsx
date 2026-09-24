@@ -3,21 +3,30 @@
 /**
  * Refracción de lente para `.liquid-glass` (docs/01-sistema §8).
  *
+ * Reproduce en un filtro SVG el modelo del shader de @ybouane/liquidglass
+ * (la versión WebGL que se probó primero): bisel de media circunferencia,
+ * refracción biconvexa (IOR 1.5), un leve acercamiento hacia el centro y
+ * aberración cromática (cada canal se desplaza un poco distinto). Aquí no se
+ * copia el DOM: el filtro se aplica en `backdrop-filter` sobre lo que el
+ * navegador ya pintó, así que el scroll no cuesta nada.
+ *
  * Solo Chromium acepta un filtro SVG dentro de `backdrop-filter`; Safari y
- * Firefox se quedan con el desenfoque de la clase, que ya se ve como vidrio.
- * El filtro usa un mapa de desplazamiento hecho a la medida del elemento:
- * cerca del borde cada píxel toma el fondo de un poco más adentro, como el
- * canto de una lente, y el centro no se mueve. El mapa se recalcula solo
- * cuando el elemento cambia de tamaño; el scroll no cuesta nada.
+ * Firefox se quedan con el vidrio desenfocado de la clase. El mapa de
+ * desplazamiento se calcula a la medida del elemento y solo se recalcula
+ * cuando cambia de tamaño.
  */
 
 import * as React from 'react';
 
 const FILTER_ID = 'liquid-glass-refraction';
-/** Ancho del canto que refracta, en px. */
-const EDGE_BAND = 16;
-/** Desplazamiento máximo en el borde = SCALE / 2 px. */
-const SCALE = 36;
+/** Profundidad del bisel (zRadius del shader), en px. */
+const BEVEL = 20;
+/** Intensidad de refracción (refraction del shader). */
+const REFRACTION = 0.6;
+/** Aberración cromática: diferencia relativa de desplazamiento entre R y B. */
+const DISPERSION = 0.05;
+/** Desplazamiento máximo representable en el mapa, en px (el mapa usa ±MAX). */
+const MAX_OFFSET = 40;
 
 type RefractionMap = { width: number; height: number; href: string };
 
@@ -26,10 +35,21 @@ function supportsBackdropSvgFilter(): boolean {
   return 'userAgentData' in navigator;
 }
 
+/** Altura del bisel a una distancia `d` del borde (media circunferencia). */
+function bevelHeight(d: number): number {
+  if (d <= 0) return 0;
+  if (d >= BEVEL) return BEVEL;
+  return Math.sqrt(d * (2 * BEVEL - d));
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
- * Mapa de desplazamiento de un rectángulo redondeado: R = x y G = y, con 128
- * como «sin movimiento». Dentro del canto el vector apunta hacia adentro
- * con caída cuadrática hacia el centro.
+ * Mapa de desplazamiento: R = x y G = y en DOM px, con 128 = sin movimiento
+ * y ±MAX_OFFSET en los extremos. Mismo cálculo que el fragment shader.
  */
 function buildMap(width: number, height: number, radius: number): string {
   const canvas = document.createElement('canvas');
@@ -41,39 +61,36 @@ function buildMap(width: number, height: number, radius: number): string {
   const hx = width / 2;
   const hy = height / 2;
   const r = Math.min(radius, hx, hy);
+  const refractPower = 1 - 1 / 1.5;
+  const e = 2;
+
+  // Distancia hacia adentro del borde del rectángulo redondeado (negativa afuera).
+  const inside = (px: number, py: number) => {
+    const qx = Math.abs(px) - (hx - r);
+    const qy = Math.abs(py) - (hy - r);
+    return -(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r);
+  };
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const px = x + 0.5 - hx;
       const py = y + 0.5 - hy;
-      const qx = Math.abs(px) - (hx - r);
-      const qy = Math.abs(py) - (hy - r);
-      // Distancia con signo al borde (negativa adentro).
-      const sdf = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
-      const depth = -sdf;
-      let dx = 0;
-      let dy = 0;
-      if (depth >= 0 && depth < EDGE_BAND) {
-        let nx: number;
-        let ny: number;
-        if (qx > 0 && qy > 0) {
-          const length = Math.hypot(qx, qy) || 1;
-          nx = (qx / length) * Math.sign(px);
-          ny = (qy / length) * Math.sign(py);
-        } else if (qx > qy) {
-          nx = Math.sign(px);
-          ny = 0;
-        } else {
-          nx = 0;
-          ny = Math.sign(py);
-        }
-        const t = 1 - depth / EDGE_BAND;
-        dx = -nx * t * t;
-        dy = -ny * t * t;
+      const d = inside(px, py);
+      let ox = 0;
+      let oy = 0;
+      if (d > 0) {
+        const gx = (bevelHeight(inside(px + e, py)) - bevelHeight(inside(px - e, py))) / (2 * e);
+        const gy = (bevelHeight(inside(px, py + e)) - bevelHeight(inside(px, py - e))) / (2 * e);
+        const thickness = bevelHeight(d) / BEVEL;
+        // Entrada + salida + recorrido dentro del vidrio (lente biconvexa).
+        const k = refractPower * (2 + thickness * 0.5) * REFRACTION * 30;
+        const depth = smoothstep(0, BEVEL, d);
+        ox = gx * k - (px / hx) * REFRACTION * 4 * depth;
+        oy = gy * k - (py / hy) * REFRACTION * 4 * depth;
       }
       const i = (y * width + x) * 4;
-      image.data[i] = Math.round((0.5 + dx / 2) * 255);
-      image.data[i + 1] = Math.round((0.5 + dy / 2) * 255);
+      image.data[i] = Math.round((0.5 + Math.max(-1, Math.min(1, ox / MAX_OFFSET)) / 2) * 255);
+      image.data[i + 1] = Math.round((0.5 + Math.max(-1, Math.min(1, oy / MAX_OFFSET)) / 2) * 255);
       image.data[i + 2] = 128;
       image.data[i + 3] = 255;
     }
@@ -81,6 +98,13 @@ function buildMap(width: number, height: number, radius: number): string {
   ctx.putImageData(image, 0, 0);
   return canvas.toDataURL();
 }
+
+/** Aísla un canal (R, G o B) conservando el alfa. */
+const CHANNEL = {
+  r: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
+  g: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
+  b: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
+};
 
 export function LiquidGlassRefraction({
   targetRef,
@@ -121,6 +145,13 @@ export function LiquidGlassRefraction({
   }, [map, targetRef]);
 
   if (!map) return null;
+  const scale = MAX_OFFSET * 2;
+  // En el shader el rojo toma la muestra un poco hacia afuera y el azul hacia adentro.
+  const channels = [
+    { key: 'r', scale: scale * (1 - DISPERSION) },
+    { key: 'g', scale },
+    { key: 'b', scale: scale * (1 + DISPERSION) },
+  ] as const;
   return (
     <svg aria-hidden focusable="false" className="pointer-events-none absolute size-0">
       <filter
@@ -141,13 +172,33 @@ export function LiquidGlassRefraction({
           preserveAspectRatio="none"
           result="map"
         />
-        <feDisplacementMap
-          in="SourceGraphic"
-          in2="map"
-          scale={SCALE}
-          xChannelSelector="R"
-          yChannelSelector="G"
+        {channels.map((c) => (
+          <React.Fragment key={c.key}>
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="map"
+              scale={c.scale}
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result={`shift-${c.key}`}
+            />
+            <feColorMatrix
+              in={`shift-${c.key}`}
+              type="matrix"
+              values={CHANNEL[c.key]}
+              result={`only-${c.key}`}
+            />
+          </React.Fragment>
+        ))}
+        <feComposite
+          in="only-r"
+          in2="only-g"
+          operator="arithmetic"
+          k2="1"
+          k3="1"
+          result="only-rg"
         />
+        <feComposite in="only-rg" in2="only-b" operator="arithmetic" k2="1" k3="1" />
       </filter>
     </svg>
   );
