@@ -118,7 +118,7 @@ export function OverlaysSection() {
       <Subsection
         id="popover"
         title="8.3 Popover de filtros"
-        caption="Popover nivel 4 con header, cuerpo de controles y pie en banda gris (Limpiar ghost + Aplicar negro). Los filtros aplicados viven en la URL."
+        caption="Popover nivel 4 con header, cuerpo de controles y pie en banda gris (Limpiar ghost + Aplicar azul). Los filtros aplicados viven en la URL."
       >
         <FilterPopoverDemo />
       </Subsection>
@@ -134,7 +134,7 @@ export function OverlaysSection() {
       <Subsection
         id="hover-card"
         title="8.5 Hover card"
-        caption="Tarjeta de identidad al pasar el cursor sobre un nombre (aparece tras ~500 ms). Avatar con fallback negro fijo y estado como Badge tone."
+        caption="Tarjeta de identidad al pasar el cursor sobre un nombre (aparece tras ~500 ms). Avatar con fallback neutro y estado como Badge tone."
       >
         <HoverCardDemo />
       </Subsection>

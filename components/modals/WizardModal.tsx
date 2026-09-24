@@ -134,8 +134,8 @@ function Stepper({ steps, current }: { steps: WizardStep[]; current: number }) {
               <span
                 className={cn(
                   'flex size-6 items-center justify-center rounded-full text-xs tabular-nums transition-colors',
-                  active && 'bg-primary text-primary-foreground',
-                  done && 'bg-primary/10 text-primary',
+                  active && 'bg-foreground text-background',
+                  done && 'bg-muted text-foreground',
                   !active && !done && 'bg-muted text-muted-foreground',
                 )}
               >
@@ -151,7 +151,7 @@ function Stepper({ steps, current }: { steps: WizardStep[]; current: number }) {
               </span>
             </li>
             {i < steps.length - 1 && (
-              <span className={cn('mx-2 h-px flex-1', done ? 'bg-primary/40' : 'bg-border')} />
+              <span className={cn('mx-2 h-px flex-1', done ? 'bg-foreground/40' : 'bg-border')} />
             )}
           </React.Fragment>
         );

@@ -12,7 +12,7 @@ export function DetailSkeleton() {
         <Skeleton className="size-8 rounded-md" />
         <Skeleton className="h-8 w-28 rounded-md" />
       </div>
-      <div className="bg-bg-surface rounded-3xl dark:border dark:border-border-card">
+      <div className="bg-bg-surface rounded-2xl">
         <div className="border-border-subtle space-y-2.5 border-b px-4 py-3">
           <div className="flex items-center gap-2.5">
             <Skeleton className="size-8 rounded-full" />
@@ -27,7 +27,7 @@ export function DetailSkeleton() {
           </div>
         </div>
         <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <Skeleton className="h-24 rounded-3xl" />
+          <Skeleton className="h-24 rounded-2xl" />
           <div className="grid grid-cols-2 gap-x-4 gap-y-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="space-y-1.5">
@@ -41,7 +41,7 @@ export function DetailSkeleton() {
           <Skeleton className="h-3 w-48" />
         </div>
       </div>
-      <div className="bg-bg-surface space-y-3 rounded-3xl p-4 dark:border dark:border-border-card">
+      <div className="bg-bg-surface space-y-3 rounded-2xl p-4">
         <Skeleton className="h-3.5 w-24" />
         <Skeleton className="h-3 w-full" />
         <Skeleton className="h-3 w-4/5" />

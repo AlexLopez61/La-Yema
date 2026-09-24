@@ -70,7 +70,7 @@ export function ConfirmDeleteModal({
         className="gap-4 rounded-xl border-border bg-background p-6 shadow-lg"
       >
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="inline-flex size-11 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+          <span className="inline-flex size-11 items-center justify-center rounded-xl bg-muted text-destructive">
             <AlertTriangle className="size-[22px]" strokeWidth={1.5} />
           </span>
           <div className="space-y-1.5">
@@ -102,11 +102,7 @@ export function ConfirmDeleteModal({
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={onConfirm}
-            disabled={!canConfirm}
-            className="bg-destructive text-white hover:bg-destructive/90 focus-visible:shadow-focus"
-          >
+          <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={!canConfirm}>
             {isLoading ? 'Eliminando…' : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -30,7 +30,7 @@ export function InspectorToggle() {
       data-inspector-ui
       className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm transition-colors ${
         enabled
-          ? 'border-brand bg-brand-subtle text-brand-text'
+          ? 'border-border-strong bg-bg-elevated text-text-primary'
           : 'border-border-default bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary'
       }`}
     >
@@ -42,6 +42,18 @@ export function InspectorToggle() {
 
 // Prefijos de clases que el inspector reconoce como tokens del sistema.
 const TOKEN_PREFIXES = [
+  'bg-background',
+  'bg-card',
+  'bg-muted',
+  'bg-primary',
+  'bg-destructive',
+  'bg-chart-',
+  'text-foreground',
+  'text-soft-foreground',
+  'text-muted-foreground',
+  'text-subtle-foreground',
+  'text-link',
+  'text-destructive',
   'bg-bg-',
   'bg-brand',
   'bg-success',
@@ -145,7 +157,7 @@ export function InspectorLayer() {
   return (
     <div data-inspector-ui className="pointer-events-none fixed inset-0 z-50">
       <div
-        className="absolute rounded-[2px] border border-brand bg-brand-subtle"
+        className="absolute rounded-[2px] border border-ring bg-ring/10"
         style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
       />
       <div

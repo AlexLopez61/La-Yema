@@ -3,7 +3,7 @@
 /**
  * Toolbar de M1: controles sueltos FUERA del marco de la tabla. Buscador con
  * lupa + `Kbd` F (atajo real cuando `shortcut`), `SegmentedControl` switch con
- * conteos, dos `FilterSelect` y la única primaria negra al final.
+ * conteos, dos `FilterSelect` y la única primaria azul al final.
  */
 
 import { Plus, Search } from 'lucide-react';

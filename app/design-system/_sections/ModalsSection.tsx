@@ -99,7 +99,7 @@ import { Subsection } from '../_components/Subsection';
  *
  * - Todo modal de formulario pasa por `NajaModal` con el lenguaje Vercel:
  *   `headerAlign="center"` (chip circular + título + descripción), `footerMuted`
- *   (banda gris con Cancelar outline + primaria negra) y cuerpo con `StepCard`
+ *   (banda gris con Cancelar outline + primaria azul) y cuerpo con `StepCard`
  *   numeradas cuyos inputs van recesados en `bg-bg-base`.
  * - El destructivo NO usa `NajaModal`: `ConfirmDeleteModal` vive sobre
  *   `AlertDialog` (rol `alertdialog`, sin cierre por clic fuera).
@@ -113,7 +113,7 @@ export function ModalsSection() {
     <Section
       id="modals"
       title="Modales y drawers"
-      description="Todo modal de formulario es un NajaModal con el lenguaje Vercel (chip circular, StepCards numeradas, footer en banda gris con una sola primaria negra). Lo destructivo va sobre AlertDialog. Los drawers son cards flotantes con 8 px de margen. Cada demo abre desde su botón; nada persiste."
+      description="Todo modal de formulario es un NajaModal con el lenguaje Vercel (chip circular, StepCards numeradas, footer en banda gris con una sola primaria azul). Lo destructivo va sobre AlertDialog. Los drawers son cards flotantes con 8 px de margen. Cada demo abre desde su botón; nada persiste."
     >
       <Subsection
         id="modal-formulario"
@@ -174,7 +174,7 @@ export function ModalsSection() {
       <Subsection
         id="drawer-alta"
         title="11.8 M6 · Alta en drawer (Sheet)"
-        caption="Sheet sm:max-w-xl con header fijo, body con FormCards de nivel 0 (surface + borde sutil, sin sombra), opciones excluyentes como chips y opcionales plegados como AddOnTile; footer fijo con Cancelar outline y primaria negra."
+        caption="Sheet sm:max-w-xl con header fijo, body con FormCards de nivel 0 (surface + borde sutil, sin sombra), opciones excluyentes como chips y opcionales plegados como AddOnTile; footer fijo con Cancelar outline y primaria azul."
       >
         <SheetDrawerDemo />
       </Subsection>
@@ -1206,7 +1206,7 @@ const PROPS: { name: string; type: string; desc: string; legacy?: boolean }[] = 
   {
     name: 'footer',
     type: 'ReactNode',
-    desc: 'Acciones ancladas al pie: Cancelar outline + una primaria negra. Sin footer no se renderiza.',
+    desc: 'Acciones ancladas al pie: Cancelar outline + una primaria azul. Sin footer no se renderiza.',
   },
   {
     name: 'size',

@@ -279,7 +279,7 @@ export function FormControlsSection() {
       <Subsection
         id="checkbox"
         title="Checkbox"
-        caption="Suelto para consentimientos; en lista para checklists. Marcado en bg-primary (negro); foco glow; fila con hover:bg-row-hover."
+        caption="Suelto para consentimientos; en lista para checklists. Marcado en tinta (bg-foreground), no en azul; foco glow; fila con hover:bg-row-hover."
       >
         <CheckboxDemo />
       </Subsection>

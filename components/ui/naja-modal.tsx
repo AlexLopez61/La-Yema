@@ -24,7 +24,7 @@
  *
  * El chrome ESTÁNDAR de los modales de formulario (decisión 26/08/2026) es el
  * lenguaje Vercel: `headerAlign="center"` (chip circular + título centrado) +
- * `footerMuted` (banda gris) con CTA negro; cuerpo con StepCards numeradas
+ * `footerMuted` (banda gris) con CTA azul; cuerpo con StepCards numeradas
  * (`components/shared/StepCard`) e inputs recesados `bg-bg-base`. Referencia:
  * `WorkOrderCloseModal` (cierre de OT). El liquid glass (`glassHeader` +
  * `glassFooter`) quedó descartado como estándar — NO aplicarlo a modales
@@ -57,8 +57,8 @@ const SIZE_CLASS = {
 } as const;
 
 const TONE_CLASS = {
-  brand: 'bg-primary/10 text-primary',
-  danger: 'bg-destructive/10 text-destructive',
+  brand: 'bg-muted text-foreground',
+  danger: 'bg-muted text-destructive',
 } as const;
 
 export type NajaModalProps = {

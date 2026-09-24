@@ -53,7 +53,7 @@ const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_116px]';
 const DOT: Record<'warning' | 'info' | 'success' | 'danger', [string, string]> = {
   warning: ['bg-warning', 'text-warning-text'],
   info: ['bg-info', 'text-info-text'],
-  success: ['bg-success', 'text-success-text'],
+  success: ['bg-success-dot', 'text-success-text'],
   danger: ['bg-danger', 'text-danger-text'],
 };
 

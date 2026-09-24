@@ -63,7 +63,10 @@ export function StatusDot({ active }: { active: boolean }) {
     >
       <span
         aria-hidden
-        className={cn('size-1.5 shrink-0 rounded-full', active ? 'bg-success' : 'bg-text-tertiary')}
+        className={cn(
+          'size-1.5 shrink-0 rounded-full',
+          active ? 'bg-success-dot' : 'bg-text-tertiary',
+        )}
       />
       {active ? 'Activo' : 'Inactivo'}
     </span>

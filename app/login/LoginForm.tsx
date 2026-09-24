@@ -75,7 +75,7 @@ export function LoginForm({ next, reason }: { next?: string; reason?: string }) 
         {message && (
           <p
             role="alert"
-            className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm"
+            className="bg-destructive-soft text-destructive-soft-foreground rounded-md px-3 py-2 text-sm"
           >
             {message}
           </p>

@@ -66,100 +66,136 @@ type TokenGroup = {
 
 const COLOR_GROUPS: TokenGroup[] = [
   {
-    title: 'Fondos',
-    hint: 'Cuatro niveles. Base para la app y la zebra; surface para cards y tablas; elevated para sidebar, panel derecho y fila seleccionada; overlay para hover de menú y tooltips.',
+    title: 'Superficies',
+    hint: 'Base neutra y cálida (escala Tinta). Background es el piso de la app; card el de tarjetas, KPIs, tablas y barra lateral; muted la fila seleccionada, el panel, los chips y las pistas; border separa. Tarjetas sin borde ni sombra: se separan por el tono.',
+    swatches: [
+      { token: '--background', utility: 'bg-background', preview: 'fill' },
+      { token: '--card', utility: 'bg-card', preview: 'fill' },
+      { token: '--muted', utility: 'bg-muted', preview: 'fill' },
+      { token: '--border', utility: 'border-border', preview: 'border' },
+      { token: '--border-strong', utility: 'border-border-strong', preview: 'border' },
+    ],
+  },
+  {
+    title: 'Texto',
+    hint: 'Nunca blanco puro. Foreground para títulos y valores; soft para navegación, labels y estados; muted para texto secundario y encabezados de tabla; subtle solo iconos decorativos y placeholders; link para enlaces.',
+    swatches: [
+      { token: '--foreground', utility: 'text-foreground', preview: 'text' },
+      { token: '--soft-foreground', utility: 'text-soft-foreground', preview: 'text' },
+      { token: '--muted-foreground', utility: 'text-muted-foreground', preview: 'text' },
+      { token: '--subtle-foreground', utility: 'text-subtle-foreground', preview: 'text' },
+      { token: '--link', utility: 'text-link', preview: 'text' },
+    ],
+  },
+  {
+    title: 'Acción',
+    hint: 'El azul es el único acento fuerte: botón primario (uno por vista, el único relleno azul), icono del menú activo, enlaces, foco y la serie de datos actual. Nunca texto blanco sobre el azul de marca claro.',
+    swatches: [
+      { token: '--primary', utility: 'bg-primary', preview: 'fill' },
+      { token: '--primary-hover', utility: 'bg-primary-hover', preview: 'fill' },
+      { token: '--ring', utility: 'bg-ring', preview: 'fill' },
+    ],
+  },
+  {
+    title: 'Estados',
+    hint: 'Menta = positivo y coral = alerta (atención y peligro comparten el coral), solo como texto o punto pequeño; nunca de fondo de tarjeta ni pastilla rellena. destructive-soft es solo para avisos. Estados en tablas: punto + texto.',
+    swatches: [
+      { token: '--success', utility: 'text-success', preview: 'text' },
+      { token: '--success-dot', utility: 'bg-success-dot', preview: 'fill' },
+      { token: '--destructive', utility: 'text-destructive', preview: 'text' },
+      { token: '--destructive-dot', utility: 'bg-destructive-dot', preview: 'fill' },
+      { token: '--destructive-soft', utility: 'bg-destructive-soft', preview: 'fill' },
+      { token: '--info-dot', utility: 'bg-info-dot', preview: 'fill' },
+      { token: '--neutral-dot', utility: 'bg-neutral-dot', preview: 'fill' },
+    ],
+  },
+  {
+    title: 'Gráficas',
+    hint: '1 serie actual, 2 comparativo, 3 barras neutras, 4 excepción, 5 resaltado («hoy»). Reportes: ingresos y ventas en chart-5, egresos en chart-3 (par validado).',
+    swatches: [
+      { token: '--chart-1', utility: 'bg-chart-1', preview: 'fill' },
+      { token: '--chart-2', utility: 'bg-chart-2', preview: 'fill' },
+      { token: '--chart-3', utility: 'bg-chart-3', preview: 'fill' },
+      { token: '--chart-4', utility: 'bg-chart-4', preview: 'fill' },
+      { token: '--chart-5', utility: 'bg-chart-5', preview: 'fill' },
+    ],
+  },
+  {
+    title: 'Marca',
+    hint: 'La crema es identidad: solo el logotipo y materiales de marca, nunca una superficie de la app.',
+    swatches: [
+      { token: '--brand', utility: 'bg-brand', preview: 'fill' },
+      { token: '--brand-yolk', utility: 'bg-brand-yolk', preview: 'fill' },
+    ],
+  },
+  {
+    title: 'Alias del kit · fondos y bordes',
+    hint: 'Sin valores propios: apuntan a la paleta de arriba para que las vistas existentes tomen el tema. Código nuevo usa los nombres de arriba.',
     swatches: [
       { token: '--ds-bg-base', utility: 'bg-bg-base', preview: 'fill' },
       { token: '--ds-bg-surface', utility: 'bg-bg-surface', preview: 'fill' },
       { token: '--ds-bg-elevated', utility: 'bg-bg-elevated', preview: 'fill' },
       { token: '--ds-bg-overlay', utility: 'bg-bg-overlay', preview: 'fill' },
-    ],
-  },
-  {
-    title: 'Bordes',
-    hint: 'Se sienten, no se ven. Subtle divide filas y secciones; default para inputs y outline; strong para chips activos; card solo en oscuro sobre superficies flotantes.',
-    swatches: [
       { token: '--ds-border-subtle', utility: 'border-border-subtle', preview: 'border' },
       { token: '--ds-border-default', utility: 'border-border-default', preview: 'border' },
-      { token: '--ds-border-strong', utility: 'border-border-strong', preview: 'border' },
-      { token: '--ds-border-card', utility: 'border-border-card', preview: 'border' },
     ],
   },
   {
-    title: 'Texto',
-    hint: 'Nunca blanco puro. Primary para títulos y valores; secondary para labels; tertiary para metadata y encabezados de tabla; disabled para placeholders.',
+    title: 'Alias del kit · texto y semánticos',
+    hint: 'text-text-* resuelve a foreground, soft, muted y subtle. Los *-subtle son neutros (muted) hasta que Badge pase a punto + texto; *-text conserva el color; warning y danger son el mismo coral.',
     swatches: [
       { token: '--ds-text-primary', utility: 'text-text-primary', preview: 'text' },
       { token: '--ds-text-secondary', utility: 'text-text-secondary', preview: 'text' },
       { token: '--ds-text-tertiary', utility: 'text-text-tertiary', preview: 'text' },
       { token: '--ds-text-disabled', utility: 'text-text-disabled', preview: 'text' },
-    ],
-  },
-  {
-    title: 'Marca',
-    hint: 'Es un acento, no un fondo. Vale lo mismo que éxito pero es un token independiente: cambiar la marca del kit no mueve el verde de éxito.',
-    swatches: [
-      { token: '--ds-brand', utility: 'bg-brand', preview: 'fill' },
-      { token: '--ds-brand-hover', utility: 'bg-brand-hover', preview: 'fill' },
-      { token: '--ds-brand-subtle', utility: 'bg-brand-subtle', preview: 'fill' },
-      { token: '--ds-brand-text', utility: 'text-brand-text', preview: 'text' },
-    ],
-  },
-  {
-    title: 'Éxito',
-    hint: 'Sólido para puntos de estado, barras y franjas; subtle para fondos de badges y chips; text para texto sobre cualquier fondo.',
-    swatches: [
-      { token: '--ds-success', utility: 'bg-success', preview: 'fill' },
-      { token: '--ds-success-subtle', utility: 'bg-success-subtle', preview: 'fill' },
       { token: '--ds-success-text', utility: 'text-success-text', preview: 'text' },
-    ],
-  },
-  {
-    title: 'Atención',
-    hint: 'Ámbar. Por vencer, pendiente de revisión, saldo bajo.',
-    swatches: [
-      { token: '--ds-warning', utility: 'bg-warning', preview: 'fill' },
-      { token: '--ds-warning-subtle', utility: 'bg-warning-subtle', preview: 'fill' },
-      { token: '--ds-warning-text', utility: 'text-warning-text', preview: 'text' },
-    ],
-  },
-  {
-    title: 'Peligro',
-    hint: 'Rojo. Vencido, error, acciones destructivas. También alimenta --destructive.',
-    swatches: [
-      { token: '--ds-danger', utility: 'bg-danger', preview: 'fill' },
-      { token: '--ds-danger-subtle', utility: 'bg-danger-subtle', preview: 'fill' },
       { token: '--ds-danger-text', utility: 'text-danger-text', preview: 'text' },
-    ],
-  },
-  {
-    title: 'Información',
-    hint: 'Azul. En curso, en revisión, avisos neutros. También alimenta --ring (el foco).',
-    swatches: [
-      { token: '--ds-info', utility: 'bg-info', preview: 'fill' },
-      { token: '--ds-info-subtle', utility: 'bg-info-subtle', preview: 'fill' },
-      { token: '--ds-info-text', utility: 'text-info-text', preview: 'text' },
+      { token: '--ds-brand-text', utility: 'text-brand-text', preview: 'text' },
+      { token: '--ds-success-subtle', utility: 'bg-success-subtle', preview: 'fill' },
     ],
   },
 ];
 
-const SYSTEM_FAMILY = [
-  'bg-bg-*',
-  'text-text-*',
-  'border-border-*',
-  'bg-brand',
-  'bg-*-subtle',
-  'text-*-text',
-];
+const SYSTEM_FAMILY = ['bg-bg-*', 'text-text-*', 'border-border-*', 'bg-*-subtle', 'text-*-text'];
 
 const SHADCN_FAMILY = [
   'bg-background',
   'bg-card',
   'text-foreground',
+  'text-soft-foreground',
   'text-muted-foreground',
+  'text-link',
   'border',
   'bg-muted',
   'hover:bg-accent',
+  'text-success',
+  'bg-success-dot',
+  'text-destructive',
+  'bg-destructive-dot',
+];
+
+const FONT_FAMILIES = [
+  {
+    utility: 'font-sans',
+    family: 'Geist',
+    use: 'Interfaz: 400 texto, 500 títulos y énfasis, 600 cifras de KPI',
+    sampleClass: 'font-sans text-2xl font-medium',
+    sample: 'Pedidos recientes',
+  },
+  {
+    utility: 'font-mono',
+    family: 'Geist Mono',
+    use: 'Folios y códigos: 12 px, text-muted-foreground',
+    sampleClass: 'font-mono text-[12px] text-muted-foreground',
+    sample: 'VTA-000142 · COT-000031',
+  },
+  {
+    utility: 'font-display',
+    family: 'Fraunces',
+    use: 'Solo marca: logotipo (22 px / 600) y saludo del Inicio (30 px / 500, tracking-tight)',
+    sampleClass: 'font-display text-[30px] font-medium tracking-tight',
+    sample: 'Buenos días',
+  },
 ];
 
 type TypeStep = {
@@ -186,7 +222,7 @@ const TYPE_SCALE: TypeStep[] = [
     utility: 'text-sm',
     size: 13,
     leading: 1.5,
-    weights: '400 · 500 · 600',
+    weights: '400 · 500',
     use: 'Cuerpo en listas, labels, títulos de card',
     sampleClass: 'text-sm font-medium',
     sample: 'Pintura de fachada · Casa Montejo',
@@ -204,26 +240,26 @@ const TYPE_SCALE: TypeStep[] = [
     utility: 'text-lg',
     size: 16,
     leading: 1.5,
-    weights: '500 · 600',
+    weights: '500',
     use: 'Títulos de modal',
-    sampleClass: 'text-lg font-semibold',
+    sampleClass: 'text-lg font-medium',
     sample: 'Registrar cobro',
   },
   {
     utility: 'text-xl',
     size: 18,
     leading: 1.4,
-    weights: '600',
+    weights: '500',
     use: 'Heading 3',
-    sampleClass: 'text-xl font-semibold',
+    sampleClass: 'text-xl font-medium',
     sample: 'Cotizaciones aprobadas',
   },
   {
     utility: 'text-2xl',
     size: 22,
     leading: 1.3,
-    weights: '600',
-    use: 'Heading 2, valor de KPI',
+    weights: '500 · 600',
+    use: 'Heading 2 (500), valor de KPI (600)',
     sampleClass: 'text-2xl font-semibold tracking-tight tabular-nums',
     sample: formatCurrency(48250),
   },
@@ -232,8 +268,8 @@ const TYPE_SCALE: TypeStep[] = [
     size: 28,
     leading: 1.2,
     weights: '500 · 600',
-    use: 'Heading 1, tile de monto (500)',
-    sampleClass: 'text-3xl font-semibold tracking-tight',
+    use: 'Heading 1 y tile de monto (500), cifra de KPI (600)',
+    sampleClass: 'text-3xl font-medium tracking-tight',
     sample: 'Proyectos',
   },
   {
@@ -252,12 +288,12 @@ const WEIGHTS = [
   {
     utility: 'font-medium',
     weight: 500,
-    use: 'Labels, valores, montos, nombres dentro de filas, botones',
+    use: 'Labels, valores, montos, nombres dentro de filas, botones y títulos',
   },
   {
     utility: 'font-semibold',
     weight: 600,
-    use: 'Títulos: h1, card, sección, tab de detalle, trigger de acordeón, valor de KPI',
+    use: 'Cifras de KPI y el logotipo. Los títulos viejos en 600 pasan a 500 al tocar su pantalla',
   },
 ];
 
@@ -268,12 +304,17 @@ const RADII = [
     token: '--radius-md',
     use: 'Inputs, botones, menús, avatares cuadrados',
   },
-  { utility: 'rounded-lg', token: '--radius-lg', use: 'Cards, tablas, paneles, filas de lista' },
+  {
+    utility: 'rounded-lg',
+    token: '--radius-lg',
+    use: 'Tablas, paneles, filas de lista, navegación',
+  },
   {
     utility: 'rounded-xl',
     token: '--radius-xl',
     use: 'Modales, drawers, marco de la vista, tarjeta de cuenta',
   },
+  { utility: 'rounded-2xl', token: 'Tailwind', use: 'Tarjetas y KPIs de toda la app' },
 ];
 
 const SPACING = [
@@ -288,17 +329,12 @@ const SPACING = [
 const SHADOW_TOKENS = [
   { utility: 'shadow-xs', token: null, level: '1 · controles' },
   { utility: 'shadow-sm', token: '--ds-shadow-sm', level: 'Pastilla del switch' },
-  { utility: 'shadow-md', token: '--ds-shadow-md', level: '3 · superficies flotantes' },
+  { utility: 'shadow-md', token: '--ds-shadow-md', level: 'Marco de la vista (SidebarInset)' },
   { utility: 'shadow-lg', token: '--ds-shadow-lg', level: '4 · overlays' },
-  {
-    utility: 'shadow-row-selected',
-    token: '--ds-shadow-row-selected',
-    level: 'Halo de la fila seleccionada',
-  },
   { utility: 'shadow-focus', token: '--ds-shadow-focus', level: 'Foco de cualquier control' },
 ];
 
-const LEVEL0_PANEL_CLASS = 'bg-bg-surface rounded-lg dark:border dark:border-border-card';
+const LEVEL0_PANEL_CLASS = 'bg-bg-surface rounded-lg';
 const LEVEL0_FLOOR_CLASS = 'bg-bg-surface border border-border-subtle rounded-lg';
 const LEVEL4_CLASS = 'bg-popover rounded-md border border-border shadow-lg';
 
@@ -338,7 +374,7 @@ export function FoundationsSection() {
       <Subsection
         id="colores"
         title="Colores"
-        caption="Superficies neutras y bordes que separan sin dibujar. Cada muestra está pintada con su utilidad; el valor de abajo es el resuelto en el tema activo."
+        caption="Tema de La Yema: interfaz neutra y cálida con cuatro colores de marca como acento (≈ 95 % neutros, ≈ 5 % acento). Cada muestra está pintada con su utilidad; el valor de abajo es el resuelto en el tema activo. Sin clases dark: el tema cambia solo por variables."
       >
         <div className="space-y-10">
           <TwoFamiliesNote />
@@ -361,9 +397,21 @@ export function FoundationsSection() {
       <Subsection
         id="tipografia"
         title="Tipografía"
-        caption="Geist Sans y Geist Mono. Escala un paso más chica que la de Tailwind; pesos 400, 500 y 600, nunca 700. Sentence case siempre. La única medida fuera de la escala es el encabezado de ficha: text-[26px] tracking-tight."
+        caption="Geist, Geist Mono y Fraunces (solo marca). Escala del kit un paso más chica que la de Tailwind; los tamaños exactos del mockup se escriben con text-[…px]. Pesos 400, 500 y 600, nunca 700. Sentence case siempre."
       >
         <div className="space-y-10">
+          <div className="grid gap-4 md:grid-cols-3">
+            {FONT_FAMILIES.map((f) => (
+              <DemoTile key={f.utility}>
+                <p className={cn('truncate text-text-primary', f.sampleClass)}>{f.sample}</p>
+                <code className="mt-2 block font-mono text-xs text-text-secondary">
+                  {f.utility} · {f.family}
+                </code>
+                <p className="mt-1 text-xs text-text-tertiary">{f.use}</p>
+              </DemoTile>
+            ))}
+          </div>
+
           <div className="space-y-1">
             {TYPE_SCALE.map((step) => (
               <div
@@ -456,7 +504,7 @@ export function FoundationsSection() {
       <Subsection
         id="radios"
         title="Radios"
-        caption="Cuatro utilidades, tres valores: sm 4 px, md y lg 6 px, xl 12 px. Se escribe siempre la utilidad según el tipo de superficie, nunca rounded-[6px]. El valor de cada tile está medido en tiempo de ejecución."
+        caption="Base --radius de 10 px: sm 6, md 8, lg 10, xl 14 y 2xl 16 px para tarjetas y KPIs. Se escribe siempre la utilidad según el tipo de superficie, nunca rounded-[6px]. El valor de cada tile está medido en tiempo de ejecución."
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {RADII.map((r) => (
@@ -468,13 +516,13 @@ export function FoundationsSection() {
       <Subsection
         id="elevacion"
         title="Escala de elevación"
-        caption="Cinco niveles. Cada superficie pertenece a uno y no cambia de nivel salvo en hover, donde sube uno. Elevación por sombra, no por borde; el borde aparece solo en oscuro, donde la sombra pierde contraste."
+        caption="Cinco niveles. Cada superficie pertenece a uno y no cambia de nivel salvo en hover, donde sube uno. Elevación por tono: tarjetas y KPIs sin borde ni sombra en los dos temas; la sombra queda para lo que flota."
       >
         <div className="space-y-6">
           <LevelRow
             level="0"
             name="Plano · sobre el gris del panel"
-            lives="Hero, sub-cards y tile dentro de un panel. Sin borde en claro: blanco sobre gris ya separa."
+            lives="Hero, sub-cards y tile dentro de un panel. Sin borde: el tono ya separa."
             recipe={LEVEL0_PANEL_CLASS}
             floor="bg-bg-elevated"
             floorLabel="panel · bg-bg-elevated"
@@ -518,15 +566,15 @@ export function FoundationsSection() {
               <p className="text-sm font-semibold text-text-tertiary">Retirado</p>
             </div>
             <div className="rounded-lg border border-dashed border-border-default p-4 text-xs text-text-tertiary">
-              Existió como shadow-sm + border-border-card (02/09/2026). Nada vive aquí; se conserva
-              el token border-card para el nivel 3 en oscuro.
+              Existió como shadow-sm + border-border-card (02/09/2026). Nada vive aquí; border-card
+              queda como alias de border.
             </div>
           </div>
 
           <LevelRow
             level="3"
             name="Superficie"
-            lives="Todo contenedor de vista: card de tabla, KPI tiles, cards del dashboard, panel derecho, tile de monto, popover de filtros. Es DETAIL_CARD_CLASS."
+            lives="Todo contenedor de vista: card de tabla, KPI tiles, cards del dashboard, panel derecho, tile de monto. Es DETAIL_CARD_CLASS: card sobre background, sin borde ni sombra."
             recipe={DETAIL_CARD_CLASS}
             floor="bg-background"
             floorLabel="página · bg-bg-base"
@@ -577,8 +625,8 @@ export function FoundationsSection() {
               ))}
             </div>
             <p className="text-xs text-text-tertiary">
-              Sin sombras internas, con tinte ni decorativas. shadow-row (halo en hover) se retira:
-              el hover de fila es tinte de fondo. Cuando una superficie anima su ancho dentro de un
+              Sin sombras internas, con tinte ni decorativas. Tarjetas y KPIs no llevan sombra; el
+              hover de fila es tinte de fondo. Cuando una superficie anima su ancho dentro de un
               overflow-hidden, la sombra va en el envoltorio. El foco es siempre shadow-focus y no
               se mezcla con sombra de elevación en el mismo estado.
             </p>
@@ -671,15 +719,15 @@ function TwoFamiliesNote() {
     <div className="rounded-lg border border-border-subtle bg-bg-surface p-5">
       <h4 className="text-sm font-semibold text-text-primary">Regla de las dos familias</h4>
       <p className="mt-1 max-w-3xl text-xs text-text-secondary">
-        Tres capas en globals.css: variables por tema en :root y .dark, @theme inline que las expone
-        como colores de Tailwind, y utilidades en los componentes. Hay dos familias de variables y
-        apuntan a los mismos valores.
+        Tres capas en globals.css: la paleta de La Yema en :root y .dark (la única con valores), los
+        alias del kit (--ds-*) que apuntan a ella, y @theme inline que expone ambas como colores de
+        Tailwind. Las dos familias resuelven a los mismos valores.
       </p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <p className="text-xs font-medium text-text-primary">Vistas y moldes</p>
+          <p className="text-xs font-medium text-text-primary">Alias del kit</p>
           <p className="mt-0.5 text-xs text-text-tertiary">
-            Listas, fichas, paneles, cards de página: la familia del sistema.
+            Vistas existentes; pasan a la familia de La Yema al tocar su módulo.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {SYSTEM_FAMILY.map((u) => (
@@ -688,10 +736,10 @@ function TwoFamiliesNote() {
           </div>
         </div>
         <div>
-          <p className="text-xs font-medium text-text-primary">
-            Primitivas de components/ui e interior de modales
+          <p className="text-xs font-medium text-text-primary">Familia de La Yema</p>
+          <p className="mt-0.5 text-xs text-text-tertiary">
+            Código nuevo, primitivas de components/ui e interior de modales.
           </p>
-          <p className="mt-0.5 text-xs text-text-tertiary">El espejo shadcn.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {SHADCN_FAMILY.map((u) => (
               <CodeChip key={u}>{u}</CodeChip>
@@ -700,9 +748,10 @@ function TwoFamiliesNote() {
         </div>
       </div>
       <p className="mt-4 text-xs text-text-secondary">
-        Lo prohibido es la tercera vía: literales de color de Tailwind o hex escritos en el
-        componente. Espejo: background = base, card y popover = surface, muted y accent = overlay,
-        secondary = elevated, ring = info, destructive = danger, primary = foreground.
+        Prohibido: literales de color de Tailwind, hex y clases dark: en el componente; un caso sin
+        token se resuelve con un token nuevo. Alias: base = background, surface = card, elevated y
+        overlay = muted, text-secondary = soft-foreground, text-tertiary = muted-foreground,
+        text-disabled = subtle-foreground, brand-text e info-text = link, *-subtle = muted.
       </p>
     </div>
   );
@@ -895,9 +944,9 @@ function RowsDemo() {
       <p className="text-xs text-text-tertiary">
         Reposo: border-b border-border-subtle, zebra opcional odd:bg-bg-base. Hover: tinte{' '}
         <code className="font-mono">--ds-row-hover</code> = {rowHover || '…'}. Seleccionada:
-        comparte bg-bg-elevated con el panel y lleva la franja bg-success de 3 px dentro de la
+        comparte bg-bg-elevated con el panel y lleva la franja bg-success-dot de 3 px dentro de la
         primera celda relative. Clicable = cursor-pointer explícito. Sin bordes verticales; montos a
-        la derecha con la regla del libro: solo las salidas en rojo.
+        la derecha con la regla del libro: solo las salidas en coral.
       </p>
     </div>
   );

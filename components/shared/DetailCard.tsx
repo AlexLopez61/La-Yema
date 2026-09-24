@@ -4,8 +4,8 @@
  * Molde de cards del cockpit de Finanzas (UI_UX_VERCEL §Finanzas: Resumen),
  * compartido con el detalle de proyecto (09/09/2026):
  *
- *  - `DetailCard`: superficie de vista — blanco, `rounded-3xl`, sin sombra.
- *    Borde solo en oscuro (`dark:border-border-card`).
+ *  - `DetailCard`: superficie de vista — `bg-card`, `rounded-2xl`, sin borde
+ *    ni sombra en los dos temas (se separa del fondo por el tono).
  *  - `DetailCardHeader`: título `text-sm font-semibold` + subline terciaria +
  *    acción contextual («Ver … ↗» o cualquier nodo) a la derecha, `p-5 pb-0`.
  *  - `DenseList` / `DenseRow`: lista densa `mt-4 divide-y border-t`, fila
@@ -25,8 +25,7 @@ import { ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react';
 import { formatCurrency } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
 
-export const DETAIL_CARD_CLASS =
-  'bg-bg-surface rounded-3xl shadow-none dark:border dark:border-border-card';
+export const DETAIL_CARD_CLASS = 'bg-card rounded-2xl shadow-none';
 
 /** Fila clicable de lista densa: fondo en hover y foco visible por teclado. */
 export const DENSE_ROW_CLASS =
@@ -280,7 +279,9 @@ export function Meter({
   onClick?: () => void;
   ariaLabel?: string;
 }) {
-  const fill = { success: 'bg-success', danger: 'bg-danger', neutral: 'bg-text-tertiary' }[tone];
+  const fill = { success: 'bg-success-dot', danger: 'bg-danger', neutral: 'bg-text-tertiary' }[
+    tone
+  ];
   const track = {
     success: 'bg-success-subtle',
     danger: 'bg-danger-subtle',

@@ -26,9 +26,9 @@ function initialsFromName(name: string): string {
 /**
  * Avatar — API doble (no-breaking):
  * - Ergonómica: `name` / `initials` / `src` / `size` (px, default 32) / `square` / `tone`.
- *   Sin foto, el fallback es negro con iniciales blancas SIEMPRE (decisión de
- *   Alex 15/07: no se invierte al cambiar de tema, como los logos de proyecto
- *   de Vercel). El ring sutil delimita el círculo sobre fondos oscuros.
+ *   Sin foto, el fallback es `bg-muted text-soft-foreground` (tema de La Yema,
+ *   24/09/2026: retira la excepción del kit de iniciales blancas sobre negro,
+ *   que dependía de literales de color).
  *   `tone` explícito lo sobreescribe para call sites con color semántico.
  * - Composición clásica (shadcn): pasar `<AvatarImage>` / `<AvatarFallback>` como children.
  *
@@ -86,9 +86,7 @@ function Avatar({
             className={cn(
               'flex size-full items-center justify-center font-medium',
               square ? 'rounded-md' : 'rounded-full',
-              tone
-                ? AVATAR_TONE[tone]
-                : 'ring-border-default bg-black text-white ring-1 ring-inset',
+              tone ? AVATAR_TONE[tone] : 'bg-muted text-soft-foreground',
             )}
             style={{ fontSize: Math.round(px * 0.34) }}
           >

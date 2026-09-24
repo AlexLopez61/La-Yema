@@ -3,7 +3,7 @@
 /**
  * M0 · Anatomía de página. Recrea el marco de la app (gris) con la vista
  * flotante y un `PageContainer` simulado: tabs de módulo `line` como primera
- * fila útil (sin `PageHeader`), acción global negra a la derecha y contenido
+ * fila útil (sin `PageHeader`), acción global azul a la derecha y contenido
  * que entra con `animate-in fade-in-0 slide-in-from-bottom-1 duration-300`.
  */
 
@@ -35,9 +35,9 @@ const TAB_CONTENT_CLASS = 'data-[state=active]:duration-300';
 export function PageAnatomyDemo() {
   const total = ACCOUNTS.reduce((sum, a) => sum + a.balance, 0);
   return (
-    <div className="rounded-xl bg-bg-elevated p-2 dark:border dark:border-border-card">
-      {/* La vista (SidebarInset): rounded-xl + shadow-md sobre el marco gris. */}
-      <div className="rounded-xl bg-bg-base shadow-md dark:border dark:border-border-card">
+    <div className="rounded-xl bg-sidebar p-2">
+      {/* La vista (SidebarInset): rounded-xl + shadow-md sobre el marco de la barra lateral. */}
+      <div className="rounded-xl bg-background shadow-md">
         {/* PageContainer simulado: mx-auto max-w-[1700px] space-y-6 p-6 md:p-8 */}
         <div className="mx-auto w-full max-w-[1700px] space-y-6 p-6 md:p-8">
           <Tabs defaultValue="resumen">

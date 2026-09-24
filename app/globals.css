@@ -4,176 +4,201 @@
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
+  /* ── Tema La Yema (24/09/2026) ───────────────────────────────────────
+     Fuente: especificación «La Yema — Tema (claro/oscuro) y Dashboard de
+     Inicio», §2. Interfaz neutra y cálida (escala «Tinta»); los cuatro
+     colores de marca son acentos (azul = acción, menta = positivo, coral =
+     alerta, crema = identidad). Esta es la ÚNICA capa con valores de color:
+     todo lo demás (alias --ds-*, @theme) apunta aquí. */
   :root {
-    /* ── Shadcn compat tokens · Modo claro ─────────────────────────── */
-    /* Escala clara estilo Vercel (07/2026): neutros puros sin tinte azul,
-       bordes #eaeaea visibles y texto #171717 / #666 / #a1a1a1. */
-    --background: #fafafa;
-    --card: #ffffff;
-    --popover: #ffffff;
-    --muted: #ebebeb;
-    --foreground: rgba(0, 0, 0, 0.91);
-    --card-foreground: rgba(0, 0, 0, 0.91);
-    --popover-foreground: rgba(0, 0, 0, 0.91);
-    --muted-foreground: rgba(0, 0, 0, 0.72);
-    --border: rgba(0, 0, 0, 0.08);
-    --input: rgba(0, 0, 0, 0.08);
-    --ring: var(--ds-info); /* foco AZUL */
-    --primary: var(--foreground); /* primario NEGRO (consolidación 16/09/2026): CTA estilo Vercel */
-    --primary-foreground: var(--background);
-    --accent: #ebebeb;
-    --accent-foreground: rgba(0, 0, 0, 0.91);
-    --secondary: #f2f2f2;
-    --secondary-foreground: rgba(0, 0, 0, 0.91);
-    --destructive: #dc2626;
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: #fafafa; /* invertido con la vista: el sidebar toma el antiguo fondo (#fafafa) y la vista el gris #f2f2f2 */
-    --sidebar-foreground: rgba(0, 0, 0, 0.91);
-    --sidebar-primary: var(--foreground);
-    --sidebar-primary-foreground: var(--background);
-    --sidebar-accent: #ebebeb;
-    --sidebar-accent-foreground: rgba(0, 0, 0, 0.91);
-    --sidebar-border: rgba(0, 0, 0, 0.08);
-    --sidebar-ring: var(--ring);
+    --radius: 0.625rem; /* 10px: base de la escala. Tarjetas usan rounded-2xl (16px) */
 
-    /* ── Sistema · vars intermedias · Modo claro ────────────────── */
-    /* Neutros Geist: base #fafafa, cards blancas, chips #f2f2f2/#ebebeb. */
-    --ds-bg-base: #fafafa;
-    --ds-bg-surface: #ffffff;
-    --ds-bg-elevated: #f2f2f2;
-    --ds-bg-overlay: #ebebeb;
-    /* Bordes: subtle ≈ #eaeaea sobre blanco (el borde de card de Vercel). */
-    --ds-border-subtle: rgba(0, 0, 0, 0.08);
-    --ds-border-default: rgba(0, 0, 0, 0.14);
-    --ds-border-strong: rgba(0, 0, 0, 0.22);
-    /* Contorno de cards/KPIs con shadow-sm: un paso entre subtle y default
-       (calibrado por Alex 02/09/2026 en Inquilinos). */
-    --ds-border-card: rgba(0, 0, 0, 0.12);
-    /* Texto: la escala de grises de Vercel — primario ≈ #171717, terciario
-       = #666 (su gris de metadata) y disabled ≈ #a1a1a1 (su placeholder),
-       con secundario como paso intermedio ≈ #474747. Ajuste 17/07: los
-       65/45/24% anteriores se leían débiles en modo claro. */
-    --ds-text-primary: rgba(0, 0, 0, 0.91);
-    --ds-text-secondary: rgba(0, 0, 0, 0.72);
-    --ds-text-tertiary: rgba(0, 0, 0, 0.6);
-    --ds-text-disabled: rgba(0, 0, 0, 0.37);
-    --ds-brand: #059669;
-    --ds-brand-hover: #047857;
-    --ds-brand-subtle: rgba(5, 150, 105, 0.1);
-    --ds-brand-text: #059669;
-    --ds-success: #059669;
-    --ds-success-subtle: rgba(5, 150, 105, 0.1);
-    --ds-success-text: #059669;
-    --ds-warning: #d97706;
-    --ds-warning-subtle: rgba(217, 119, 6, 0.1);
-    --ds-warning-text: #d97706;
-    --ds-danger: #dc2626;
-    --ds-danger-subtle: rgba(220, 38, 38, 0.1);
-    --ds-danger-text: #dc2626;
-    --ds-info: #2563eb;
-    --ds-info-subtle: rgba(37, 99, 235, 0.1);
-    --ds-info-text: #2563eb;
+    /* Superficies */
+    --background: #fbf7f4;
+    --card: #ffffff;
+    --card-foreground: #36302d;
+    --popover: #ffffff;
+    --popover-foreground: #36302d;
+    --muted: #f5efea;
+    --secondary: #f5efea;
+    --secondary-foreground: #36302d;
+    --accent: #f5efea;
+    --accent-foreground: #36302d;
+    --border: #e7e0da;
+    --input: #e7e0da;
+
+    /* Texto */
+    --foreground: #36302d;
+    --soft-foreground: #4e4843; /* navegación, etiquetas de estado, badges */
+    --muted-foreground: #67605b; /* texto secundario */
+    --subtle-foreground: #a09892; /* íconos decorativos; como texto solo placeholders */
+
+    /* Acción */
+    --primary: #31688a;
+    --primary-foreground: #ffffff;
+    --primary-hover: #204e6b;
+    --link: #31688a;
+    --ring: #67a2c5;
+
+    /* Estados */
+    --success: #2e6e65;
+    --success-dot: #63a99b;
+    --destructive: #98443a; /* texto de alerta */
+    --destructive-dot: #de7966;
+    --destructive-soft: #ffebe7; /* solo avisos */
+    --destructive-soft-foreground: #74322b;
+    --info-dot: #67a2c5;
+    --neutral-dot: #a09892;
+
+    /* Gráficas */
+    --chart-1: #67a2c5; /* serie actual */
+    --chart-2: #d3cac4; /* comparativo */
+    --chart-3: #a09892; /* barras neutras */
+    --chart-4: #de7966; /* excepción */
+    --chart-5: #31688a; /* resaltado (p. ej. "hoy") */
+
+    /* Barra lateral (shadcn Sidebar) */
+    --sidebar: #ffffff;
+    --sidebar-foreground: #4e4843;
+    --sidebar-primary: #31688a;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f5efea;
+    --sidebar-accent-foreground: #36302d;
+    --sidebar-border: #e7e0da;
+    --sidebar-ring: #67a2c5;
+
+    /* Marca (solo logotipo) */
+    --brand: #ffebd3;
+    --brand-yolk: #e3a664;
+
+    /* Propios de La Yema (no vienen en la especificación; docs/01-sistema §3) */
+    --border-strong: #d3cac4; /* Tinta 300: chips activos, contorno de foco */
+    --ink-filter: none; /* imágenes de tinta oscura sobre transparente (firma) */
+
+    /* Sombras, foco, hover de fila y scrollbar del kit */
     --ds-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
     --ds-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
     --ds-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14);
-    /* Filas de tabla en hover / seleccionada (Alex 07/09/2026, prueba en Finanzas › Movimientos):
-       halo gris neutro sin desplazamiento, rodea la fila por los cuatro lados (se probó azul del --ring y Alex lo descartó: "quedó muy feo");
-       antes fue gris con caída (30% → 50% de md/lg) hasta que Alex pidió "alrededor, no solo de un lado" */
-    --ds-shadow-row: 0 0 10px rgba(0, 0, 0, 0.08);
-    --ds-shadow-row-selected: 0 0 18px rgba(0, 0, 0, 0.12);
     /* Foco tipo GLOW (Alex 02/09/2026): contorno tenue + halo difuso del azul --ring; sin línea dura */
     --ds-shadow-focus:
       0 0 0 1px color-mix(in oklab, var(--ring) 25%, transparent),
       0 0 6px 2px color-mix(in oklab, var(--ring) 20%, transparent);
     /* Hover de fila (D2, 16/09/2026): tinte de fondo, nunca halo */
-    --ds-row-hover: rgba(0, 0, 0, 0.05);
-    --ds-scrollbar-thumb: rgba(0, 0, 0, 0.16);
-    /* Hover suave: un paso sobre el reposo (0.16), Alex 07/09/2026 */
-    --ds-scrollbar-thumb-hover: rgba(0, 0, 0, 0.2);
+    --ds-row-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+    --ds-scrollbar-thumb: color-mix(in oklab, var(--foreground) 16%, transparent);
+    /* Hover suave: un paso sobre el reposo (16 %), Alex 07/09/2026 */
+    --ds-scrollbar-thumb-hover: color-mix(in oklab, var(--foreground) 20%, transparent);
   }
 
   .dark {
-    /* ── Shadcn compat tokens · Modo oscuro ────────────────────────── */
-    /* Escala oscurecida estilo Vercel (07/2026): base negro puro y niveles
-       apilados que conservan el matiz frío y los saltos de jerarquía. */
-    --background: #000000;
-    --card: #0a0a0c;
-    --popover: #111114;
-    --muted: #17181c;
-    --foreground: rgba(255, 255, 255, 0.92);
-    --card-foreground: rgba(255, 255, 255, 0.92);
-    --popover-foreground: rgba(255, 255, 255, 0.92);
-    --muted-foreground: rgba(255, 255, 255, 0.64);
-    --border: rgba(255, 255, 255, 0.1);
-    --input: rgba(255, 255, 255, 0.1);
-    --ring: var(--ds-info);
-    --primary: var(--foreground);
-    --primary-foreground: var(--background);
-    --accent: #17181c;
-    --accent-foreground: rgba(255, 255, 255, 0.92);
-    --secondary: #111114;
-    --secondary-foreground: rgba(255, 255, 255, 0.92);
-    --destructive: #ef4444;
-    --destructive-foreground: rgba(255, 255, 255, 0.92);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: #000000; /* invertido con la vista: el sidebar toma el negro y la vista el #0a0a0c */
-    --sidebar-foreground: rgba(255, 255, 255, 0.92);
-    --sidebar-primary: var(--foreground);
-    --sidebar-primary-foreground: var(--background);
-    --sidebar-accent: #17181c;
-    --sidebar-accent-foreground: rgba(255, 255, 255, 0.92);
-    --sidebar-border: rgba(255, 255, 255, 0.1);
-    --sidebar-ring: var(--ring);
+    --background: #13100e; /* nivel 0 */
+    --card: #1c1916; /* nivel 1 */
+    --card-foreground: #efeae6;
+    --popover: #1c1916;
+    --popover-foreground: #efeae6;
+    --muted: #272320; /* nivel 2 */
+    --secondary: #272320;
+    --secondary-foreground: #efeae6;
+    --accent: #272320;
+    --accent-foreground: #efeae6;
+    --border: #332e2b; /* nivel 3 */
+    --input: #332e2b;
 
-    /* ── Sistema · vars intermedias · Modo oscuro ───────────────── */
-    --ds-bg-base: #000000;
-    --ds-bg-surface: #0a0a0c;
-    --ds-bg-elevated: #111114;
-    --ds-bg-overlay: #17181c;
-    --ds-border-subtle: rgba(255, 255, 255, 0.06);
-    --ds-border-default: rgba(255, 255, 255, 0.1);
-    --ds-border-strong: rgba(255, 255, 255, 0.16);
-    --ds-border-card: rgba(255, 255, 255, 0.08);
-    --ds-text-primary: rgba(255, 255, 255, 0.92);
-    --ds-text-secondary: rgba(255, 255, 255, 0.64);
-    --ds-text-tertiary: rgba(255, 255, 255, 0.4);
-    --ds-text-disabled: rgba(255, 255, 255, 0.24);
-    --ds-brand: #10b981;
-    --ds-brand-hover: #059669;
-    --ds-brand-subtle: rgba(16, 185, 129, 0.12);
-    --ds-brand-text: #34d399;
-    --ds-success: #10b981;
-    --ds-success-subtle: rgba(16, 185, 129, 0.1);
-    --ds-success-text: #34d399;
-    --ds-warning: #f59e0b;
-    --ds-warning-subtle: rgba(245, 158, 11, 0.1);
-    --ds-warning-text: #fbbf24;
-    --ds-danger: #ef4444;
-    --ds-danger-subtle: rgba(239, 68, 68, 0.1);
-    --ds-danger-text: #f87171;
-    --ds-info: #3b82f6;
-    --ds-info-subtle: rgba(59, 130, 246, 0.1);
-    --ds-info-text: #60a5fa;
+    --foreground: #efeae6;
+    --soft-foreground: #d6cfca;
+    --muted-foreground: #b1a9a3;
+    --subtle-foreground: #867f79;
+
+    --primary: #67a2c5; /* el azul de marca, con texto oscuro */
+    --primary-foreground: #13100e;
+    --primary-hover: #89bcdb;
+    --link: #89bcdb;
+    --ring: #89bcdb;
+
+    --success: #9bcec1; /* menta de marca como texto */
+    --success-dot: #84c3b4;
+    --destructive: #ffb6a6; /* coral de marca como texto */
+    --destructive-dot: #f49885;
+    --destructive-soft: #3a211d;
+    --destructive-soft-foreground: #ffd7ce;
+    --info-dot: #67a2c5;
+    --neutral-dot: #807973;
+
+    --chart-1: #67a2c5;
+    --chart-2: #514c48;
+    --chart-3: #807973;
+    --chart-4: #f49885;
+    --chart-5: #a8d3ed;
+
+    --sidebar: #1c1916;
+    --sidebar-foreground: #d6cfca;
+    --sidebar-primary: #67a2c5;
+    --sidebar-primary-foreground: #13100e;
+    --sidebar-accent: #272320;
+    --sidebar-accent-foreground: #efeae6;
+    --sidebar-border: #272320;
+    --sidebar-ring: #89bcdb;
+
+    --brand: #ffebd3;
+    --brand-yolk: #e3a664;
+
+    --border-strong: #514c48;
+    --ink-filter: invert(1);
+
     --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
     --ds-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32);
     --ds-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.4);
-    --ds-shadow-row: 0 0 10px rgba(0, 0, 0, 0.22);
-    --ds-shadow-row-selected: 0 0 18px rgba(0, 0, 0, 0.3);
     --ds-shadow-focus:
       0 0 0 1px color-mix(in oklab, var(--ring) 35%, transparent),
       0 0 8px 2px color-mix(in oklab, var(--ring) 26%, transparent);
-    --ds-row-hover: rgba(255, 255, 255, 0.07);
-    --ds-scrollbar-thumb: rgba(255, 255, 255, 0.16);
-    --ds-scrollbar-thumb-hover: rgba(255, 255, 255, 0.2);
+    --ds-row-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
+    --ds-scrollbar-thumb: color-mix(in oklab, var(--foreground) 16%, transparent);
+    --ds-scrollbar-thumb-hover: color-mix(in oklab, var(--foreground) 20%, transparent);
+  }
+
+  /* ── Alias del kit (--ds-*) ──────────────────────────────────────────
+     Sin valores propios: apuntan a la paleta de arriba para que las clases
+     del kit que ya usan las vistas (bg-bg-*, text-text-*, border-border-*,
+     semánticos) y los pines del mapa (var(--ds-*)) tomen el tema de La Yema.
+     Van en `:root, .dark` para que un `.dark` anidado también los recalcule.
+     Código nuevo: familia shadcn / La Yema directamente (docs/01-sistema §3.1). */
+  :root,
+  .dark {
+    --ds-bg-base: var(--background);
+    --ds-bg-surface: var(--card);
+    --ds-bg-elevated: var(--muted);
+    --ds-bg-overlay: var(--muted);
+
+    --ds-border-subtle: var(--border);
+    --ds-border-default: var(--input);
+    --ds-border-strong: var(--border-strong);
+    --ds-border-card: var(--border);
+
+    --ds-text-primary: var(--foreground);
+    --ds-text-secondary: var(--soft-foreground);
+    --ds-text-tertiary: var(--muted-foreground);
+    --ds-text-disabled: var(--subtle-foreground);
+
+    /* `brand` del kit era su acento: pasa al azul de acción. Las pastillas
+       *-subtle quedan neutras hasta que Badge sea punto + texto (Fase 3). */
+    --ds-brand: var(--primary);
+    --ds-brand-hover: var(--primary-hover);
+    --ds-brand-subtle: var(--muted);
+    --ds-brand-text: var(--link);
+
+    --ds-success: var(--success-dot);
+    --ds-success-subtle: var(--muted);
+    --ds-success-text: var(--success);
+    /* La especificación define una sola «alerta»: atención y peligro comparten el coral. */
+    --ds-warning: var(--destructive-dot);
+    --ds-warning-subtle: var(--muted);
+    --ds-warning-text: var(--destructive);
+    --ds-danger: var(--destructive-dot);
+    --ds-danger-subtle: var(--muted);
+    --ds-danger-text: var(--destructive);
+    --ds-info: var(--info-dot);
+    --ds-info-subtle: var(--muted);
+    --ds-info-text: var(--link);
   }
 
   * {
@@ -313,9 +338,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-
-  /* ── Shadcn compat — referencian CSS vars que cambian con .dark ──── */
+  /* ── Paleta de La Yema (nombres shadcn + tokens de la especificación) ── */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -324,13 +347,24 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-soft-foreground: var(--soft-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-dot: var(--destructive-dot);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  --color-success: var(--success);
+  --color-success-dot: var(--success-dot);
+  --color-info-dot: var(--info-dot);
+  --color-neutral-dot: var(--neutral-dot);
+  --color-link: var(--link);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -347,15 +381,26 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  /* Crema: solo el logotipo. Ya no es el acento del kit (ese es `primary`). */
+  --color-brand: var(--brand);
+  --color-brand-yolk: var(--brand-yolk);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  /* ── Soft Bento — referencian --ds-* que cambian con .dark ─────── */
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-fraunces);
+  /* Mono — Geist Mono oficial (paquete `geist`); los fallbacks solo aplican
+     si la variable no cargó. */
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 
-  /* Backgrounds */
+  /* ── Alias del kit — referencian --ds-* (que apuntan a la paleta) ──── */
+
+  /* Fondos */
   --color-bg-base: var(--ds-bg-base);
   --color-bg-surface: var(--ds-bg-surface);
   --color-bg-elevated: var(--ds-bg-elevated);
@@ -376,14 +421,11 @@
   --color-text-tertiary: var(--ds-text-tertiary);
   --color-text-disabled: var(--ds-text-disabled);
 
-  /* Marca */
-  --color-brand: var(--ds-brand);
+  /* Acento del kit (brand-*) y semánticos. `success` sin sufijo es el de la
+     especificación (texto); los rellenos usan `success-dot`. */
   --color-brand-hover: var(--ds-brand-hover);
   --color-brand-subtle: var(--ds-brand-subtle);
   --color-brand-text: var(--ds-brand-text);
-
-  /* Semánticos */
-  --color-success: var(--ds-success);
   --color-success-subtle: var(--ds-success-subtle);
   --color-success-text: var(--ds-success-text);
   --color-warning: var(--ds-warning);
@@ -396,24 +438,14 @@
   --color-info-subtle: var(--ds-info-subtle);
   --color-info-text: var(--ds-info-text);
 
-  /* Radius — sobrescribe los shadcn calculados. Escala Geist/Vercel
-     (ajuste 30/07/2026): 6px domina la UI funcional (cards, tablas, controles),
-     igual que en vercel.com; 12px solo superficies grandes (modales). */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 12px;
-  --radius-3xl: 24px;
-
   /* Sombras */
   --shadow-sm: var(--ds-shadow-sm);
   --shadow-md: var(--ds-shadow-md);
   --shadow-lg: var(--ds-shadow-lg);
-  --shadow-row: var(--ds-shadow-row);
-  --shadow-row-selected: var(--ds-shadow-row-selected);
   --shadow-focus: var(--ds-shadow-focus);
 
-  /* Tipografía — escala Soft Bento */
+  /* Tipografía — escala compacta del kit (se conserva en La Yema: los
+     tamaños exactos del mockup se escriben en su componente). */
   --text-xs: 11px;
   --text-xs--line-height: 1.4;
   --text-sm: 13px;
@@ -430,12 +462,6 @@
   --text-3xl--line-height: 1.2;
   --text-4xl: 36px;
   --text-4xl--line-height: 1.1;
-
-  /* Mono — Geist Mono oficial (paquete `geist`); los fallbacks solo aplican
-     si la variable no cargó. */
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas,
-    monospace;
 }
 
 /* ── Éxito de cobro (RegisterChargeModal) ──────────────────────────────────

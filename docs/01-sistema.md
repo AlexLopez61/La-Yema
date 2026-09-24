@@ -1,21 +1,22 @@
-# Sistema de diseño — estilo Vercel / Geist
+# Sistema de diseño — La Yema sobre el kit estilo Vercel / Geist
 
-> Versión 2.0 · 16/09/2026 · copia del kit.
+> Versión 2.1 · 24/09/2026 · copia del kit con el tema de La Yema.
 > Describe el sistema tal como está **implementado en este repositorio**: `app/globals.css`, `components/ui`, `components/shared`, `components/patterns`, `components/modals` y el showcase `/design-system` cumplen todo lo que sigue. Ante una diferencia entre este documento y el código del kit, es un bug del kit.
-> Complementa: `02-moldes.md` (recetas de pantalla). El origen y el historial de decisiones viven en el repositorio `naja-app-2` (`docs/design/CHANGELOG.md`).
+> Complementa: `02-moldes.md` (recetas de pantalla). El origen y el historial de decisiones del kit viven en el repositorio `naja-app-2` (`docs/design/CHANGELOG.md`).
+> **Tema de La Yema (24/09/2026).** La paleta, las fuentes de marca y los radios vienen de la especificación «La Yema — Tema (claro/oscuro) y Dashboard de Inicio» (Fase 1). Decisiones de Alex: la primaria pasa a azul; los tokens del kit (`bg-bg-*`, `text-text-*`, `border-border-*`, semánticos) quedan como **alias** de la paleta nueva y las vistas pasan a los nombres shadcn al tocar cada módulo; se adoptan los radios y las tarjetas de la especificación pero se conserva la escala tipográfica compacta del kit; las pastillas `*-subtle` quedan neutras hasta que `Badge` pase a punto + texto (Fase 3).
 
 ---
 
 ## 1. Principios
 
-1. **Superficies neutras, bordes que separan sin dibujar.** Fondos en escala de grises pura (sin tinte cálido ni azul), bordes al 8 % que se sienten pero no se ven. Si un borde "se ve", está mal.
-2. **Elevación por sombra, no por borde.** Un contenedor de vista flota con `shadow-md` sobre el fondo; el borde aparece solo en oscuro, donde la sombra pierde contraste (§5).
+1. **Base neutra y cálida.** Fondos, tarjetas, bordes, iconos y texto salen de la escala «Tinta» (grises cálidos) y blanco. Los cuatro colores de marca son acentos: ≈ 95 % neutros y ≈ 5 % acento por pantalla.
+2. **Elevación por tono, no por borde ni sombra.** Tarjetas y KPIs van sin borde y sin sombra en los dos temas: se separan del fondo por el tono de la superficie (§5). La sombra queda para lo que flota (overlays).
 3. **Densidad legible.** Escala tipográfica un paso más chica que la de Tailwind (13 px de cuerpo en listas), filas de 40 a 64 px, números tabulares.
-4. **Color funcional.** Verde = éxito, ámbar = atención, rojo = peligro, azul = información, gris = neutro. Nada lleva color "porque se ve bonito". La marca es un acento, no un fondo.
-5. **Una sola acción primaria por pantalla**, negra. El resto son outline o ghost.
+4. **Color con motivo.** Azul = acción (botón primario, icono del menú activo, enlaces, foco, serie de datos actual); menta = positivo; coral = alerta (atención y peligro comparten el coral); gris cálido = neutro. Menta y coral solo como texto o puntos pequeños, nunca como fondo de tarjeta ni pastilla rellena. La crema es identidad: solo el logotipo y materiales de marca, nunca una superficie de la app.
+5. **Una sola acción primaria por pantalla**, azul. El resto son outline o ghost.
 6. **Sentence case siempre.** Sin Title Case ni MAYÚSCULAS, ni en encabezados de tabla ni en etiquetas pequeñas.
 7. **Microinteracciones discretas.** 150 ms para hover, 300 ms para paneles y tabs, entradas con fade y 4 px de subida. Sin bounce, sin elastic, sin escala.
-8. **Dos temas de primera clase.** Todo token existe en claro y oscuro; nunca literales de color en componentes.
+8. **Dos temas de primera clase.** Todo token existe en claro y oscuro y el tema cambia solo por variables CSS: nunca hex ni literales de color en componentes, nunca clases `dark:`.
 
 ---
 
@@ -27,7 +28,7 @@
 | Estilos | Tailwind v4 con `@theme inline` en `app/globals.css` | Sin `tailwind.config.ts` |
 | Primitivas | shadcn/ui estilo new-york sobre Radix | Copiadas al repo y ajustadas; no se actualizan desde el registry sin revisar |
 | Tema | `next-themes` con clase `.dark` | Crossfade de 350 ms vía View Transitions |
-| Tipografía | Geist Sans y Geist Mono, paquete `geist` | Variables `--font-geist-sans` / `--font-geist-mono` |
+| Tipografía | Geist Sans y Geist Mono, paquete `geist`; Fraunces con `next/font/google` | Variables `--font-geist-sans` / `--font-geist-mono` / `--font-fraunces` (utilidad `font-display`) |
 | Iconos | lucide-react únicamente | Stroke 1.5, `currentColor` |
 | Animación | `tw-animate-css` | `animate-in`, `fade-in-0`, `slide-in-from-bottom-1`, `animate-collapsible-*` |
 | Toasts | sonner | Sigue `resolvedTheme` |
@@ -43,92 +44,113 @@
 
 Tres capas en `globals.css`:
 
-1. **Variables por tema** en `:root` y `.dark`. Dos familias: el espejo shadcn (`--background`, `--card`, `--muted`, `--border`, `--primary`…) y las variables del sistema (`--sb-*` en NAJA; en el kit se renombran a `--ds-*`).
-2. **`@theme inline`** que expone ambas como colores de Tailwind: `--color-bg-surface: var(--sb-bg-surface)` → utilidad `bg-bg-surface`.
-3. **Utilidades** en los componentes. Nunca se escribe el valor.
+1. **Variables por tema** en `:root` y `.dark`: la paleta de La Yema con nombres shadcn (`--background`, `--card`, `--muted`, `--border`, `--primary`…) más los tokens propios de la especificación (`--soft-foreground`, `--subtle-foreground`, `--primary-hover`, `--link`, `--success`, `--success-dot`, `--destructive-dot`, `--destructive-soft`, `--info-dot`, `--neutral-dot`, `--brand`, `--brand-yolk`). Es la **única** capa con valores de color.
+2. **Alias del kit** (`--ds-*`), en un bloque `:root, .dark`: no llevan valores propios, solo apuntan a la capa 1 (`--ds-bg-surface: var(--card)`). Existen para que las ~1,400 clases del kit que ya usan las vistas sigan funcionando.
+3. **`@theme inline`** que expone ambas como colores de Tailwind (`bg-card`, `text-soft-foreground`, `bg-bg-surface`…). En los componentes se escribe siempre la utilidad, nunca el valor.
 
 Regla de las dos familias:
 
-- **Vistas y moldes** (listas, fichas, paneles, cards de página) usan la familia del sistema: `bg-bg-*`, `text-text-*`, `border-border-*`, `bg-brand`, semánticos `*-subtle` / `*-text`.
-- **Primitivas de `components/ui` y el interior de modales** usan la familia shadcn: `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border`, `bg-muted`, `hover:bg-accent`.
-- Las dos apuntan a los mismos valores. Lo prohibido es la tercera vía: literales de Tailwind (`text-green-800`, `bg-amber-100`, `#171717`).
+- **Código nuevo y primitivas** usan la familia shadcn / La Yema: `bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-soft-foreground`, `text-muted-foreground`, `border-border`, `text-link`, `text-success`, `bg-success-dot`, `text-destructive`, `bg-destructive-dot`.
+- **Vistas existentes** conservan la familia del kit (`bg-bg-*`, `text-text-*`, `border-border-*`, semánticos `*-subtle` / `*-text`) hasta que se toque su módulo; entonces pasan a la familia shadcn. Las dos resuelven a los mismos valores.
+- Prohibido: hex, literales de Tailwind (`text-green-800`, `bg-amber-100`) y clases `dark:`. El tema cambia solo por variables CSS.
+- Si un caso no está cubierto por un token, se propone uno nuevo en `globals.css` (con su valor en los dos temas) en lugar de escribir el color.
 
-### 3.2 Fondos
+### 3.2 Colores de marca
+
+| Nombre | HEX | Rol |
+| --- | --- | --- |
+| Azul | `#67A2C5` | Acción, serie de datos actual. El primario en claro es su paso 700 (`#31688A`) |
+| Menta | `#9BCEC1` | Positivo |
+| Coral | `#FFB6A6` | Alerta |
+| Crema | `#FFEBD3` | Identidad: solo el logotipo (`--brand`, `--brand-yolk`) |
+
+Las escalas completas (Tinta, Azul, Menta, Coral y Crema, pasos 50–900) están en la especificación; solo se consultan para proponer un token nuevo.
+
+### 3.3 Fondos
 
 | Token | Utilidad | Claro | Oscuro | Uso |
 | --- | --- | --- | --- | --- |
-| `bg-base` | `bg-bg-base` | `#fafafa` | `#000000` | Fondo de la app y zebra de filas |
-| `bg-surface` | `bg-bg-surface` | `#ffffff` | `#0a0a0c` | Cards, tablas, hero de ficha |
-| `bg-elevated` | `bg-bg-elevated` | `#f2f2f2` | `#111114` | Vista del dashboard en claro, panel derecho, fila seleccionada, chips |
-| `bg-overlay` | `bg-bg-overlay` | `#ebebeb` | `#17181c` | Hover de menú, tooltips, `bg-muted` |
+| `background` | `bg-background` · alias `bg-bg-base` | `#FBF7F4` | `#13100E` (nivel 0) | Fondo de la app y de la vista, zebra de filas |
+| `card` | `bg-card` · alias `bg-bg-surface` | `#FFFFFF` | `#1C1916` (nivel 1) | Tarjetas, KPIs, tablas, barra lateral, popovers |
+| `muted` | `bg-muted` · alias `bg-bg-elevated` y `bg-bg-overlay` | `#F5EFEA` | `#272320` (nivel 2) | Fila seleccionada, panel derecho, chips, pistas de barras, hover de menú, tooltips, inputs recesados |
+| `border` | solo borde | `#E7E0DA` | `#332E2B` (nivel 3) | Bordes e inputs |
 
-Espejo shadcn: `background` = base, `card` = surface, `popover` = surface (claro) / elevated (oscuro), `muted` y `accent` = overlay, `secondary` = elevated.
+`secondary` y `accent` = `muted`; `popover` = `card`. En oscuro la escala Tinta se define solo por esos cuatro niveles.
 
-### 3.3 Bordes
-
-| Token | Claro | Oscuro | Uso |
-| --- | --- | --- | --- |
-| `border-subtle` | negro 8 % (≈ `#eaeaea`) | blanco 6 % | Divisores de filas y secciones, cards planas dentro de modales |
-| `border-default` | negro 14 % | blanco 10 % | Inputs, botones outline, `border` de shadcn |
-| `border-strong` | negro 22 % | blanco 16 % | Chips activos, foco de tarjetas outline |
-| `border-card` | negro 12 % | blanco 8 % | Contorno de superficies flotantes **solo en oscuro** (`dark:border-border-card`) |
-
-### 3.4 Texto
+### 3.4 Bordes
 
 | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
-| `text-primary` | negro 91 % (≈ `#171717`) | blanco 92 % | Títulos, valores, cuerpo principal |
-| `text-secondary` | negro 72 % (≈ `#474747`) | blanco 64 % | Labels, texto de apoyo, `muted-foreground` |
-| `text-tertiary` | negro 60 % (= `#666`) | blanco 40 % | Metadata, encabezados de tabla, sublines |
-| `text-disabled` | negro 37 % (≈ `#a1a1a1`) | blanco 24 % | **Placeholders**, deshabilitados |
+| `border` · alias `border-border-subtle`, `border-border-card` | `#E7E0DA` | `#332E2B` | Divisores, encabezados de tabla, cards planas dentro de modales |
+| `input` · alias `border-border-default` | `#E7E0DA` | `#332E2B` | Inputs, botones outline |
+| `border-strong` · alias `border-border-strong` | `#D3CAC4` | `#514C48` | Chips activos, contorno de foco de tarjetas outline. Token propio de La Yema (no viene en la especificación) |
+| `muted` como borde | `#F5EFEA` | `#272320` | Divisor entre filas de una tabla o lista (`divide-muted`) |
 
-Nunca blanco puro para texto: en oscuro produce halo óptico. El negro puro sí está permitido como fondo.
+### 3.5 Texto
 
-### 3.5 Marca y semánticos
-
-| Familia | Sólido claro | Sólido oscuro | `-subtle` | `-text` claro / oscuro |
+| Token | Alias del kit | Claro | Oscuro | Uso |
 | --- | --- | --- | --- | --- |
-| `brand` | `#059669` | `#10b981` | 10 % / 12 % | `#059669` / `#34d399` |
-| `success` | `#059669` | `#10b981` | 10 % | `#059669` / `#34d399` |
-| `warning` | `#d97706` | `#f59e0b` | 10 % | `#d97706` / `#fbbf24` |
-| `danger` | `#dc2626` | `#ef4444` | 10 % | `#dc2626` / `#f87171` |
-| `info` | `#2563eb` | `#3b82f6` | 10 % | `#2563eb` / `#60a5fa` |
+| `foreground` | `text-text-primary` | `#36302D` | `#EFEAE6` | Títulos, valores, cuerpo principal |
+| `soft-foreground` | `text-text-secondary` | `#4E4843` | `#D6CFCA` | Navegación, etiquetas de estado, badges, labels |
+| `muted-foreground` | `text-text-tertiary` | `#67605B` | `#B1A9A3` | Texto secundario, metadata, encabezados de tabla, sublines |
+| `subtle-foreground` | `text-text-disabled` | `#A09892` | `#867F79` | Iconos decorativos; como texto, solo placeholders y deshabilitados |
+| `link` | `text-brand-text`, `text-info-text` | `#31688A` | `#89BCDB` | Enlaces y acciones de texto |
 
-- `brand` y `success` valen lo mismo en NAJA pero son **tokens independientes**: cambiar la marca del kit no debe mover el verde de éxito.
-- `*-subtle` para fondos de badges y chips; `*-text` para texto sobre cualquier fondo; el sólido para puntos de estado, barras y franjas.
-- `--ring` = `info`. `--destructive` = `danger`. `--primary` = **foreground** (negro en claro, blanco en oscuro): el primario del sistema no lleva color.
+Nunca blanco puro para texto. Nunca texto blanco sobre el azul `#67A2C5` ni sobre ningún pastel.
 
-### 3.6 Radios
+### 3.6 Acción y estados
+
+| Token | Claro | Oscuro | Uso |
+| --- | --- | --- | --- |
+| `primary` / `primary-foreground` | `#31688A` / `#FFFFFF` | `#67A2C5` / `#13100E` | Botón primario (uno por vista); icono del menú activo vía `sidebar-primary` |
+| `primary-hover` | `#204E6B` | `#89BCDB` | Hover del botón primario |
+| `ring` | `#67A2C5` | `#89BCDB` | Foco (§6.1) |
+| `success` · alias `success-text` | `#2E6E65` | `#9BCEC1` | Texto positivo |
+| `success-dot` | `#63A99B` | `#84C3B4` | Punto positivo, franja de fila seleccionada |
+| `destructive` · alias `danger-text`, `warning-text` | `#98443A` | `#FFB6A6` | Texto de alerta (atención y peligro) |
+| `destructive-dot` · alias `bg-danger`, `bg-warning` | `#DE7966` | `#F49885` | Punto de alerta, barra bajo umbral |
+| `destructive-soft` / `-foreground` | `#FFEBE7` / `#74322B` | `#3A211D` / `#FFD7CE` | **Solo avisos y banners** |
+| `info-dot` · alias `bg-info` | `#67A2C5` | `#67A2C5` | Punto informativo («en ruta») |
+| `neutral-dot` | `#A09892` | `#807973` | Punto neutro; «pendiente» como anillo |
+
+- Estados en tablas y listas: **punto de color + texto**. Nada de pastillas con fondo de color.
+- Los alias `*-subtle` del kit (`bg-success-subtle`, `bg-danger-subtle`, `bg-brand-subtle`…) apuntan a `muted`: la pastilla queda neutra y conserva el color del texto. Es transitorio, hasta que `Badge` pase a punto + texto (Fase 3 del tema).
+- `brand` del kit era su acento: sus alias quedan en `bg-brand-subtle` = `muted` y `text-brand-text` = `link`. La utilidad sin sufijo (`bg-brand`, `text-brand`) ya **no** es el acento: es la crema del logotipo.
+- `success` sin sufijo es texto (la especificación); para puntos, barras y franjas se usa `success-dot`.
+- `--destructive` es un color de **texto** (coral claro en oscuro): nunca `bg-destructive` con texto encima.
+
+### 3.7 Radios
 
 | Token | Valor | Uso |
 | --- | --- | --- |
-| `rounded-sm` | 4 px | Badges, chips, kbd |
-| `rounded-md` | 6 px | Inputs, botones, menús, avatares cuadrados |
-| `rounded-lg` | 6 px | Cards, tablas, paneles, filas de lista |
-| `rounded-xl` | 12 px | Modales, drawers, marco de la vista (`SidebarInset`), tarjeta de cuenta |
-| `rounded-3xl` | 24 px | Cards y KPIs de toda la app |
+| `--radius` | 10 px | Base de la escala |
+| `rounded-sm` | 6 px | Badges, chips, kbd |
+| `rounded-md` | 8 px | Inputs, botones, menús, avatares cuadrados |
+| `rounded-lg` | 10 px | Tablas, paneles, filas de lista, ítems de navegación |
+| `rounded-xl` | 14 px | Modales, drawers, marco de la vista (`SidebarInset`), tarjeta de cuenta |
+| `rounded-2xl` | 16 px | Tarjetas y KPIs de toda la app |
 
-Se escribe siempre la utilidad, nunca `rounded-[6px]`.
+Se escribe siempre la utilidad, nunca `rounded-[6px]`. `rounded-3xl` ya no se usa.
 
-### 3.7 Sombras
+### 3.8 Sombras
 
 | Token | Claro | Oscuro | Nivel (§5) |
 | --- | --- | --- | --- |
 | `shadow-xs` | Tailwind | Tailwind | 1 · controles |
 | `shadow-sm` | `0 1px 3px rgba(0,0,0,.08)` | `0 1px 2px rgba(0,0,0,.24)` | Pastilla del switch |
-| `shadow-md` | `0 4px 12px rgba(0,0,0,.10)` | `0 4px 12px rgba(0,0,0,.32)` | 3 · superficies flotantes |
+| `shadow-md` | `0 4px 12px rgba(0,0,0,.10)` | `0 4px 12px rgba(0,0,0,.32)` | Marco de la vista (`SidebarInset`) hasta la Fase 2 del tema |
 | `shadow-lg` | `0 12px 32px rgba(0,0,0,.14)` | `0 12px 32px rgba(0,0,0,.40)` | 4 · overlays |
-| `shadow-row-selected` | `0 0 18px rgba(0,0,0,.12)` | `0 0 18px rgba(0,0,0,.30)` | Retirado de la fila seleccionada |
 | `shadow-focus` | contorno 1 px al 25 % + halo 6 px al 20 % del `--ring` | 35 % + 8 px al 26 % | Foco de cualquier control |
 
-Sin sombras internas, sin sombras con tinte, sin sombras decorativas. `shadow-row` (halo en hover) se retira: el hover de fila es tinte de fondo (§6.2).
+Sin sombras internas, sin sombras con tinte, sin sombras decorativas. Tarjetas y KPIs no llevan sombra.
 
-### 3.8 Otros tokens
+### 3.9 Otros tokens
 
-- `--color-row-hover`: negro 5 % en claro, blanco 7 % en oscuro. Utilidad `hover:bg-row-hover`.
-- Scrollbar: thumb negro/blanco 16 %, hover 20 %; 10 px con borde transparente, track invisible; oculto en móvil salvo `.scrollbar-soft`.
-- `--sidebar` = `bg-base` (el antiguo fondo de la vista). La vista (`SidebarInset`) usa `bg-elevated` en claro y `bg-surface` en oscuro. `--sidebar-ring` = `--ring`.
-- Gráficas: cinco `--chart-*` de shadcn se conservan como fallback; el color real sigue a la entidad (tarjeta, cuenta, categoría).
+- `--color-row-hover`: `foreground` al 5 % en claro y al 7 % en oscuro. Utilidad `hover:bg-row-hover`.
+- Scrollbar: thumb `foreground` al 16 %, hover 20 %; 10 px con borde transparente, track invisible; oculto en móvil salvo `.scrollbar-soft`.
+- Barra lateral: `--sidebar` = `card` (mismo nivel que las tarjetas), `--sidebar-primary` = azul, `--sidebar-accent` = `muted`. La vista (`SidebarInset`) usa `bg-background` en los dos temas.
+- `--ink-filter`: `none` en claro, `invert(1)` en oscuro. Para imágenes de tinta oscura sobre transparente que también se imprimen (la firma de entrega): `[filter:var(--ink-filter)]`.
+- Gráficas (`--chart-1…5`): 1 = serie actual (azul), 2 = comparativo, 3 = barras neutras, 4 = excepción (coral), 5 = resaltado («hoy»). Los reportes nombran sus series en `components/reports/series.ts` y las resuelven a estos tokens, sin `dark:`: ingresos y ventas = `--chart-5`, egresos = `--chart-3` (par validado con el verificador de paletas; `--chart-1` + `--chart-3` no separa en claro).
 
 ---
 
@@ -147,15 +169,24 @@ Sin sombras internas, sin sombras con tinte, sin sombras decorativas. `shadow-ro
 | `text-3xl` | 28 / 1.2 | 500 · 600 | Heading 1, tile de monto (500) |
 | `text-4xl` | 36 / 1.1 | 600 | Valor hero |
 
-El encabezado de ficha usa `text-[26px]` con `tracking-tight`; es la única medida fuera de la escala.
+El encabezado de ficha usa `text-[26px]` con `tracking-tight`. La escala compacta del kit se conserva en La Yema (decisión del 24/09/2026) aunque la especificación del tema supone la de Tailwind: los tamaños exactos del mockup (12, 13, 16, 22, 30 px) se escriben en su componente con `text-[…px]` en lugar de mover la escala.
 
-### 4.2 Pesos
+### 4.2 Familias
+
+| Uso | Familia | Detalle |
+| --- | --- | --- |
+| Interfaz | Geist (`font-sans`) | Todo el texto de la app |
+| Folios y códigos | Geist Mono (`font-mono`) | 12 px, `text-muted-foreground` |
+| Marca | Fraunces (`font-display`) | Solo el logotipo «La Yema» (22 px / 600) y el saludo h1 del Inicio (30 px / 500, `tracking-tight`) |
+
+### 4.3 Pesos
 
 - **400** cuerpo y sublines.
-- **500** labels, valores, montos, nombres dentro de filas, botones.
-- **600** títulos: h1 de página o ficha, títulos de card, sección, tab de detalle, trigger de acordeón, valor de KPI.
+- **500** labels, valores, montos, nombres dentro de filas, botones y **títulos** (h1, títulos de card, sección, modal).
+- **600** cifras de KPI y el logotipo.
+- Transición: los títulos que hoy están en 600 pasan a 500 cuando se toca su pantalla; los componentes nuevos del tema ya nacen en 500.
 
-### 4.3 Reglas
+### 4.4 Reglas
 
 - `tabular-nums` en todo número que se alinee con otro (montos, fechas, folios, conteos).
 - `font-mono` (Geist Mono) para identificadores: folios, SKU, CLABE, coordenadas, atajos `kbd`.
@@ -171,19 +202,19 @@ Cinco niveles. Cada superficie pertenece a uno y no cambia de nivel salvo en hov
 
 | Nivel | Receta | Qué vive ahí |
 | --- | --- | --- |
-| **0 Plano** | sin sombra. Sobre el gris del panel: `bg-bg-surface rounded-lg dark:border dark:border-border-card`. Sobre el piso de un modal o drawer: `bg-bg-surface border border-border-subtle rounded-lg` | Hero, sub-cards y tile dentro de un panel; StepCard y FormCard dentro de modales y drawers; toolbars, tabs, chips, filas en reposo |
+| **0 Plano** | sin sombra. Sobre el gris del panel: `bg-bg-surface rounded-lg`. Sobre el piso de un modal o drawer: `bg-bg-surface border border-border-subtle rounded-lg` | Hero, sub-cards y tile dentro de un panel; StepCard y FormCard dentro de modales y drawers; toolbars, tabs, chips, filas en reposo |
 | **1 Control** | `shadow-xs` | Inputs, selects, botones outline y primario. El hover de un control es de fondo, no de sombra |
-| **2** | retirado | Existió como `shadow-sm + border-border-card` (02/09/2026). Se conserva el token `border-card` para el nivel 3 en oscuro |
-| **3 Superficie** | `bg-bg-surface rounded-3xl shadow-none dark:border dark:border-border-card` (`DETAIL_CARD_CLASS`) | Todo contenedor de vista: card de tabla, KPI tiles, cards del dashboard, panel derecho, tile de monto |
+| **2** | retirado | Existió como `shadow-sm + border-border-card` (02/09/2026). `border-card` queda como alias de `border` |
+| **3 Superficie** | `bg-card rounded-2xl` sin borde ni sombra en los dos temas (`DETAIL_CARD_CLASS`) | Todo contenedor de vista: card de tabla, KPI tiles, cards del dashboard, panel derecho, tile de monto |
 | **4 Overlay** | `shadow-lg` + `border border-border` | Modales, drawers, menús, barra flotante de acciones |
 
 Reglas:
 
 - Una card no lleva sombra ni la gana en hover. El hover, si existe, es de fondo.
 - El contenido de la página no pasa de nivel 3; el 4 es solo para lo que flota sobre ella.
-- En oscuro, toda superficie de nivel 3 recupera `dark:border dark:border-border-card` porque la sombra pierde contraste sobre negro (mismo recurso que Vercel).
+- Tarjetas y KPIs se separan del fondo solo por el tono (`card` sobre `background`), también en oscuro: `#1C1916` sobre `#13100E`. Sin borde de respaldo.
 - Cuando una superficie anima su ancho dentro de un envoltorio `overflow-hidden`, la sombra va en el **envoltorio** (la del hijo se recorta).
-- Sobre el gris del panel (`bg-bg-elevated`) las cards de nivel 0 no llevan borde en claro: blanco sobre gris ya separa.
+- Sobre el panel (`bg-muted`) las cards de nivel 0 no llevan borde: el tono ya separa.
 - El foco es siempre `shadow-focus` y no se mezcla con sombra de elevación en el mismo estado.
 
 ---
@@ -192,13 +223,13 @@ Reglas:
 
 ### 6.1 Foco
 
-Glow azul, nunca línea: `focus-visible:border-ring/50 focus-visible:shadow-focus`. Ya está en todas las primitivas; un control custom lo copia. Prohibido `ring-2`, `ring-[3px]`, `ring-brand`, borde azul al 100 %. Un input sin caja (título grande) lleva `border border-transparent border-b-border-subtle` en reposo y al enfocar muestra la caja completa con glow.
+Glow azul (`--ring`: azul de marca en claro, `#89BCDB` en oscuro), nunca línea: `focus-visible:border-ring/50 focus-visible:shadow-focus`. Ya está en todas las primitivas; un control custom lo copia. Prohibido `ring-2`, `ring-[3px]`, `ring-brand`, borde azul al 100 %. Un input sin caja (título grande) lleva `border border-transparent border-b-border-subtle` en reposo y al enfocar muestra la caja completa con glow.
 
 ### 6.2 Filas y listas
 
 - Reposo: `border-b border-border-subtle`, opcional zebra `odd:bg-bg-base` en tablas largas.
 - Hover: `hover:bg-row-hover` (tinte), `transition-colors duration-150`. Sin halo, sin cambio de sombra.
-- Seleccionada: `bg-bg-elevated` + `SelectedStripe` (pill `bg-success` de 3 px en el borde izquierdo, dentro de la primera celda `relative`). Sin halo. La fila seleccionada y el panel comparten `bg-bg-elevated`: se leen como una superficie continua.
+- Seleccionada: `bg-bg-elevated` + `SelectedStripe` (pill `bg-success-dot` de 3 px en el borde izquierdo, dentro de la primera celda `relative`). Sin halo. La fila seleccionada y el panel comparten `bg-bg-elevated`: se leen como una superficie continua.
 - Clicable = `cursor-pointer` explícito en `div`/`tr` (la regla global de `globals.css` solo cubre `button`, roles de Radix, `summary` y `label[for]`).
 - Sin bordes verticales; solo divisores horizontales. Montos a la derecha.
 
@@ -226,28 +257,30 @@ Skeleton (`bg-bg-elevated` animado) para listas y paneles; spinner solo en boton
 
 ## 7. Primitivas (`components/ui`)
 
-Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distinguen del registry y que el kit conserva:
+Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distinguen del registry y que el kit conserva. Las clases `dark:` que trae el registry se quitan al copiar una primitiva: el tema sale solo de los tokens.
 
 | Primitiva | Ajuste |
 | --- | --- |
-| `Button` | `default` = **negro** (`bg-primary` con `--primary` = foreground), `shadow-xs`, hover `bg-primary/90`. Variantes: `outline` (borde default, hover `bg-accent`), `ghost`, `destructive`, `link`. Tamaños: `xs` 24 px · `sm` 32 px · `default` 36 px · `lg` 40 px · `icon-*`. Con icono: `size-3.5 strokeWidth 1.5` |
+| `Button` | `default` = **azul** (`bg-primary text-primary-foreground`), `shadow-xs`, hover `bg-primary-hover`. Variantes: `outline` (borde default, hover `bg-accent`), `ghost`, `destructive` con estilo outline (`bg-card border border-border text-destructive hover:bg-muted`: en oscuro `--destructive` es un color de texto y no admite texto encima), `link` (`text-link`). Tamaños: `xs` 24 px · `sm` 32 px · `default` 36 px · `lg` 40 px · `icon-*`. Con icono: `size-3.5 strokeWidth 1.5` |
 | Botón dividido | `SplitActionButton`: segmento principal + `w-px bg-background/30` + chevron que abre el resto de acciones en `DropdownMenu`. Es la forma canónica de la primaria en fichas |
-| `Badge` | API `tone` (`success · warning · danger · info · brand · neutral`) → `bg-*-subtle text-*-text`, `rounded-sm px-2 py-0.5 text-xs`. Variante "punto + texto" (`size-1.5 rounded-full bg-*` + texto secundario) cuando hay muchos estados juntos |
-| `Avatar` | Circular para personas y contactos; `square` (`rounded-md`) para propiedades, unidades, materiales, archivos. Fallback de iniciales **blancas sobre negro, fijo en ambos temas** (como los logos de Vercel; única excepción sancionada a «sin literales») con `ring-1 ring-border-default`; `tone` explícito opcional con tokens. Tamaños 20 · 24 · 32 · 40 |
+| `Badge` | API `tone` (`success · warning · danger · info · brand · neutral`) → `bg-*-subtle text-*-text`, `rounded-sm px-2 py-0.5 text-xs`. Mientras `*-subtle` = `muted` la pastilla es neutra con texto de color; en la Fase 3 del tema pasa a **punto + texto** (`StatusDot`: punto de 7 px + texto de 13 px), que ya es la forma para estados en tablas y listas |
+| `Avatar` | Circular para personas y contactos; `square` (`rounded-md`) para propiedades, unidades, materiales, archivos. Fallback de iniciales `bg-muted text-soft-foreground` (la excepción de iniciales blancas sobre negro se retiró con el tema de La Yema); `tone` explícito opcional con tokens. Tamaños 20 · 24 · 32 · 40 |
 | `Input`, `Textarea`, `Select` | 36 px (`sm` 32), `bg-bg-surface border-border-default rounded-md px-3 shadow-xs`; placeholder `text-text-disabled`; foco §6.1. Dentro de StepCard van recesados `bg-bg-base`. Sin flechas en `type=number` |
 | `DatePicker` | Toda fecha de un formulario; nunca `<input type="date">` (el nativo cambia con el navegador y no toma los tokens). Disparador con el cuerpo de `Input` (icono de calendario `text-muted-foreground`, fecha `dd/MM/yyyy` en `tabular-nums`, placeholder `text-text-disabled`, glow también mientras está abierto) que abre `Calendar` en español en un `Popover`, con pie «Hoy» (si hoy es elegible por `min` / `max`) y «Quitar fecha» con `clearable`. Emite `YYYY-MM-DD`; con react-hook-form va en `Controller` pasando `field.ref` y `onBlur` |
 | `Label` | `text-sm font-medium text-text-primary` en formularios de página y drawer; `text-xs text-text-secondary` en el `Field` de StepCard (modales). Requerido: asterisco `text-brand-text`. Error `text-danger-text text-sm`; hint `text-text-tertiary` |
-| `Card` | `rounded-3xl`, sin sombra. Se usa en Configuración y formularios; en vistas se prefiere `DetailCard` |
+| `Card` | `rounded-2xl`, sin borde ni sombra. Se usa en Configuración y formularios; en vistas se prefiere `DetailCard` |
 | `Table` | Encabezado `text-xs text-text-tertiary` sin fondo, `h-9`; filas §6.2; pie con conteo |
 | `Tabs` | Variante `line`: `border-b border-border-subtle`, trigger `px-3 py-2 text-text-secondary`, activo `text-text-primary` con subrayado `bg-foreground` deslizante. Variante `default` (píldoras sobre `bg-muted`) solo dentro de formularios |
-| `SegmentedControl` | `switch` (riel `bg-muted`, pastilla `bg-background shadow-sm ring-border`) para todo selector de vista de una lista; `tint` (pastilla `*-subtle`) solo para opciones dentro de un formulario. `value={null}` = sin selección |
+| `SegmentedControl` | `switch` (riel `bg-muted`, pastilla `bg-background shadow-sm ring-border`) para todo selector de vista de una lista; `tint` (pastilla neutra `bg-card ring-border` con el texto en el tono) solo para opciones dentro de un formulario. `value={null}` = sin selección |
 | `Sheet` / `Drawer` | Card flotante: `inset-y-2 right-2 w-[calc(100%-1rem)] rounded-xl border shadow-lg overflow-hidden`, animación `slide-in-from-right-[calc(100%+0.5rem)]`. El consumidor solo pasa `sm:max-w-*` (`md` formularios · `xl` fichas · `2xl` resúmenes); nunca `w-full`. Scroll dentro del body con header y footer fijos |
 | `Dialog` | No se usa crudo: todo modal pasa por `NajaModal` (§ `02-moldes` M8) o `ConfirmDeleteModal` (M9). Overlay `bg-black/50` sin blur |
 | `DropdownMenu`, `Popover`, `Tooltip`, `HoverCard` | Nivel 4, `bg-popover`, `rounded-md`, entrada de `tw-animate-css` |
 | `Kbd` | Chip mono `rounded-sm` para atajos (`F` en buscadores) |
-| `Sidebar` | Variante `inset`: 16 rem expandido, 3 rem en icono, 18 rem en móvil; fondo `bg-sidebar` (`bg-base`); la vista (`SidebarInset`) lleva `m-2 rounded-xl shadow-md z-20` y el tono que antes era del sidebar (`bg-elevated` en claro, `bg-surface` en oscuro) |
+| `Sidebar` | Variante `inset`: 16 rem expandido, 3 rem en icono, 18 rem en móvil; fondo `bg-sidebar` (= `card`); la vista (`SidebarInset`) lleva `m-2 rounded-xl shadow-md z-20` y `bg-background` en los dos temas. La Fase 2 del tema rehace el shell (264 px, `border-r`) |
 | `Sonner` | Tema de `resolvedTheme`; mensajes en español |
-| `Skeleton`, `Empty`, `Spinner`, `Progress` (`h-1.5`) | Sin cambios de estilo |
+| `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `Calendar` | Marcado y seleccionado en **tinta** (`bg-foreground text-background`), no en azul: el azul se reserva para el botón primario, el menú activo, enlaces, foco y la serie actual |
+| `Progress` (`h-1.5`) | Relleno neutro `bg-chart-3` por defecto sobre pista `bg-muted`; `bg-chart-1` cuando la barra es la serie actual (progreso de ruta) y `bg-destructive-dot` bajo umbral |
+| `Skeleton`, `Empty`, `Spinner` | Sin cambios de estilo |
 
 ---
 
@@ -265,7 +298,7 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 ## 9. Iconos y avatares
 
 - Solo lucide-react, `strokeWidth 1.5` (2 en iconos de 16 px dentro de círculos). Tamaños: 14 inline, 16 default, 20 en botones grandes, 24 decorativo máximo.
-- Icono con círculo (`IconCircle`): `size-8 rounded-full bg-*-subtle text-*-text`; identifica el tipo de fila y se repite en la ficha.
+- Icono con círculo (`IconCircle`): `size-8 rounded-full bg-*-subtle text-*-text` (círculo neutro mientras `*-subtle` = `muted`); identifica el tipo de fila y se repite en la ficha.
 - Avatares: §7. Color por hash de nombre **eliminado**; la identidad la da la inicial, no el color.
 - Nunca emojis decorativos.
 
@@ -274,36 +307,38 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 ## 10. Formato de datos
 
 - Moneda y fechas siempre por `lib/i18n/formatters` (`formatCurrency`, `formatCurrencyCompact`, `formatDate` dd/MM/yyyy, `formatDateTime`, `formatMonthYear`, `formatBytes`). Nunca `toLocaleString` ad hoc.
-- **Color por signo** en flujos: `+` en `success-text`, `−` en `danger-text`, sin signo en primario. **Regla del libro** en tablas de movimientos: solo las salidas en rojo, las entradas en negro.
-- **Saldos y balances** son estados: rojo solo si negativo, primario si positivo. Pendientes (por cobrar, por pagar) en primario sin signo.
+- **Color por signo** en flujos: `+` en `success-text`, `−` en `danger-text`, sin signo en primario. **Regla del libro** en tablas de movimientos: solo las salidas en coral, las entradas en tinta.
+- **Saldos y balances** son estados: coral solo si negativo, primario si positivo. Pendientes (por cobrar, por pagar) en primario sin signo.
 - Fechas relativas deterministas ("hoy", "ayer", "hace 3 días") solo en actividad reciente; en tablas, fecha completa.
 - Periodos en filtros: mes como primario, trimestre / año / histórico como cerrados (`MonthPicker`). Nunca un rango libre como cara principal de una vista financiera.
 - Todo número mostrado se redondea antes de renderizar.
+- Moneda del mockup: `$48,720` (`es-MX`, MXN, sin decimales en KPIs); fechas largas con la primera letra en mayúscula («Jueves 24 de septiembre, 2026»). Los formatos nuevos se agregan a `lib/i18n/formatters`.
 
 ---
 
 ## 11. Reglas absolutas
 
-1. Nunca blanco puro para texto; nunca literales de color de Tailwind ni hex en componentes.
-2. Nunca gradientes, glassmorphism, neumorphism, glow ni neon. Excepciones sancionadas y encapsuladas: el glow de foco, el toolbar glass del panel de ficha (`panelChrome.ts`), el glow semántico de un KPI estrella, la tarjeta de cuenta con degradado de marca del banco.
+1. Nunca blanco puro para texto; nunca literales de color de Tailwind ni hex en componentes; nunca clases `dark:` (el tema cambia solo por variables CSS).
+2. Nunca gradientes, glassmorphism, neumorphism, glow ni neon. Excepciones sancionadas y encapsuladas: el glow de foco y el toolbar glass del panel de ficha (`panelChrome.ts`, pendiente de revisar contra el tema de La Yema, que prohíbe glass).
 3. Nunca `backdrop-blur` fuera de `panelChrome.ts`.
 4. Nunca bordes redondeados en un solo lado ni `border-l` como divisor de panel.
 5. Nunca Title Case ni MAYÚSCULAS en texto de UI.
 6. Nunca emojis decorativos ni un segundo sistema de iconos.
-7. Pesos 400 / 500 / 600 según §4.2; nada de 700.
-8. Una sola acción primaria visible por pantalla, y es negra.
-9. Ocultar el botón que un rol no puede usar; nunca `disabled` sin alternativa. Si hay alternativa, mostrarla ("Solicitar corrección").
-10. Skeleton sobre spinner para listas.
-11. Tablas sin bordes verticales; montos a la derecha con `tabular-nums`.
-12. Hover de fila = tinte; halo solo en la seleccionada.
-13. Acordeones siempre animados; nunca `<details>`.
-14. Cards de vista en nivel 3; dentro de paneles y modales en nivel 0. Nada en nivel 2.
-15. Modales sobre `NajaModal` con el lenguaje Vercel; destructivos sobre `AlertDialog`. Nunca `Dialog` crudo.
-16. Placeholders en `text-text-disabled`.
-17. Campos compuestos (dirección, datos bancarios, documento) van en inputs separados, nunca en un textarea "todo junto".
-18. Toda página dentro de `PageContainer`.
-19. Fechas y moneda por los formatters; periodos cerrados en filtros financieros.
-20. Datos sensibles con visibilidad progresiva (colapsados, fuera de listas y exportaciones), no con restricción visual improvisada.
+7. Pesos 400 / 500 / 600 según §4.3; nada de 700.
+8. Una sola acción primaria visible por pantalla, y es azul. Es el único relleno azul de la pantalla.
+9. Menta y coral solo como texto o puntos pequeños; `destructive-soft` solo en avisos; la crema solo en el logotipo; estados como punto + texto.
+10. Ocultar el botón que un rol no puede usar; nunca `disabled` sin alternativa. Si hay alternativa, mostrarla ("Solicitar corrección").
+11. Skeleton sobre spinner para listas.
+12. Tablas sin bordes verticales; montos a la derecha con `tabular-nums`.
+13. Hover de fila = tinte; halo solo en la seleccionada.
+14. Acordeones siempre animados; nunca `<details>`.
+15. Cards de vista en nivel 3; dentro de paneles y modales en nivel 0. Nada en nivel 2.
+16. Modales sobre `NajaModal` con el lenguaje Vercel; destructivos sobre `AlertDialog`. Nunca `Dialog` crudo.
+17. Placeholders en `text-text-disabled`.
+18. Campos compuestos (dirección, datos bancarios, documento) van en inputs separados, nunca en un textarea "todo junto".
+19. Toda página dentro de `PageContainer`.
+20. Fechas y moneda por los formatters; periodos cerrados en filtros financieros.
+21. Datos sensibles con visibilidad progresiva (colapsados, fuera de listas y exportaciones), no con restricción visual improvisada.
 
 ---
 
@@ -316,12 +351,15 @@ Todo lo anterior está aplicado en este repositorio. Ajustes hechos al extraer e
 - `FormCard` sin sombra (nivel 0). Retirados `KpiCard`, `DataTable`, `EntityFormModal` y la clase `.details-animate`.
 - Sin dependencias de datos: el shell trae un usuario ficticio y las páginas de `/demo` usan datos locales.
 
+Tema de La Yema, Fase 1 (24/09/2026): paleta cálida con primaria azul, alias `--ds-*`, Fraunces, radios de la especificación, tarjetas `rounded-2xl` sin borde en los dos temas, `Button` `default` / `destructive` / `link` ajustados, controles marcados en tinta, avatar sin excepción de negro, pastillas `*-subtle` neutras y cero clases `dark:` en el código. Pendiente en las fases 2–4: shell (barra lateral de 264 px, tarjeta de usuario con Claro / Oscuro / Sistema), `KpiCard`, `SectionCard`, `StatusDot`, barras y la gráfica semanal, e Inicio.
+
 ## 13. Test mental antes de aprobar un componente
 
 - [ ] ¿Está en un nivel de la escala de elevación y solo en uno?
-- [ ] ¿Todos los colores salen de tokens? ¿Se ve bien en oscuro sin `dark:*` extra?
+- [ ] ¿Todos los colores salen de tokens? ¿Se ve bien en oscuro sin ninguna clase `dark:`?
 - [ ] ¿La jerarquía lleva el ojo al dato más importante primero?
-- [ ] ¿Hay una sola primaria y es negra?
+- [ ] ¿Hay una sola primaria y es azul? ¿Es el único relleno azul?
+- [ ] ¿Menta y coral solo como texto o punto? ¿Tarjetas sin borde ni sombra?
 - [ ] ¿Los montos están formateados, alineados a la derecha y en `tabular-nums`?
 - [ ] ¿Sentence case, pesos 400/500/600, placeholders en `disabled`?
 - [ ] ¿Foco con glow, hover de 150 ms, sin halo en filas?

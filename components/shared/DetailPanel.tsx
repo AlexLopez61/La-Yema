@@ -5,7 +5,7 @@
  * Pendientes, Cuentas; UI_UX_VERCEL §Finanzas), compartido con el detalle de
  * proyecto (Cotizaciones, Etapas, Cobros y pagos; 09/09/2026):
  *
- *  - `HybridSplit`: dos cards independientes (`rounded-3xl`, sin sombra)
+ *  - `HybridSplit`: dos cards independientes (`rounded-2xl`, sin sombra)
  *    separadas por `gap-4`; la lista se comprime y el panel de
  *    380/420px entra por la derecha con la transición de 300 ms.
  *    El último detalle se retiene durante la salida.
@@ -15,7 +15,7 @@
  *  - `PanelHero`, `PanelHeroHead`, `PanelTile`, `PanelFoot`, `PanelSubCard`:
  *    hero plano (bg-surface sin borde en claro), tile de monto, pie de
  *    auditoría y sub-cards planas. Sin sombra.
- *  - `SplitActionButton`: primario negro «Acción | ⌄» con el resto detrás del
+ *  - `SplitActionButton`: primario azul «Acción | ⌄» con el resto detrás del
  *    chevron (panelChrome.ts).
  */
 
@@ -101,7 +101,7 @@ export function HybridSplit({
           aria-hidden={!open}
           inert={!open}
           className={cn(
-            'min-h-0 min-w-0 overflow-hidden rounded-3xl transition-[width,opacity,transform,visibility] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none lg:sticky lg:top-4 lg:self-start',
+            'min-h-0 min-w-0 overflow-hidden rounded-2xl transition-[width,opacity,transform,visibility] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none lg:sticky lg:top-4 lg:self-start',
             wide ? 'lg:min-w-0 lg:flex-1' : 'lg:shrink-0',
             open
               ? cn(
@@ -114,7 +114,7 @@ export function HybridSplit({
           {displayed && (
             <div
               className={cn(
-                'bg-bg-overlay relative flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-3xl dark:border dark:border-border-card',
+                'bg-bg-overlay relative flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl',
                 !wide && 'lg:w-[380px] xl:w-[420px]',
               )}
               style={{ containerType: 'inline-size', containerName }}
@@ -182,11 +182,7 @@ export function PanelHero({
   className?: string;
   children: React.ReactNode;
 }) {
-  return (
-    <div className={cn('bg-bg-surface rounded-3xl dark:border dark:border-border-card', className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn('bg-bg-surface rounded-2xl', className)}>{children}</div>;
 }
 
 /** Franja de identidad: icono/avatar + título + subline, y badges debajo. */
@@ -244,12 +240,7 @@ export function PanelTile({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        'bg-bg-surface flex flex-col gap-1 rounded-3xl p-4 shadow-none dark:border dark:border-border-card',
-        className,
-      )}
-    >
+    <div className={cn('bg-bg-surface flex flex-col gap-1 rounded-2xl p-4 shadow-none', className)}>
       <p className="text-text-secondary text-xs">{label}</p>
       <p
         className={cn(
@@ -287,9 +278,7 @@ export function PanelSubCard({
   className?: string;
 }) {
   return (
-    <div
-      className={cn('bg-bg-surface rounded-3xl p-4 dark:border dark:border-border-card', className)}
-    >
+    <div className={cn('bg-bg-surface rounded-2xl p-4', className)}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-text-primary text-sm font-semibold">{title}</h3>
         {action}
@@ -356,11 +345,11 @@ export function SplitActionButton({
     );
   }
   return (
-    <span className="inline-flex h-8 shrink-0 items-stretch overflow-hidden rounded-md bg-foreground text-background shadow-xs">
+    <span className="inline-flex h-8 shrink-0 items-stretch overflow-hidden rounded-md bg-primary text-primary-foreground shadow-xs">
       {primary}
       {items.length > 0 && (
         <>
-          <span className="w-px bg-background/30" aria-hidden="true" />
+          <span className="w-px bg-primary-foreground/30" aria-hidden="true" />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" aria-label={menuLabel} className={SPLIT_MENU_TRIGGER_CLASS}>

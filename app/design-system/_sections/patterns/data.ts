@@ -60,7 +60,7 @@ export const ORDER_STATUS_META: Record<
 > = {
   abierta: { label: 'Abierta', tone: 'warning', dot: 'bg-warning', text: 'text-warning-text' },
   en_curso: { label: 'En curso', tone: 'info', dot: 'bg-info', text: 'text-info-text' },
-  cerrada: { label: 'Cerrada', tone: 'success', dot: 'bg-success', text: 'text-success-text' },
+  cerrada: { label: 'Cerrada', tone: 'success', dot: 'bg-success-dot', text: 'text-success-text' },
   cancelada: { label: 'Cancelada', tone: 'danger', dot: 'bg-danger', text: 'text-danger-text' },
 };
 

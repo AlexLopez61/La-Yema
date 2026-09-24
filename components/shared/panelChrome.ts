@@ -6,7 +6,7 @@
  *    (el fondo del panel). Sin blur: sobre un gris plano se ve como ruido.
  *    Sin carril `md:right-2.5`: la barra de scroll de estas fichas es overlay
  *    (`AutoHideScrollArea`, z-30) y pasa por encima.
- *  - Botón dividido primario negro «Acción | ⌄»: clase del segmento principal
+ *  - Botón dividido primario azul «Acción | ⌄»: clase del segmento principal
  *    (button o Link); el chevron abre el menú con el resto de acciones.
  *
  * Son strings y no componentes porque cada ficha compone el toolbar con sus
@@ -21,10 +21,10 @@ export const PANEL_GLASS_TOP_CLASS =
 export const PANEL_GLASS_BOTTOM_CLASS =
   'pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 bg-[linear-gradient(to_bottom,transparent,var(--color-bg-overlay)_42%)]';
 
-/** Segmento principal del botón dividido negro (`bg-foreground text-background`). */
+/** Segmento principal del botón dividido azul (`bg-primary text-primary-foreground`). */
 export const SPLIT_ACTION_CLASS =
-  'inline-flex cursor-pointer items-center gap-1.5 px-3.5 text-sm font-medium outline-none transition-opacity hover:opacity-85 focus-visible:opacity-85 disabled:cursor-default disabled:opacity-60';
+  'inline-flex cursor-pointer items-center gap-1.5 px-3.5 text-sm font-medium outline-none transition-colors duration-150 hover:bg-primary-hover focus-visible:bg-primary-hover disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none';
 
 /** Chevron del botón dividido (trigger del menú). */
 export const SPLIT_MENU_TRIGGER_CLASS =
-  'inline-flex cursor-pointer items-center px-2 outline-none transition-opacity hover:opacity-85 focus-visible:opacity-85';
+  'inline-flex cursor-pointer items-center px-2 outline-none transition-colors duration-150 hover:bg-primary-hover focus-visible:bg-primary-hover motion-reduce:transition-none';

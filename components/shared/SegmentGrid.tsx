@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 export type SegmentState = 'filled' | 'empty' | 'muted';
 
 const SEGMENT_CLASS: Record<SegmentState, string> = {
-  filled: 'bg-success',
+  filled: 'bg-success-dot',
   /* Pendiente: blanco 10% — token más cercano al 8% de la referencia. */
   empty: 'bg-border-default',
   /* Apagado (ej. pagaré cancelado): blanco 6%. */

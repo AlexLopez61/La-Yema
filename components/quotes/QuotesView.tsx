@@ -56,7 +56,7 @@ const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_116px]';
 const DOT_CLASS: Record<'neutral' | 'info' | 'success' | 'warning', [string, string]> = {
   neutral: ['bg-text-tertiary', 'text-text-secondary'],
   info: ['bg-info', 'text-info-text'],
-  success: ['bg-success', 'text-success-text'],
+  success: ['bg-success-dot', 'text-success-text'],
   warning: ['bg-warning', 'text-warning-text'],
 };
 

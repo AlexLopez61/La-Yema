@@ -131,7 +131,7 @@ export function LoadSheetCard({
                     className={cn(
                       'grid size-5 shrink-0 place-items-center rounded-md border transition-colors duration-150',
                       isChecked
-                        ? 'border-success bg-success text-bg-surface'
+                        ? 'border-foreground bg-foreground text-background'
                         : 'border-border-default bg-bg-base',
                     )}
                   >

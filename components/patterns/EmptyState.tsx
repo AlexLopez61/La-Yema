@@ -33,7 +33,7 @@ function EmptyState({
         {icon && (
           <EmptyMedia
             variant="icon"
-            className={variant === 'error' ? 'bg-destructive/10 text-destructive' : undefined}
+            className={variant === 'error' ? 'bg-muted text-destructive' : undefined}
           >
             {icon}
           </EmptyMedia>

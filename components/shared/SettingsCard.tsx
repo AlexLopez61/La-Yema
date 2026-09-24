@@ -33,7 +33,7 @@ export function SettingsCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn('overflow-hidden rounded-3xl border bg-card shadow-none', className)}>
+    <section className={cn('overflow-hidden rounded-2xl border bg-card shadow-none', className)}>
       <div className="flex flex-col gap-4 px-6 py-5">
         <div>
           <div className="flex items-center gap-2">

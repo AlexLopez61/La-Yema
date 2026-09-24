@@ -338,12 +338,12 @@ function StopDetail({
               {stop.signatureUrl && (
                 <span className="border-border-subtle bg-bg-base block rounded-lg border p-2">
                   {/* La firma es tinta oscura sobre transparente (para el PDF impreso): en
-                      oscuro solo la tinta se invierte para leerse. Única excepción al «sin dark:*». */}
+                      oscuro solo la tinta se invierte para leerse (token --ink-filter). */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={stop.signatureUrl}
                     alt="Firma de quien recibió"
-                    className="h-20 object-contain dark:invert"
+                    className="h-20 object-contain [filter:var(--ink-filter)]"
                   />
                 </span>
               )}
@@ -475,7 +475,7 @@ function ContactButton({
 function EventRow({ event: e }: { event: DeliveryEvent }) {
   const tone =
     e.kind === 'entregada' || e.kind === 'cobro'
-      ? 'bg-success'
+      ? 'bg-success-dot'
       : e.kind === 'no_entregada'
         ? 'bg-danger'
         : e.kind === 'en_camino'

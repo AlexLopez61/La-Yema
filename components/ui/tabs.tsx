@@ -30,7 +30,7 @@ const tabsListVariants = cva(
         default:
           'inline-flex w-fit justify-center rounded-lg bg-muted p-[3px] group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit',
         // Molde de tabs de módulo (M0): línea inferior sutil y un subrayado
-        // negro que se DESLIZA entre pestañas (indicador absoluto medido).
+        // en tinta que se DESLIZA entre pestañas (indicador absoluto medido).
         line: 'relative flex gap-6 border-b border-border-subtle',
       },
     },
@@ -142,7 +142,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         // Base compartida por ambas variantes
         "relative inline-flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap outline-none transition-all duration-150 group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         // Variante default (píldoras sobre bg-muted): solo dentro de formularios
-        'group-data-[variant=default]/tabs-list:h-[calc(100%-1px)] group-data-[variant=default]/tabs-list:flex-1 group-data-[variant=default]/tabs-list:rounded-md group-data-[variant=default]/tabs-list:border group-data-[variant=default]/tabs-list:border-transparent group-data-[variant=default]/tabs-list:px-2 group-data-[variant=default]/tabs-list:py-1 group-data-[variant=default]/tabs-list:text-foreground/60 group-data-[variant=default]/tabs-list:hover:text-foreground group-data-[variant=default]/tabs-list:focus-visible:border-ring/50 group-data-[variant=default]/tabs-list:focus-visible:shadow-focus group-data-[variant=default]/tabs-list:data-[state=active]:bg-background group-data-[variant=default]/tabs-list:data-[state=active]:text-foreground group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm',
+        'group-data-[variant=default]/tabs-list:h-[calc(100%-1px)] group-data-[variant=default]/tabs-list:flex-1 group-data-[variant=default]/tabs-list:rounded-md group-data-[variant=default]/tabs-list:border group-data-[variant=default]/tabs-list:border-transparent group-data-[variant=default]/tabs-list:px-2 group-data-[variant=default]/tabs-list:py-1 group-data-[variant=default]/tabs-list:text-foreground/60 group-data-[variant=default]/tabs-list:hover:text-foreground group-data-[variant=default]/tabs-list:focus-visible:border-ring/50 group-data-[variant=default]/tabs-list:focus-visible:shadow-focus group-data-[variant=default]/tabs-list:data-[state=active]:bg-card group-data-[variant=default]/tabs-list:data-[state=active]:text-foreground group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm',
         // Variante line: el subrayado lo pinta el indicador deslizante de TabsList;
         // el trigger solo reserva el alto con un borde transparente.
         'group-data-[variant=line]/tabs-list:-mb-px group-data-[variant=line]/tabs-list:border-b-2 group-data-[variant=line]/tabs-list:border-transparent group-data-[variant=line]/tabs-list:px-3 group-data-[variant=line]/tabs-list:py-2 group-data-[variant=line]/tabs-list:text-text-secondary group-data-[variant=line]/tabs-list:hover:text-text-primary group-data-[variant=line]/tabs-list:focus-visible:text-text-primary group-data-[variant=line]/tabs-list:data-[state=active]:text-text-primary',

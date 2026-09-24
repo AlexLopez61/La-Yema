@@ -61,7 +61,7 @@ const NEW_SALE: Route = '/ventas/nueva';
 const FILTER_KEYS = ['estado', 'cliente', 'pago', 'zona', 'desde', 'hasta', 'preset', 'q'] as const;
 
 const DOT: Record<'success' | 'info' | 'warning' | 'danger' | 'neutral', [string, string]> = {
-  success: ['bg-success', 'text-success-text'],
+  success: ['bg-success-dot', 'text-success-text'],
   info: ['bg-info', 'text-info-text'],
   warning: ['bg-warning', 'text-warning-text'],
   danger: ['bg-danger', 'text-danger-text'],

@@ -6,10 +6,11 @@
  *
  * Variantes:
  * - `switch` (default): riel recesado `bg-muted` y pastilla sólida elevada
- *   (`bg-background` + sombra), estilo iOS/Vercel. Es el selector de vista de
+ *   (`bg-card` + sombra), estilo iOS/Vercel. Es el selector de vista de
  *   toda lista o tabla (Todo / Abiertas / …, Lista / Kanban). El texto activo es
  *   neutro (`text-foreground`) salvo tono explícito por opción.
- * - `tint`: riel `bg-card` y pastilla lavada (`bg-primary/10` + ring del tono).
+ * - `tint`: riel `bg-muted` y pastilla neutra (`bg-card` + ring del borde); el
+ *   tono va solo en el texto (menta y coral nunca como relleno).
  *   Solo para opciones excluyentes dentro de un formulario.
  *
  * El indicador es un único elemento absoluto cuyo `translateX` = índice activo
@@ -39,19 +40,12 @@ export type SegmentedOption<T extends string> = {
   tintInactive?: boolean;
 };
 
-// Color de la pastilla flotante (fondo + ring) según el tono del segmento
-// activo. Mismos tokens semánticos que el Badge (bg-<tone>-subtle +
-// text-<tone>-text) para que tabs y pills compartan tono exacto.
-const INDICATOR_TONE: Record<SegmentedTone, string> = {
-  brand: 'bg-primary/10 ring-ring/40',
-  success: 'bg-success-subtle ring-success/40',
-  danger: 'bg-danger-subtle ring-danger/40',
-  warning: 'bg-warning-subtle ring-warning/40',
-  info: 'bg-info-subtle ring-info/40',
-};
+// Pastilla flotante del `tint`: neutra en todos los tonos (tema La Yema: el
+// color de estado va en el texto, nunca de relleno).
+const TINT_INDICATOR_CLASS = 'bg-card shadow-sm ring-border';
 
 const TEXT_TONE: Record<SegmentedTone, string> = {
-  brand: 'text-primary',
+  brand: 'text-foreground',
   success: 'text-success-text',
   danger: 'text-danger-text',
   warning: 'text-warning-text',
@@ -78,7 +72,6 @@ export function SegmentedControl<T extends string>({
   const count = options.length;
   const activeIndex = options.findIndex((o) => o.value === value);
   const hasActive = activeIndex >= 0;
-  const activeTone = options[activeIndex]?.tone ?? 'brand';
   // La pastilla solo se desvanece cuando el usuario elige desde "sin selección";
   // si el control monta ya con valor (el caso común) aparece en seco, como
   // siempre. Se enciende en el click, en el mismo batch que el onChange del
@@ -89,11 +82,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn(
-        'relative grid w-full gap-0 rounded-lg p-[3px]',
-        variant === 'switch' ? 'bg-muted' : 'bg-card',
-        className,
-      )}
+      className={cn('relative grid w-full gap-0 rounded-lg p-[3px]', 'bg-muted', className)}
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
     >
       {/* Pastilla activa flotante: anima su translateX al cambiar de segmento.
@@ -103,9 +92,7 @@ export function SegmentedControl<T extends string>({
           aria-hidden
           className={cn(
             'pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] rounded-md ring-1 ring-inset transition-[transform,background-color] duration-200 ease-out',
-            variant === 'switch'
-              ? 'bg-background shadow-sm ring-border'
-              : INDICATOR_TONE[activeTone],
+            variant === 'switch' ? 'bg-card shadow-sm ring-border' : TINT_INDICATOR_CLASS,
             fadeIn && 'animate-in fade-in-0 motion-reduce:animate-none',
           )}
           style={{

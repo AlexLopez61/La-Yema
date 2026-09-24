@@ -102,7 +102,7 @@ export function CompositesSection() {
       <Subsection
         id="cards"
         title="Cards de vista (nivel 3) y cards planas (nivel 0)"
-        caption="DetailCard = bg-bg-surface rounded-3xl sin sombra + borde solo en oscuro. DetailCardHeader lleva título semibold, subline terciaria y enlace «Ver … ↗». Un KpiTile dentro de otra card se demota a nivel 0 con className (borde subtle): nunca dos sombras apiladas. Nada vive en el nivel 2 retirado (shadow-sm + border-card) ni en shadow-xs."
+        caption="DetailCard = bg-bg-surface rounded-2xl sin sombra + borde solo en oscuro. DetailCardHeader lleva título semibold, subline terciaria y enlace «Ver … ↗». Un KpiTile dentro de otra card se demota a nivel 0 con className (borde subtle): nunca dos sombras apiladas. Nada vive en el nivel 2 retirado (shadow-sm + border-card) ni en shadow-xs."
       >
         <div className="space-y-4">
           <div className="flex justify-end">
@@ -143,14 +143,14 @@ export function CompositesSection() {
                   icon={ArrowDownLeft}
                   value={formatCurrency(84300)}
                   detail="12 órdenes abiertas"
-                  className="border border-border-subtle shadow-none dark:border-border-subtle"
+                  className="border border-border-subtle shadow-none"
                 />
                 <KpiTile
                   label="Por pagar"
                   icon={ArrowUpRight}
                   value={formatCurrency(31900)}
                   detail="5 facturas de proveedor"
-                  className="border border-border-subtle shadow-none dark:border-border-subtle"
+                  className="border border-border-subtle shadow-none"
                 />
               </div>
               <p className="px-5 pb-5 text-xs text-text-tertiary">
@@ -232,24 +232,23 @@ function ElevationContrast() {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <div className={cn(DETAIL_CARD_CLASS, 'p-5')}>
-        <p className="text-sm font-semibold text-text-primary">Nivel 3 · flotante</p>
+        <p className="text-sm font-semibold text-text-primary">Nivel 3 · superficie</p>
         <p className="mt-1 text-xs text-text-tertiary">
           Todo contenedor de vista: card de tabla, tile, panel derecho.
         </p>
         <code className="mt-3 block font-mono text-[11px] text-text-tertiary">
-          bg-bg-surface rounded-3xl shadow-none dark:border dark:border-border-card
+          bg-card rounded-2xl shadow-none
         </code>
       </div>
-      <div className="rounded-lg bg-bg-elevated p-4 dark:border dark:border-border-card">
-        <p className="mb-3 text-xs text-text-tertiary">Gris del panel (bg-bg-elevated)</p>
-        <div className="rounded-lg bg-bg-surface p-4 dark:border dark:border-border-card">
+      <div className="rounded-lg bg-bg-elevated p-4">
+        <p className="mb-3 text-xs text-text-tertiary">Panel (bg-bg-elevated = muted)</p>
+        <div className="rounded-lg bg-bg-surface p-4">
           <p className="text-sm font-semibold text-text-primary">Nivel 0 · sobre el gris</p>
           <p className="mt-1 text-xs text-text-tertiary">
-            Hero, sub-cards y tile dentro de un panel. Sin borde en claro: blanco sobre gris ya
-            separa.
+            Hero, sub-cards y tile dentro de un panel. Sin borde: el tono ya separa.
           </p>
           <code className="mt-3 block font-mono text-[11px] text-text-tertiary">
-            bg-bg-surface rounded-lg dark:border dark:border-border-card
+            bg-bg-surface rounded-lg
           </code>
         </div>
       </div>

@@ -51,7 +51,7 @@ export function DetailModal({
         (kind || category) && (
           <span className="flex flex-wrap items-center gap-1.5">
             {kind && (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-primary/10 px-2 py-0.5 text-xs text-primary">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-xs text-soft-foreground">
                 <KindIcon className="size-3" strokeWidth={1.5} />
                 {kind === 'persona' ? 'Persona' : 'Empresa'}
               </span>

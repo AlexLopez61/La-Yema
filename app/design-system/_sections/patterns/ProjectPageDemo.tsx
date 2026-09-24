@@ -3,7 +3,7 @@
 /**
  * M4 · Ficha en página (encabezado "project page"): migaja, h1 + Badge
  * neutral, meta con folio mono y autoría con avatar de 20 px, acciones
- * [Editar] outline · [Primaria | ⌄] negro · [⋯]; después tabs `line` y un grid
+ * [Editar] outline · [Primaria | ⌄] azul · [⋯]; después tabs `line` y un grid
  * de `DetailCard`s. Sin hero card.
  */
 

@@ -49,7 +49,7 @@ export function FormCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-border-subtle bg-bg-surface rounded-3xl border p-6 shadow-none">
+    <section className="border-border-subtle bg-bg-surface rounded-2xl border p-6 shadow-none">
       {title && (
         <div className="mb-5 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -114,7 +114,7 @@ export function AddOnBlock({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-border-subtle space-y-4 rounded-3xl border p-4 shadow-none">
+    <div className="border-border-subtle space-y-4 rounded-2xl border p-4 shadow-none">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-text-primary text-base font-medium">{title}</p>

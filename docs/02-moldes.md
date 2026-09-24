@@ -32,7 +32,7 @@ PageContainer (max-w 1700, p-6 md:p-8, space-y-6)
 
 - **Sin `PageHeader`** en módulos operativos: el sidebar ya nombra el módulo y la primera fila útil es la toolbar o los tabs. `PageHeader` (migaja + título + descripción) se reserva a Configuración y a páginas de detalle.
 - **Tabs de módulo** (`Tabs variant="line"`): fila `border-b border-border-subtle`, triggers `px-3 py-2 text-sm`, activo en `text-text-primary` con subrayado `h-0.5 bg-foreground` que se desliza (`translateX` + `width` medidos, 300 ms; la última posición vive en memoria de módulo para que no salte al remontar). Contenido del tab con `animate-in fade-in-0 slide-in-from-bottom-1 duration-300`. Cada tab es `?tab=` en la URL. Tope: **siete** tabs; lo nuevo entra como card o como vista de un `SegmentedControl` dentro de un tab.
-- **Acción global del módulo** («+ Registrar ⌄», «Nueva cotización») a la derecha de los tabs o de la toolbar, negra, única.
+- **Acción global del módulo** («+ Registrar ⌄», «Nueva cotización») a la derecha de los tabs o de la toolbar, azul, única.
 - El scroll vive en la página salvo en M2, donde vive dentro de la lista y del panel (`PageContainer className="flex h-full min-h-0 flex-col"`).
 
 ## M1 · Lista plana (estilo deployments)
@@ -46,7 +46,7 @@ Card nivel 3
   └── Pie         conteo · totales · «Cargar anteriores»
 ```
 
-- **Toolbar**: controles sueltos sobre el fondo, `flex flex-wrap items-center gap-2`. Buscador `Input` con `Search` a la izquierda y `Kbd` `F` a la derecha (atajo de teclado real); `SegmentedControl variant="switch" className="w-auto"` con conteos para el pipeline; `FilterSelect` (label, `allLabel`, opciones con avatar o tag opcional) para cada dimensión; `Button` negro con `Plus` al final. Los filtros viven en la URL.
+- **Toolbar**: controles sueltos sobre el fondo, `flex flex-wrap items-center gap-2`. Buscador `Input` con `Search` a la izquierda y `Kbd` `F` a la derecha (atajo de teclado real); `SegmentedControl variant="switch" className="w-auto"` con conteos para el pipeline; `FilterSelect` (label, `allLabel`, opciones con avatar o tag opcional) para cada dimensión; `Button` primario (azul) con `Plus` al final. Los filtros viven en la URL.
 - **Card**: `DETAIL_CARD_CLASS` (nivel 3). Encabezado `TABLE_HEAD_CLASS` (grid con las mismas columnas que la fila). Fila `tableRowClass(selected, zebra)`: grid, `px-4`, `border-b border-border-subtle`, `hover:bg-row-hover`, zebra `bg-bg-base`. Pie `TableFooter`.
 - **Columna principal** con avatar o `IconCircle` + nombre `font-medium` + subline `text-xs text-text-tertiary` (tipo · «Creado el dd/MM/yyyy por Nombre»). Estado como punto + texto (`text-*-text`), no como badge, cuando hay una columna de estado. Montos a la derecha `tabular-nums`. Folios en `font-mono text-xs`.
 - **Altura fija** de la celda principal (`h-10`) y del encabezado (`h-5`) cuando la tabla se comprime en M2, para que no brinque.
@@ -60,7 +60,7 @@ Card nivel 3
   panel={ <DetailPanelFrame …> (M3) } />
 ```
 
-- **Dos cards independientes** separadas por `gap-4`: la lista y el panel (`rounded-3xl`, sin sombra, fondo sólido `bg-bg-overlay`, el mismo gris de la fila seleccionada). Ningún contenedor común con borde.
+- **Dos cards independientes** separadas por `gap-4`: la lista y el panel (`rounded-2xl`, sin borde ni sombra, fondo sólido `bg-bg-overlay` = `muted`, el mismo tono de la fila seleccionada). Ningún contenedor común con borde.
 - **Anchos**: lista `calc(100cqw − 396px)` (xl: −436) y panel `380px` (xl: `420px`); con `wide` la lista se comprime a `clamp(300px, 36cqw, 420px)` y el panel toma el resto (fichas grandes). Transición de 300 ms en `width`, `opacity`, `visibility`; el panel entra desde 12 px a la derecha. `lg:sticky top-4` para que la ficha acompañe el scroll de la lista.
 - **Identidad**: `panelKey` remonta la entrada (`fade-in slide-in-from-bottom-2`) al cambiar de selección; el último detalle se retiene durante la salida.
 - **Estado en la URL**: `?ver=<id>`. Dos variantes: (a) selección en cliente con `useShallowSearchParam('ver')` (pushState, sin navegación) cuando la ficha se arma con datos ya cargados; (b) server-driven, `page.tsx` valida el id y renderiza la ficha en `<Suspense key={id} fallback={<DetailSkeleton/>}>` cuando la ficha necesita queries propias. `/módulo/[id]` redirige a `?ver=`.
@@ -83,8 +83,8 @@ DetailPanelFrame onClose actions={<SplitActionButton primary menu/>}
 └── vidrio inferior (PANEL_GLASS_BOTTOM_CLASS), pb-16
 ```
 
-- **Toolbar**: única excepción sancionada de glass (degradado de 5 paradas tintado con `--color-bg-elevated` + `backdrop-blur-[2px]` + máscara), sticky dentro del `AutoHideScrollArea`; cerrar a la izquierda, a la derecha **una** primaria negra con el resto de acciones detrás del chevron. Prioridad de la primaria: la acción que el usuario puede ejecutar ahora (Editar › Cobrar / Pagar › Ver origen › Solicitar corrección). Sin primaria posible, un `⋯` ghost abre el menú.
-- **Hero** plano (`bg-bg-surface rounded-lg`, borde solo en oscuro): franja de identidad con el mismo icono de la fila, título `text-sm font-semibold`, subtitle terciario, badges de estado (`Badge tone`). El **tile** de valor principal va sin sombra, con `rounded-3xl`, dentro del hero. La rejilla de campos usa `PanelField` (label `text-xs` secundaria, valor `text-sm`). Pie de auditoría siempre.
+- **Toolbar**: única excepción sancionada de glass (degradado de 5 paradas tintado con `--color-bg-elevated` + `backdrop-blur-[2px]` + máscara), sticky dentro del `AutoHideScrollArea`; cerrar a la izquierda, a la derecha **una** primaria azul con el resto de acciones detrás del chevron. Prioridad de la primaria: la acción que el usuario puede ejecutar ahora (Editar › Cobrar / Pagar › Ver origen › Solicitar corrección). Sin primaria posible, un `⋯` ghost abre el menú.
+- **Hero** plano (`bg-bg-surface rounded-lg`, sin borde): franja de identidad con el mismo icono de la fila, título `text-sm font-semibold`, subtitle terciario, badges de estado (`Badge tone`). El **tile** de valor principal va sin sombra, con `rounded-2xl`, dentro del hero. La rejilla de campos usa `PanelField` (label `text-xs` secundaria, valor `text-sm`). Pie de auditoría siempre.
 - **Sub-cards** planas con título `text-sm font-semibold` y acción a la derecha («Ver … ↗», «Subir»). Avisos (posible duplicado, saldo) entre el hero y las sub-cards.
 - **Container queries**: desde `@2xl/<containerName>` la franja de identidad pasa a una línea y tile + rejilla van lado a lado; las sub-cards a dos columnas.
 - Montos con la regla del libro (`01-sistema` §10).
@@ -97,7 +97,7 @@ PageContainer
 ├── fila título
 │   ├── h1 text-[26px] font-semibold tracking-tight  + Badge tone="neutral" (tipo)
 │   ├── meta text-[13px] terciaria: folio font-mono · estado editable · «Creado el fecha por {avatar} Nombre»
-│   └── derecha: [Editar] outline · [Primaria | ⌄] negro dividido · [⋯] icon-sm
+│   └── derecha: [Editar] outline · [Primaria | ⌄] azul dividido · [⋯] icon-sm
 ├── ProjectTabs (M0, tope 7)
 └── contenido del tab: DetailCard nivel 3 en grid, o M2 dentro del tab
 ```
@@ -117,7 +117,7 @@ grid gap-4 (12 col opcional)
 └── «Por cerrar» (pendientes derivados con deep link)
 ```
 
-- Todas las cards en nivel 3 con `DetailCardHeader` y enlace contextual «Ver … ↗». Cards y KPIs van sin sombra y con `rounded-3xl` (24 px). En Inicio los KPI miden `w-64`: el alto lo da el contenido y no se estiran al ancho de la fila.
+- Todas las cards en nivel 3 con `DetailCardHeader` y enlace contextual «Ver … ↗». Cards y KPIs van sin borde ni sombra y con `rounded-2xl` (16 px). En Inicio los KPI miden `w-64`: el alto lo da el contenido y no se estiran al ancho de la fila.
 - Reparto acordado: **Dashboard** = ¿cómo va el negocio? (dos lentes, deltas, brazos); **Resumen de un módulo** = ¿cómo está su caja / su operación hoy?. No repetir KPIs entre ambos.
 - Gráficas: el color sigue a la entidad (misma tarjeta, misma rebanada, misma fila); leyenda clicable con punto + nombre + % + valor; la identidad nunca depende solo del color; con menos de dos series no se pinta la dona. Sin animación, sin trazo.
 - KPI clicable = filtro de la bandeja de abajo; sube un nivel en hover.
@@ -129,7 +129,7 @@ grid gap-4 (12 col opcional)
 Sheet sm:max-w-xl (card flotante, M0 §7)
 ├── header fijo: título + descripción (o título grande borderless editable)
 ├── body scroll: FormCard × N  (Hero · ¿Dónde? · Fechas · ¿Quién? · Vincular · Adjuntos)
-└── footer fijo: [Cancelar] outline   [Crear …] negro
+└── footer fijo: [Cancelar] outline   [Crear …] azul
 ```
 
 - **`FormCard`** = nivel 0 sobre el piso del drawer: `bg-bg-surface border border-border-subtle rounded-lg p-6`, título `text-base font-semibold` con icono terciario y hint debajo; sin título es la card hero. Controles a escala grande (`h-11 text-base`) cuando el formulario es el foco de la pantalla.
@@ -142,7 +142,7 @@ Sheet sm:max-w-xl (card flotante, M0 §7)
 
 ```
 app/(focused)/…  — sin sidebar
-├── topbar sticky h-12 grid [1fr auto 1fr]: ← Volver · título · [Cancelar] [Guardar] negro
+├── topbar sticky h-12 grid [1fr auto 1fr]: ← Volver · título · [Cancelar] [Guardar] azul
 ├── main max-w-[960px] px-6 pt-10 pb-24
 │   ├── pasos como 3 tiles (grid-cols-3 gap-3) con estado
 │   ├── SettingsCard × N por paso (título · descripción · contenido · footer strip hint + acción)
@@ -161,7 +161,7 @@ NajaModal size="md|lg|xl" headerAlign="center" footerMuted icon={Lucide}
 ├── body scroll px-6 py-5 sobre bg-background
 │   └── StepCard step={1..n} title hint action   (nivel 0: bg-bg-surface border-subtle)
 │       └── Field label required hint error → inputs recesados bg-bg-base
-└── footerMuted: banda bg-muted/30 border-t   [Cancelar] outline  [Confirmar] negro
+└── footerMuted: banda bg-muted/30 border-t   [Cancelar] outline  [Confirmar] azul
 ```
 
 - Tamaños: `sm` 384 · `md` 448 · `lg` 512 · `xl` 672 · `2xl` 768 · `3xl` 896.

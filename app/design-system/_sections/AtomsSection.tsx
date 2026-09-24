@@ -87,7 +87,7 @@ const BADGE_JSX = `<Badge tone="success">Aprobada</Badge>
 
 {/* Punto + texto, cuando hay muchos estados juntos */}
 <span className="inline-flex items-center gap-1.5 text-sm text-text-secondary">
-  <span className="size-1.5 rounded-full bg-success" />
+  <span className="size-1.5 rounded-full bg-success-dot" />
   Cobrado
 </span>`;
 
@@ -112,11 +112,11 @@ const ICON_CIRCLE_JSX = `<IconCircle icon={Banknote} tone="success" />`;
 // ---------------------------------------------------------------------------
 
 const BADGE_TONES: Array<{ tone: BadgeTone; label: string; dot: string }> = [
-  { tone: 'success', label: 'Aprobada', dot: 'bg-success' },
+  { tone: 'success', label: 'Aprobada', dot: 'bg-success-dot' },
   { tone: 'warning', label: 'Por vencer', dot: 'bg-warning' },
   { tone: 'danger', label: 'Vencida', dot: 'bg-danger' },
   { tone: 'info', label: 'En revisión', dot: 'bg-info' },
-  { tone: 'brand', label: 'Administrada', dot: 'bg-brand' },
+  { tone: 'brand', label: 'Administrada', dot: 'bg-info-dot' },
   { tone: 'neutral', label: 'Archivada', dot: 'bg-text-tertiary' },
 ];
 
@@ -192,12 +192,12 @@ export function AtomsSection() {
     <Section
       id="atoms"
       title="Átomos"
-      description="Las primitivas de components/ui con los ajustes que las distinguen del registry de shadcn: botón primario negro, badges por tono, avatares con iniciales fijas, inputs con placeholder en disabled y foco glow. Todo sale de los tokens de Fundamentos."
+      description="Las primitivas de components/ui con los ajustes que las distinguen del registry de shadcn: botón primario azul, badges por tono, avatares con iniciales neutras, inputs con placeholder en disabled y foco glow. Todo sale de los tokens de Fundamentos."
     >
       <Subsection
         id="botones"
         title="Botones"
-        caption="Button default es negro y es la única primaria de la pantalla; el resto son outline o ghost. Nivel 1 (shadow-xs), hover de fondo. Con icono: size-3.5 y strokeWidth 1.5."
+        caption="Button default es azul y es la única primaria de la pantalla (el único relleno azul); el resto son outline o ghost. Nivel 1 (shadow-xs), hover de fondo. Con icono: size-3.5 y strokeWidth 1.5."
       >
         <div className="space-y-8">
           <div className="flex flex-wrap justify-end gap-2">
@@ -295,7 +295,7 @@ export function AtomsSection() {
           </DemoRow>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <RuleTile tone="success" label="Una sola primaria por pantalla, y es negra">
+            <RuleTile tone="success" label="Una sola primaria por pantalla, y es azul">
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 <Button variant="ghost">Descartar</Button>
                 <Button variant="outline">Guardar borrador</Button>
@@ -308,7 +308,8 @@ export function AtomsSection() {
                 <Button>Enviar cotización</Button>
               </div>
               <p className="mt-3 text-xs text-text-tertiary">
-                Tampoco una primaria de color: el primario del sistema no lleva marca.
+                La primaria azul es el único relleno azul de la pantalla; la segunda acción va en
+                outline.
               </p>
             </RuleTile>
           </div>
@@ -360,7 +361,7 @@ export function AtomsSection() {
       <Subsection
         id="avatares"
         title="Avatares"
-        caption="Circular para personas y contactos; square (rounded-md) para propiedades, unidades, materiales y archivos. Sin foto, iniciales blancas sobre negro fijas en ambos temas con ring-1 ring-border-default; la identidad la da la inicial, no un color por hash."
+        caption="Circular para personas y contactos; square (rounded-md) para propiedades, unidades, materiales y archivos. Sin foto, iniciales bg-muted text-soft-foreground; la identidad la da la inicial, no un color por hash."
       >
         <div className="space-y-6">
           <div className="flex justify-end">

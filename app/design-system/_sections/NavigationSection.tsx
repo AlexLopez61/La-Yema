@@ -43,7 +43,7 @@ import { Subsection } from '../_components/Subsection';
 
 /**
  * Navegación (01-sistema §6.3 y §7; 02-moldes M0): tabs de módulo con
- * subrayado negro deslizante, píldoras solo en formularios, SegmentedControl
+ * subrayado en tinta deslizante, píldoras solo en formularios, SegmentedControl
  * switch como selector de vista, migajas, acordeones animados y paginación.
  * El sidebar no se recrea aquí: solo se documenta.
  */
@@ -52,7 +52,7 @@ export function NavigationSection() {
     <Section
       id="navigation"
       title="Navegación"
-      description="Tabs de módulo con subrayado negro que se desliza, píldoras solo dentro de formularios, SegmentedControl switch para cambiar de vista, migajas para Configuración y detalle, acordeones siempre animados (nunca <details>) y paginación. El sidebar vive en el shell de /demo y aquí solo se anota."
+      description="Tabs de módulo con subrayado en tinta que se desliza, píldoras solo dentro de formularios, SegmentedControl switch para cambiar de vista, migajas para Configuración y detalle, acordeones siempre animados (nunca <details>) y paginación. El sidebar vive en el shell de /demo y aquí solo se anota."
     >
       <Subsection
         id="tabs-modulo"

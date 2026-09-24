@@ -28,7 +28,7 @@ export function StarRating({
             key={i}
             size={size}
             strokeWidth={1.5}
-            className={cn(filled ? 'fill-brand text-brand' : 'text-muted-foreground')}
+            className={cn(filled ? 'fill-foreground text-foreground' : 'text-muted-foreground')}
           />
         );
       })}
@@ -72,7 +72,9 @@ export function StarRatingInput({
           <Star
             size={size}
             strokeWidth={1.5}
-            className={cn(i <= display ? 'fill-brand text-brand' : 'text-muted-foreground/50')}
+            className={cn(
+              i <= display ? 'fill-foreground text-foreground' : 'text-muted-foreground/50',
+            )}
           />
         </button>
       ))}

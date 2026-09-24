@@ -197,8 +197,8 @@ function ListSkeleton() {
 /** Silueta del panel de ficha (M3): hero plano sobre el gris, tile con sombra, rejilla y sub-card. */
 function PanelSkeleton() {
   return (
-    <div className="rounded-3xl bg-bg-elevated p-4 shadow-none dark:border dark:border-border-card">
-      <div className="rounded-lg bg-bg-surface p-4 dark:border dark:border-border-card">
+    <div className="rounded-2xl bg-bg-elevated p-4 shadow-none">
+      <div className="rounded-lg bg-bg-surface p-4">
         <div className="flex items-center gap-3">
           <Bone className="size-8 rounded-full" />
           <div className="flex-1 space-y-1.5">
@@ -207,7 +207,7 @@ function PanelSkeleton() {
           </div>
           <Bone className="h-5 w-16 rounded-sm" />
         </div>
-        <div className="mt-4 rounded-3xl bg-bg-surface p-4 shadow-none dark:border dark:border-border-card">
+        <div className="mt-4 rounded-2xl bg-bg-surface p-4 shadow-none">
           <Bone className="h-2.5 w-20" />
           <Bone className="mt-2 h-7 w-32" />
         </div>
@@ -220,7 +220,7 @@ function PanelSkeleton() {
           ))}
         </div>
       </div>
-      <div className="mt-4 rounded-lg bg-bg-surface p-4 dark:border dark:border-border-card">
+      <div className="mt-4 rounded-lg bg-bg-surface p-4">
         <Bone className="h-3 w-24" />
         <Bone className="mt-3 h-2.5 w-full" />
         <Bone className="mt-2 h-2.5 w-5/6" />
@@ -405,7 +405,7 @@ function ProgressDemo() {
             label="Cobrado del contrato"
             value={72}
             className="bg-success-subtle"
-            indicatorClassName="bg-success"
+            indicatorClassName="bg-success-dot"
           />
         </div>
       </LabeledBlock>

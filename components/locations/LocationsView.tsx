@@ -303,7 +303,7 @@ export function LocationsView({
           </div>
         ))}
       </div>
-      <div className="space-y-4 rounded-3xl bg-bg-surface p-4">
+      <div className="space-y-4 rounded-2xl bg-bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
             <Search

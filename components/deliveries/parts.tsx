@@ -90,7 +90,7 @@ export function DayNav({
 const STATUS_TONE: Record<DeliveryStatus, { dot: string; text: string }> = {
   por_entregar: { dot: 'bg-text-tertiary', text: 'text-text-secondary' },
   en_camino: { dot: 'bg-info', text: 'text-info-text' },
-  entregada: { dot: 'bg-success', text: 'text-success-text' },
+  entregada: { dot: 'bg-success-dot', text: 'text-success-text' },
   no_entregada: { dot: 'bg-danger', text: 'text-danger-text' },
 };
 

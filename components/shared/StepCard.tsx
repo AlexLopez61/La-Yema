@@ -27,7 +27,7 @@ export function StepCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-border-subtle bg-bg-surface space-y-3 rounded-3xl border p-4 shadow-none">
+    <section className="border-border-subtle bg-bg-surface space-y-3 rounded-2xl border p-4 shadow-none">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5">
           {step !== undefined && (
