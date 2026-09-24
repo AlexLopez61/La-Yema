@@ -70,8 +70,9 @@ Las escalas completas (Tinta, Azul, Menta, Coral y Crema, pasos 50–900) están
 
 | Token | Utilidad | Claro | Oscuro | Uso |
 | --- | --- | --- | --- | --- |
-| `background` | `bg-background` · alias `bg-bg-base` | `#FBF7F4` | `#13100E` (nivel 0) | Fondo de la app y de la vista, zebra de filas |
+| `background` | `bg-background` | `#FBF7F4` | `#13100E` (nivel 0) | Fondo de la app y de la vista |
 | `card` | `bg-card` · alias `bg-bg-surface` | `#FFFFFF` | `#1C1916` (nivel 1) | Tarjetas, KPIs, tablas, barra lateral, popovers |
+| `recessed` | `bg-recessed` · alias `bg-bg-base` | `#FDFBF9` | `#181512` | Filas alternas (zebra) y campos sobre una card: buscadores de toolbar e inputs recesados de StepCard. Un paso de `card` hacia el fondo, distinto de él (Alex, 24/09/2026). Token propio de La Yema |
 | `muted` | `bg-muted` · alias `bg-bg-elevated` y `bg-bg-overlay` | `#F5EFEA` | `#272320` (nivel 2) | Fila seleccionada, panel derecho, chips, pistas de barras, hover de menú, tooltips, inputs recesados |
 | `border` | solo borde | `#E7E0DA` | `#332E2B` (nivel 3) | Bordes e inputs |
 

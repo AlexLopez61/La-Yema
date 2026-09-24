@@ -39,7 +39,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
   const pdfHref = `/api/quotes/${quote.id}/pdf?token=${token}&descargar=1`;
 
   return (
-    <main className="bg-bg-base min-h-svh px-4 py-8 sm:py-12">
+    <main className="bg-background min-h-svh px-4 py-8 sm:py-12">
       <div className="animate-in fade-in-0 slide-in-from-bottom-1 mx-auto w-full max-w-[760px] space-y-4 duration-300 ease-out motion-reduce:animate-none">
         <header className="flex flex-wrap items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2.5">

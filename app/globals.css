@@ -73,6 +73,9 @@
 
     /* Propios de La Yema (no vienen en la especificación; docs/01-sistema §3) */
     --border-strong: #d3cac4; /* Tinta 300: chips activos, contorno de foco */
+    /* Filas alternas y campos (buscadores, inputs recesados): un paso de card
+       hacia el fondo, más claro que el fondo y distinto de él (Alex 24/09). */
+    --recessed: #fdfbf9;
     --ink-filter: none; /* imágenes de tinta oscura sobre transparente (firma) */
 
     /* Sombras, foco, hover de fila y scrollbar del kit */
@@ -143,6 +146,7 @@
     --brand-yolk: #e3a664;
 
     --border-strong: #514c48;
+    --recessed: #181512;
     --ink-filter: invert(1);
 
     --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
@@ -164,7 +168,7 @@
      Código nuevo: familia shadcn / La Yema directamente (docs/01-sistema §3.1). */
   :root,
   .dark {
-    --ds-bg-base: var(--background);
+    --ds-bg-base: var(--recessed); /* zebra e inputs recesados; el piso es bg-background */
     --ds-bg-surface: var(--card);
     --ds-bg-elevated: var(--muted);
     --ds-bg-overlay: var(--muted);
@@ -365,6 +369,7 @@
   --color-info-dot: var(--info-dot);
   --color-neutral-dot: var(--neutral-dot);
   --color-link: var(--link);
+  --color-recessed: var(--recessed);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

@@ -67,10 +67,11 @@ type TokenGroup = {
 const COLOR_GROUPS: TokenGroup[] = [
   {
     title: 'Superficies',
-    hint: 'Base neutra y cálida (escala Tinta). Background es el piso de la app; card el de tarjetas, KPIs, tablas y barra lateral; muted la fila seleccionada, el panel, los chips y las pistas; border separa. Tarjetas sin borde ni sombra: se separan por el tono.',
+    hint: 'Base neutra y cálida (escala Tinta). Background es el piso de la app; card el de tarjetas, KPIs, tablas y barra lateral; recessed las filas alternas y los campos sobre una card; muted la fila seleccionada, el panel, los chips y las pistas; border separa. Tarjetas sin borde ni sombra: se separan por el tono.',
     swatches: [
       { token: '--background', utility: 'bg-background', preview: 'fill' },
       { token: '--card', utility: 'bg-card', preview: 'fill' },
+      { token: '--recessed', utility: 'bg-recessed', preview: 'fill' },
       { token: '--muted', utility: 'bg-muted', preview: 'fill' },
       { token: '--border', utility: 'border-border', preview: 'border' },
       { token: '--border-strong', utility: 'border-border-strong', preview: 'border' },
@@ -749,7 +750,7 @@ function TwoFamiliesNote() {
       </div>
       <p className="mt-4 text-xs text-text-secondary">
         Prohibido: literales de color de Tailwind, hex y clases dark: en el componente; un caso sin
-        token se resuelve con un token nuevo. Alias: base = background, surface = card, elevated y
+        token se resuelve con un token nuevo. Alias: base = recessed, surface = card, elevated y
         overlay = muted, text-secondary = soft-foreground, text-tertiary = muted-foreground,
         text-disabled = subtle-foreground, brand-text e info-text = link, *-subtle = muted.
       </p>

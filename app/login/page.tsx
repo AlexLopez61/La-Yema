@@ -18,7 +18,7 @@ export default async function LoginPage({
   const { next, reason } = await searchParams;
 
   return (
-    <div className="bg-bg-base flex min-h-svh flex-col">
+    <div className="bg-background flex min-h-svh flex-col">
       <header className="flex h-12 shrink-0 items-center gap-2 px-6">
         <Egg className="text-text-primary size-5" strokeWidth={1.5} aria-hidden />
         <span className="text-text-primary text-sm font-medium">LA YEMA</span>

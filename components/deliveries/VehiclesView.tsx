@@ -131,7 +131,7 @@ export function VehiclesView({
               }}
               placeholder="Buscar por nombre, placas o conductor…"
               aria-label="Buscar camionetas"
-              className="bg-bg-overlay h-9 rounded-lg border-transparent pr-10 pl-9 shadow-none"
+              className="bg-recessed h-9 rounded-lg border-transparent pr-10 pl-9 shadow-none"
             />
             {query ? (
               <button

@@ -274,7 +274,7 @@ export function SalesView({
                     value={search}
                     maxLength={120}
                     onChange={(event) => setSearch(event.target.value)}
-                    className="bg-bg-overlay h-9 rounded-lg border-transparent pl-9 pr-24 shadow-none"
+                    className="bg-recessed h-9 rounded-lg border-transparent pl-9 pr-24 shadow-none"
                   />
                   <button
                     type="submit"
