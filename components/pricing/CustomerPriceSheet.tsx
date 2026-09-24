@@ -22,6 +22,7 @@ import {
   TEXTAREA_CLASS,
 } from '@/components/shared/FormPrimitives';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -278,20 +279,42 @@ function PriceForm({
         hint="Vacío = sin límite. Al vencer, el cliente regresa a su precio normal."
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Inicio" error={errors.startsAt?.message}>
-            <Input
-              {...register('startsAt')}
-              type="date"
-              className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums')}
-              aria-invalid={Boolean(errors.startsAt)}
+          <Field label="Inicio" htmlFor="price-starts-at" error={errors.startsAt?.message}>
+            <Controller
+              control={control}
+              name="startsAt"
+              render={({ field }) => (
+                <DatePicker
+                  id="price-starts-at"
+                  ref={field.ref}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  clearable
+                  placeholder="Desde ya"
+                  className={cn(CONTROL_CLASS, 'bg-bg-base')}
+                  aria-invalid={Boolean(errors.startsAt)}
+                />
+              )}
             />
           </Field>
-          <Field label="Vencimiento" error={errors.endsAt?.message}>
-            <Input
-              {...register('endsAt')}
-              type="date"
-              className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums')}
-              aria-invalid={Boolean(errors.endsAt)}
+          <Field label="Vencimiento" htmlFor="price-ends-at" error={errors.endsAt?.message}>
+            <Controller
+              control={control}
+              name="endsAt"
+              render={({ field }) => (
+                <DatePicker
+                  id="price-ends-at"
+                  ref={field.ref}
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  clearable
+                  placeholder="Sin vencimiento"
+                  className={cn(CONTROL_CLASS, 'bg-bg-base')}
+                  aria-invalid={Boolean(errors.endsAt)}
+                />
+              )}
             />
           </Field>
         </div>

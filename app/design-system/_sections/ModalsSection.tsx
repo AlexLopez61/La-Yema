@@ -28,6 +28,7 @@ import {
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -999,10 +1000,10 @@ function OrderFormBody({ formId, onSubmit }: { formId: string; onSubmit: () => v
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <DrawerField label="Inicio">
-            <Input type="date" className={cn(CONTROL_CLASS, 'tabular-nums')} />
+            <DatePicker clearable className={cn(CONTROL_CLASS, 'bg-bg-base')} />
           </DrawerField>
           <DrawerField label="Fecha límite">
-            <Input type="date" className={cn(CONTROL_CLASS, 'tabular-nums')} />
+            <DatePicker clearable className={cn(CONTROL_CLASS, 'bg-bg-base')} />
           </DrawerField>
         </div>
       </FormCard>

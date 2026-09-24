@@ -74,10 +74,12 @@ const NEW_QUOTE: Route = '/cotizaciones/nueva';
 
 export function QuotesView({
   quotes,
+  outsideQuote = null,
   warehouses,
   defaultWarehouseId,
 }: {
   quotes: QuoteRow[];
+  outsideQuote?: QuoteRow | null;
   /** Almacenes activos, para convertir una cotización en venta. */
   warehouses: WarehouseRow[];
   defaultWarehouseId: string | null;
@@ -107,7 +109,9 @@ export function QuotesView({
         .includes(needle),
   );
   const filtered = vista === 'todas' ? base : base.filter((c) => c.status === vista);
-  const selected = ver ? quotes.find((c) => c.id === ver) : undefined;
+  const selected = ver
+    ? (quotes.find((c) => c.id === ver) ?? (outsideQuote?.id === ver ? outsideQuote : undefined))
+    : undefined;
   const open = selected !== undefined;
   const hasFilters = Boolean(needle || vista !== 'todas');
 

@@ -38,6 +38,11 @@ export const PERMISSION_KEYS = [
   'ventas.exceder_credito',
   'cobranza.ver',
   'cobranza.registrar_abono',
+  'entregas.ver',
+  'entregas.marcar',
+  'entregas.cobrar',
+  'entregas.despachar',
+  'entregas.vehiculos',
   'ingresos.ver',
   'ingresos.registrar',
   'egresos.ver',
@@ -51,6 +56,7 @@ export const PERMISSION_KEYS = [
   'configuracion.usuarios',
   'configuracion.roles',
   'configuracion.actividad',
+  'configuracion.entregas',
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
@@ -72,6 +78,7 @@ export const PERMISSION_MODULES: ReadonlyArray<{ key: string; label: string }> =
   { key: 'cotizaciones', label: 'Cotizaciones' },
   { key: 'ventas', label: 'Ventas' },
   { key: 'cobranza', label: 'Cuentas por cobrar' },
+  { key: 'entregas', label: 'Entregas' },
   { key: 'ingresos', label: 'Ingresos' },
   { key: 'egresos', label: 'Egresos' },
   { key: 'caja', label: 'Caja' },
@@ -89,4 +96,5 @@ export const CONFIG_PERMISSIONS: readonly PermissionKey[] = [
   'configuracion.roles',
   'configuracion.catalogos',
   'configuracion.actividad',
+  'configuracion.entregas',
 ];

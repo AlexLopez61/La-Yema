@@ -3,7 +3,7 @@
 /**
  * M3 · Ficha de cotización en panel: hero con cliente, folio y estado; tile
  * del total; líneas con la fuente del precio y sus descuentos; entrega,
- * observaciones y link público. Primaria «PDF | ⌄» con Compartir, Convertir
+ * observaciones y link público. Primaria «Compartir | ⌄» con Ver PDF, Convertir
  * en venta (`cotizaciones.convertir`, solo si está vigente y sin convertir),
  * Editar (`cotizaciones.editar`, mientras no esté convertida) y Duplicar
  * (`cotizaciones.crear`). Una cotización convertida enlaza a su venta.
@@ -28,6 +28,7 @@ import {
 import { PanelField } from '@/components/shared/PanelField';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { PRICE_SOURCE_LABEL } from '@/lib/finance/pricing';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
@@ -65,9 +66,11 @@ export function QuoteDetailPanel({
   const pdfHref = `/api/quotes/${quote.id}/pdf`;
 
   const menu: React.ReactNode[] = [
-    <DropdownMenuItem key="share" onSelect={onShare}>
-      <Share2 />
-      Compartir
+    <DropdownMenuItem key="pdf" asChild>
+      <a href={pdfHref} target="_blank" rel="noreferrer">
+        <FileText />
+        Ver PDF
+      </a>
     </DropdownMenuItem>,
     <DropdownMenuItem key="download" asChild>
       <a href={`${pdfHref}?descargar=1`}>
@@ -86,7 +89,7 @@ export function QuoteDetailPanel({
     menu.unshift(
       <DropdownMenuItem key="convert" onSelect={onConvert}>
         <Receipt />
-        Convertir en venta
+        Confirmar venta
       </DropdownMenuItem>,
     );
   }
@@ -131,10 +134,10 @@ export function QuoteDetailPanel({
       actions={
         <SplitActionButton
           primary={
-            <a href={pdfHref} target="_blank" rel="noreferrer" className={SPLIT_ACTION_CLASS}>
-              <FileText className="size-3.5" strokeWidth={1.5} />
-              PDF
-            </a>
+            <button type="button" className={SPLIT_ACTION_CLASS} onClick={onShare}>
+              <Share2 className="size-3.5" strokeWidth={1.5} />
+              Compartir
+            </button>
           }
           menu={menu}
         />
@@ -156,6 +159,29 @@ export function QuoteDetailPanel({
           }
         />
         <div className="space-y-4 p-4">
+          {quote.saleId ? (
+            <div className="bg-bg-overlay space-y-2 rounded-xl p-3">
+              <p className="text-sm font-medium">Esta cotización ya tiene una venta registrada</p>
+              {canSeeSales && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/ventas?ver=${quote.saleId}` as Route}>
+                    <Receipt className="size-3.5" />
+                    Ver venta generada
+                  </Link>
+                </Button>
+              )}
+            </div>
+          ) : convertible ? (
+            <div className="bg-bg-overlay space-y-2 rounded-xl p-3">
+              <p className="text-text-secondary text-sm">
+                Si el cliente ya confirmó, continúa con esta misma nota.
+              </p>
+              <Button size="sm" onClick={onConvert}>
+                <Receipt className="size-3.5" />
+                Confirmar venta
+              </Button>
+            </div>
+          ) : null}
           <PanelTile
             label="Total"
             value={formatCurrency(quote.total)}

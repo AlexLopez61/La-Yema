@@ -1,0 +1,463 @@
+/**
+ * Rutas de reparto: tipos y helpers compartidos por servidor y cliente (las
+ * consultas viven en `queries.ts`, server-only).
+ *
+ * Una ruta es una camioneta en un día. Sus paradas son ventas a domicilio:
+ * por entregar → en camino → entregada | no entregada. Todo lo que ve el
+ * tablero y «Mi ruta» sale de la RPC `delivery_board` (0014).
+ */
+
+import type { MoneyMethod } from '@/lib/finance/money';
+import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import { phoneDigits } from '@/lib/customers/phone';
+import type { Coordinates } from '@/lib/locations/model';
+import type { SalePaymentMethod } from '@/lib/quotes/model';
+import type { DeliveryStatus } from '@/lib/sales/model';
+import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
+import type { Database } from '@/types/database';
+
+export type { DeliveryStatus } from '@/lib/sales/model';
+export type RouteStatus = Database['public']['Enums']['delivery_route_status'];
+
+// ---------------------------------------------------------------------------
+// Catálogos
+// ---------------------------------------------------------------------------
+
+export const FAILED_REASONS = [
+  'ausente',
+  'cerrado',
+  'rechazo',
+  'direccion',
+  'tiempo',
+  'otro',
+] as const;
+export type FailedReason = (typeof FAILED_REASONS)[number];
+
+export const FAILED_REASON_LABEL: Record<FailedReason, string> = {
+  ausente: 'No estaba el cliente',
+  cerrado: 'Negocio cerrado',
+  rechazo: 'No quiso recibir',
+  direccion: 'No encontré la dirección',
+  tiempo: 'No alcanzó el tiempo',
+  otro: 'Otro motivo',
+};
+
+export function isFailedReason(value: unknown): value is FailedReason {
+  return typeof value === 'string' && (FAILED_REASONS as readonly string[]).includes(value);
+}
+
+/** Etapa de la ruta vista desde fuera: la liquidación es un paso más. */
+export type RouteStage = 'sin_salir' | 'en_ruta' | 'terminada' | 'liquidada';
+
+export const ROUTE_STAGE_LABEL: Record<RouteStage, string> = {
+  sin_salir: 'Sin salir',
+  en_ruta: 'En ruta',
+  terminada: 'Por liquidar',
+  liquidada: 'Liquidada',
+};
+
+export type DeliverySettings = { photoRequired: boolean; signatureRequired: boolean };
+
+// ---------------------------------------------------------------------------
+// Tipos del tablero
+// ---------------------------------------------------------------------------
+
+export type DeliveryLine = {
+  productId: string;
+  productName: string;
+  baseUnit: string;
+  presentationId: string;
+  presentationName: string;
+  qty: number;
+  factor: number;
+};
+
+export type DeliveryEventKind =
+  'en_camino' | 'entregada' | 'no_entregada' | 'por_entregar' | 'reprogramada' | 'cobro';
+
+export type DeliveryEvent = {
+  kind: DeliveryEventKind;
+  at: string;
+  by: string | null;
+  /** Ruta en la que pasó (null en las reprogramaciones). */
+  routeId: string | null;
+  reason: string | null;
+  notes: string | null;
+  amount: number | null;
+  method: MoneyMethod | null;
+  point: Coordinates | null;
+  details: Record<string, unknown>;
+};
+
+export type DeliveryStop = {
+  saleId: string;
+  folio: string;
+  /** Fecha de la venta (YYYY-MM-DD). */
+  saleDate: string;
+  /** Fecha para la que se programó la entrega (YYYY-MM-DD). */
+  deliveryDate: string;
+  status: DeliveryStatus;
+  statusAt: string | null;
+  stopOrder: number | null;
+  /** Por entregar o en camino y era para un día anterior. */
+  late: boolean;
+  /** No entregada en un día anterior: espera que el despacho la reprograme. */
+  toReschedule: boolean;
+  customer: { id: string; name: string; phone: string | null };
+  zone: { id: string; name: string } | null;
+  address: string | null;
+  references: string | null;
+  /** Primer link de ubicación disponible (venta, dirección guardada o cliente). */
+  mapsUrl: string | null;
+  /** Coordenadas del primer link que las trae; null = no se puede poner en el mapa. */
+  point: Coordinates | null;
+  paymentMethod: SalePaymentMethod;
+  pendingPayment: boolean;
+  total: number;
+  paid: number;
+  /** Lo que falta cobrar de la venta. */
+  balance: number;
+  deliveredAt: string | null;
+  deliveredBy: string | null;
+  receivedBy: string | null;
+  signatureUrl: string | null;
+  photoUrl: string | null;
+  failedReason: FailedReason | null;
+  notes: string | null;
+  lines: DeliveryLine[];
+  events: DeliveryEvent[];
+};
+
+export type DeliveryVehicle = {
+  id: string;
+  name: string;
+  brand: string | null;
+  model: string | null;
+  year: number | null;
+  plates: string | null;
+  color: string | null;
+  photoUrl: string | null;
+  isActive: boolean;
+};
+
+export type RouteInfo = {
+  id: string;
+  status: RouteStatus;
+  loadedAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  cashExpected: number | null;
+  cashCounted: number | null;
+  cashDifference: number | null;
+  settledAt: string | null;
+  settledBy: string | null;
+  settlementNotes: string | null;
+};
+
+export type DeliveryRoute = {
+  vehicle: DeliveryVehicle;
+  driver: { id: string; name: string } | null;
+  /** null = nadie la ha tocado todavía (se crea sola al primer movimiento). */
+  route: RouteInfo | null;
+  /** Lo cobrado en esta ruta, por forma de pago. */
+  collected: Record<MoneyMethod, number>;
+  stops: DeliveryStop[];
+};
+
+export type DeliveryBoard = {
+  date: string;
+  today: string;
+  settings: DeliverySettings;
+  routes: DeliveryRoute[];
+};
+
+/** Camioneta con sus datos para la tab Vehículos. */
+export type VehicleRow = DeliveryVehicle & {
+  driver: { id: string; name: string } | null;
+  notes: string | null;
+  photoPath: string | null;
+  /** Ventas activas que todavía no se entregan. */
+  pendingDeliveries: number;
+};
+
+export type DriverOption = { id: string; name: string; role: string };
+
+// ---------------------------------------------------------------------------
+// Ruta y avance
+// ---------------------------------------------------------------------------
+
+export function routeStage(route: DeliveryRoute): RouteStage {
+  if (!route.route || route.route.status === 'planeada') return 'sin_salir';
+  if (route.route.status === 'en_ruta') return 'en_ruta';
+  return route.route.settledAt ? 'liquidada' : 'terminada';
+}
+
+/** Paradas que cuentan para el trabajo del día (sin las que esperan reprogramarse). */
+export function workStops(stops: DeliveryStop[]): DeliveryStop[] {
+  return stops.filter((s) => !s.toReschedule);
+}
+
+export type RouteProgress = {
+  total: number;
+  delivered: number;
+  failed: number;
+  inTransit: number;
+  pending: number;
+  /** Entregadas + no entregadas: ya no esperan al conductor. */
+  resolved: number;
+  late: number;
+  toReschedule: number;
+};
+
+export function routeProgress(stops: DeliveryStop[]): RouteProgress {
+  const work = workStops(stops);
+  const delivered = work.filter((s) => s.status === 'entregada').length;
+  const failed = work.filter((s) => s.status === 'no_entregada').length;
+  const inTransit = work.filter((s) => s.status === 'en_camino').length;
+  return {
+    total: work.length,
+    delivered,
+    failed,
+    inTransit,
+    pending: work.length - delivered - failed - inTransit,
+    resolved: delivered + failed,
+    late: work.filter((s) => s.late).length,
+    toReschedule: stops.length - work.length,
+  };
+}
+
+/** Parada en camino o, si no hay, la primera por entregar (en el orden de la ruta). */
+export function nextStop(stops: DeliveryStop[]): DeliveryStop | null {
+  return (
+    stops.find((s) => s.status === 'en_camino') ??
+    stops.find((s) => s.status === 'por_entregar') ??
+    null
+  );
+}
+
+/** ¿Se cobra al entregar? Pago pendiente o saldo de una venta que no es a crédito. */
+export function collectsOnDelivery(stop: DeliveryStop): boolean {
+  return stop.balance > 0 && (stop.pendingPayment || stop.paymentMethod !== 'credito');
+}
+
+/** «Cobrar $950», «Saldo $1,200 · crédito» o «Pagada». */
+export function collectLabel(stop: DeliveryStop): string {
+  if (stop.balance <= 0) return 'Pagada';
+  return collectsOnDelivery(stop)
+    ? `Cobrar ${formatCurrency(stop.balance)}`
+    : `Saldo ${formatCurrency(stop.balance)} · crédito`;
+}
+
+/** Lo que falta cobrar de las paradas que siguen pendientes. */
+export function pendingToCollect(stops: DeliveryStop[]): number {
+  return workStops(stops)
+    .filter((s) => s.status !== 'entregada' && s.status !== 'no_entregada' && collectsOnDelivery(s))
+    .reduce((sum, s) => sum + s.balance, 0);
+}
+
+export function collectedTotal(collected: Record<MoneyMethod, number>): number {
+  return collected.efectivo + collected.transferencia + collected.tarjeta;
+}
+
+export type BoardKpis = RouteProgress & {
+  collected: number;
+  collectedCash: number;
+  toCollect: number;
+  vehiclesOut: number;
+};
+
+export function boardKpis(routes: DeliveryRoute[]): BoardKpis {
+  const stops = routes.flatMap((r) => r.stops);
+  return {
+    ...routeProgress(stops),
+    collected: routes.reduce((sum, r) => sum + collectedTotal(r.collected), 0),
+    collectedCash: routes.reduce((sum, r) => sum + r.collected.efectivo, 0),
+    toCollect: pendingToCollect(stops),
+    vehiclesOut: routes.filter((r) => routeStage(r) === 'en_ruta').length,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Carga
+// ---------------------------------------------------------------------------
+
+/** Totales por presentación: lo que hay que subir a la camioneta. */
+export type LoadItem = {
+  key: string;
+  productName: string;
+  presentationName: string;
+  baseUnit: string;
+  qty: number;
+  pieces: number;
+};
+
+export function loadSheet(stops: DeliveryStop[]): LoadItem[] {
+  const byKey = new Map<string, LoadItem>();
+  for (const stop of stops) {
+    for (const l of stop.lines) {
+      const item = byKey.get(l.presentationId) ?? {
+        key: l.presentationId,
+        productName: l.productName,
+        presentationName: l.presentationName,
+        baseUnit: l.baseUnit,
+        qty: 0,
+        pieces: 0,
+      };
+      item.qty += l.qty;
+      item.pieces += l.qty * l.factor;
+      byKey.set(l.presentationId, item);
+    }
+  }
+  return [...byKey.values()].sort(
+    (a, b) =>
+      a.productName.localeCompare(b.productName, 'es') || b.pieces / b.qty - a.pieces / a.qty,
+  );
+}
+
+/** Lo que sube: todo lo de hoy que no se ha entregado (las atrasadas también). */
+export function stopsToLoad(stops: DeliveryStop[]): DeliveryStop[] {
+  return workStops(stops).filter((s) => s.status === 'por_entregar' || s.status === 'en_camino');
+}
+
+/** Lo que regresa a la bodega: lo que salió y no se entregó. */
+export function stopsToReturn(stops: DeliveryStop[]): DeliveryStop[] {
+  return workStops(stops).filter((s) => s.status !== 'entregada');
+}
+
+/** Paradas agrupadas por zona para hacer la ruta de corrido; «Sin zona» al final. */
+export function byZone(stops: DeliveryStop[]): { zone: string; stops: DeliveryStop[] }[] {
+  const groups = new Map<string, DeliveryStop[]>();
+  for (const stop of stops) {
+    const key = stop.zone?.name ?? '';
+    groups.set(key, [...(groups.get(key) ?? []), stop]);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'es')))
+    .map(([zone, stops]) => ({ zone: zone || 'Sin zona', stops }));
+}
+
+/** «2 Caja Huevo blanco · 1 Cono Huevo rojo». */
+export function linesSummary(lines: DeliveryLine[]): string {
+  return lines.map((l) => `${formatQty(l.qty)} ${l.presentationName} ${l.productName}`).join(' · ');
+}
+
+export function formatQty(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, '');
+}
+
+// ---------------------------------------------------------------------------
+// Mapa, navegación y avisos
+// ---------------------------------------------------------------------------
+
+/** Distancia en km entre dos puntos (haversine). */
+export function distanceKm(a: Coordinates, b: Coordinates): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Orden por cercanía (vecino más cercano) desde `start` o, sin él, desde la
+ * primera parada con ubicación. Las paradas sin ubicación van al final en su
+ * orden actual. Devuelve los ids de venta.
+ */
+export function nearestOrder(stops: DeliveryStop[], start?: Coordinates | null): string[] {
+  const located = stops.filter((s) => s.point);
+  const rest = stops.filter((s) => !s.point).map((s) => s.saleId);
+  const ordered: string[] = [];
+  let current = start ?? located[0]?.point ?? null;
+  const left = [...located];
+  while (left.length > 0 && current) {
+    let best = 0;
+    for (let i = 1; i < left.length; i++) {
+      if (distanceKm(current, left[i]!.point!) < distanceKm(current, left[best]!.point!)) best = i;
+    }
+    const [stop] = left.splice(best, 1);
+    ordered.push(stop!.saleId);
+    current = stop!.point;
+  }
+  return [...ordered, ...rest];
+}
+
+/** Google Maps con la parada como destino (coordenadas, link o dirección). */
+export function navigationUrl(stop: DeliveryStop): string | null {
+  if (stop.point) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${stop.point.lat},${stop.point.lng}&travelmode=driving`;
+  }
+  if (stop.mapsUrl && /^https?:\/\//i.test(stop.mapsUrl)) return stop.mapsUrl;
+  if (stop.address) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(stop.address)}&travelmode=driving`;
+  }
+  return null;
+}
+
+export function wazeUrl(stop: DeliveryStop): string | null {
+  return stop.point
+    ? `https://waze.com/ul?ll=${stop.point.lat},${stop.point.lng}&navigate=yes`
+    : null;
+}
+
+/**
+ * Google Maps con las siguientes paradas en orden (con ubicación). Google
+ * acepta hasta 9 escalas más el destino.
+ */
+export function routeNavigationUrl(stops: DeliveryStop[]): string | null {
+  const points = stops
+    .filter((s) => s.point && (s.status === 'por_entregar' || s.status === 'en_camino'))
+    .slice(0, 10)
+    .map((s) => `${s.point!.lat},${s.point!.lng}`);
+  if (points.length === 0) return null;
+  const destination = points[points.length - 1]!;
+  const waypoints = points.slice(0, -1);
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination}${
+    waypoints.length ? `&waypoints=${encodeURIComponent(waypoints.join('|'))}` : ''
+  }&travelmode=driving`;
+}
+
+/** wa.me con el mensaje escrito; null si el teléfono no es de 10 dígitos. */
+export function whatsappUrl(phone: string | null, text: string): string | null {
+  const digits = phoneDigits(phone);
+  if (digits.length !== 10) return null;
+  return `https://wa.me/52${digits}?text=${encodeURIComponent(text)}`;
+}
+
+export function onTheWayMessage(stop: DeliveryStop, driverName: string | null): string {
+  const who = driverName ? `, soy ${driverName.split(' ')[0]} de LA YEMA` : ' de parte de LA YEMA';
+  return `Hola${who}. Su pedido ${stop.folio} va en camino, en unos minutos llegamos.`;
+}
+
+// ---------------------------------------------------------------------------
+// Textos
+// ---------------------------------------------------------------------------
+
+/** «Nissan NP300 2021». */
+export function vehicleModelLine(v: Pick<DeliveryVehicle, 'brand' | 'model' | 'year'>): string {
+  return [v.brand, v.model, v.year ? String(v.year) : null].filter(Boolean).join(' ');
+}
+
+/** «Nissan NP300 2021 · YUC-12-34». */
+export function vehicleDescription(
+  v: Pick<DeliveryVehicle, 'brand' | 'model' | 'year' | 'plates'>,
+): string {
+  return [vehicleModelLine(v), v.plates].filter(Boolean).join(' · ');
+}
+
+/** «Hoy», «Mañana», «Ayer» o la fecha. */
+export function dayLabel(date: string, today: string): string {
+  if (date === today) return 'Hoy';
+  if (date === toIsoDate(addDays(parseIsoDate(today), 1))) return 'Mañana';
+  if (date === toIsoDate(addDays(parseIsoDate(today), -1))) return 'Ayer';
+  return formatDate(date);
+}
+
+export const EVENT_LABEL: Record<DeliveryEventKind, string> = {
+  en_camino: 'En camino',
+  entregada: 'Entregada',
+  no_entregada: 'No entregada',
+  por_entregar: 'Regresó a por entregar',
+  reprogramada: 'Reprogramada',
+  cobro: 'Cobro',
+};

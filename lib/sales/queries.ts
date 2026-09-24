@@ -15,7 +15,7 @@ import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 export type { CustomerCredit, SaleRow } from '@/lib/sales/model';
 
 const SALE_SELECT =
-  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, notes, cancelled_at, cancel_reason, created_at, customers ( id, name, business_name, phone ), warehouses ( id, name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, voided_at, void_reason, cash_closing_id, profiles!payments_user_id_fkey ( id, full_name ) )' as const;
+  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, pending_payment, quote_id, notes, delivery_kind, delivery_status, delivery_date, delivery_address, delivery_references, delivery_location, delivered_at, cancelled_at, cancel_reason, created_at, customers ( id, name, business_name, phone, credit_days ), warehouses!sales_warehouse_id_fkey ( id, name ), vehicle:warehouses!sales_vehicle_id_fkey ( id, name ), deliverer:profiles!sales_delivered_by_fkey ( full_name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, voided_at, void_reason, cash_closing_id, profiles!payments_user_id_fkey ( id, full_name ) ), sale_installments ( seq, due_date, amount )' as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -40,8 +40,20 @@ function toSaleRow(s: SaleRecord): SaleRow {
       name: s.customers.name,
       businessName: s.customers.business_name,
       phone: s.customers.phone,
+      creditDays: s.customers.credit_days,
     },
     warehouse: { id: s.warehouses.id, name: s.warehouses.name },
+    delivery: {
+      kind: s.delivery_kind,
+      status: s.delivery_status,
+      vehicle: s.vehicle ? { id: s.vehicle.id, name: s.vehicle.name } : null,
+      date: s.delivery_date,
+      address: s.delivery_address,
+      references: s.delivery_references,
+      location: s.delivery_location,
+      deliveredAt: s.delivered_at,
+      deliveredBy: s.deliverer?.full_name ?? null,
+    },
     zone: s.zones ? { id: s.zones.id, name: s.zones.name } : null,
     globalDiscount: Number(s.global_discount),
     subtotal: Number(s.subtotal),
@@ -49,6 +61,11 @@ function toSaleRow(s: SaleRecord): SaleRow {
     paidAmount: paid,
     balance: s.status === 'cancelada' ? 0 : Math.round((total - paid) * 100) / 100,
     dueDate: s.due_date,
+    pendingPayment: s.pending_payment,
+    installments: [...(s.sale_installments ?? [])]
+      .sort((a, b) => a.seq - b.seq)
+      .map((i) => ({ seq: i.seq, dueDate: i.due_date, amount: Number(i.amount) })),
+    quoteId: s.quote_id,
     quote: s.quotes ? { id: s.quotes.id, folio: s.quotes.folio } : null,
     notes: s.notes,
     cancelledAt: s.cancelled_at,
@@ -93,6 +110,7 @@ export type SaleFilters = {
   customerId?: string;
   paymentMethod?: SalePaymentMethod;
   zoneId?: string;
+  search?: string;
 };
 
 /** Ventas del periodo con líneas y pagos, más recientes primero (RLS: ventas o cobranza). */
@@ -110,6 +128,27 @@ export async function listSales(filters: SaleFilters): Promise<SaleRow[]> {
   if (filters.customerId) query = query.eq('customer_id', filters.customerId);
   if (filters.paymentMethod) query = query.eq('payment_method', filters.paymentMethod);
   if (filters.zoneId) query = query.eq('zone_id', filters.zoneId);
+
+  if (filters.search?.trim()) {
+    // Quote PostgREST values and escape LIKE wildcards so input stays literal.
+    const pattern = `%${filters.search.trim().replace(/[\\%_]/g, '\\$&')}%`;
+    const customerIds: string[] = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { data: matches, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .ilike('name', pattern)
+        .order('id')
+        .range(offset, offset + 999);
+      if (customerError) throw new Error(`sales search: ${customerError.message}`);
+      customerIds.push(...(matches ?? []).map((customer) => customer.id));
+      if (!matches || matches.length < 1000) break;
+    }
+    const folioFilter = `folio.ilike.${JSON.stringify(pattern)}`;
+    query = customerIds.length
+      ? query.or(`${folioFilter},customer_id.in.(${customerIds.join(',')})`)
+      : query.ilike('folio', pattern);
+  }
 
   const { data, error } = await query;
   if (error) throw new Error(`sales: ${error.message}`);
@@ -149,6 +188,22 @@ export async function listCreditSales(today: string): Promise<SaleRow[]> {
   return (data ?? []).map(toSaleRow);
 }
 
+/** Atraso más viejo por cliente (días), para el aviso al venderle. */
+export async function listCustomerOverdueDays(): Promise<Record<string, number>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('receivables')
+    .select('customer_id, days_late')
+    .gt('overdue_amount', 0);
+  if (error) throw new Error(`receivables: ${error.message}`);
+  const days: Record<string, number> = {};
+  for (const r of data ?? []) {
+    if (!r.customer_id) continue;
+    days[r.customer_id] = Math.max(days[r.customer_id] ?? 0, Number(r.days_late ?? 0));
+  }
+  return days;
+}
+
 /** Saldo por cliente (vista `customer_balances`) para el aviso de límite de crédito. */
 export async function listCustomerCredit(): Promise<CustomerCredit[]> {
   const supabase = await createClient();
@@ -180,7 +235,9 @@ export async function getCustomerHistory(customerId: string): Promise<CustomerHi
   const [receivables, sales, quotes, payments] = await Promise.all([
     supabase
       .from('receivables')
-      .select('sale_id, folio, date, total, paid_amount, balance, due_date, days_late, status')
+      .select(
+        'sale_id, folio, date, total, paid_amount, balance, due_date, days_late, status, installments_count, installments_done, next_due_date, overdue_amount, pending_payment',
+      )
       .eq('customer_id', customerId)
       .gt('balance', 0)
       .order('due_date', { ascending: true }),
@@ -221,6 +278,11 @@ export async function getCustomerHistory(customerId: string): Promise<CustomerHi
             balance: Number(r.balance ?? 0),
             daysLate: Number(r.days_late ?? 0),
             status: isReceivableStatus(r.status) ? r.status : ('pendiente' as const),
+            installmentsCount: Number(r.installments_count ?? 0),
+            installmentsDone: Number(r.installments_done ?? 0),
+            nextDueDate: r.next_due_date,
+            overdueAmount: Number(r.overdue_amount ?? 0),
+            pendingPayment: Boolean(r.pending_payment),
           },
         ]
       : [],
@@ -228,9 +290,7 @@ export async function getCustomerHistory(customerId: string): Promise<CustomerHi
 
   return {
     balance: open.reduce((sum, r) => sum + r.balance, 0),
-    overdueBalance: open
-      .filter((r) => r.status === 'vencido')
-      .reduce((sum, r) => sum + r.balance, 0),
+    overdueBalance: open.reduce((sum, r) => sum + r.overdueAmount, 0),
     receivables: open,
     sales: (sales.data ?? []).map((s) => ({
       id: s.id,

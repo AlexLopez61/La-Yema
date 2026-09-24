@@ -26,6 +26,7 @@ import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/Act
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field, SettingsCard } from '@/components/shared/SettingsCard';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -367,13 +368,26 @@ export function NewPurchaseForm({
                   )}
                 />
               </Field>
-              <Field label="Fecha de la compra" required error={errors.date?.message}>
-                <Input
-                  {...register('date')}
-                  type="date"
-                  max={today}
-                  className="tabular-nums"
-                  aria-invalid={Boolean(errors.date)}
+              <Field
+                label="Fecha de la compra"
+                htmlFor="purchase-date"
+                required
+                error={errors.date?.message}
+              >
+                <Controller
+                  control={control}
+                  name="date"
+                  render={({ field }) => (
+                    <DatePicker
+                      id="purchase-date"
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      max={today}
+                      aria-invalid={Boolean(errors.date)}
+                    />
+                  )}
                 />
               </Field>
               <Field label="Forma de pago" required error={errors.paymentMethod?.message}>

@@ -36,6 +36,8 @@ export default async function EditarCotizacionPage({
       quote={{ id: quote.id, folio: quote.folio }}
       customers={data.customers}
       presentations={data.presentations}
+      zones={data.zones}
+      customerTypes={data.customerTypes}
       canChangePrice={profile.permissions.includes('ventas.cambiar_precio')}
       initialValues={quoteToFormValues(quote, {
         duplicate: false,

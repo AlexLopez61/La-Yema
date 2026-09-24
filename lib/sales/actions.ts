@@ -14,17 +14,21 @@ import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermi
 import type { MoneyMethod } from '@/lib/finance/money';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import { unitLabel } from '@/lib/products/model';
-import type { CustomerHistory } from '@/lib/sales/model';
+import type { CreditConfirm, CreditReason, CustomerHistory } from '@/lib/sales/model';
 import { getCustomerHistory } from '@/lib/sales/queries';
 import {
   cancelSaleSchema,
   convertQuoteSchema,
   paymentSchema,
+  rescheduleSchema,
+  saleDeliverySchema,
   saleSchema,
   updateSaleSchema,
   type CancelSaleInput,
   type ConvertQuoteInput,
   type PaymentInput,
+  type RescheduleInput,
+  type SaleDeliveryInput,
   type SaleInput,
   type UpdateSaleInput,
 } from '@/lib/sales/schemas';
@@ -34,10 +38,12 @@ import type { Json } from '@/types/database';
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type RpcError = { message: string; code?: string; details?: string | null };
 
-/** Venta registrada, o el servidor pide confirmar que se rebasa el límite de crédito. */
+/**
+ * Venta registrada, o el servidor pide confirmar: el cliente tiene pagos
+ * atrasados, el saldo rebasa su límite o el plan pasa de sus días de crédito.
+ */
 export type SaleOutcome =
-  | { status: 'done'; id: string; folio: string; total: number; balance: number }
-  | { status: 'confirm_credit'; limit: number; available: number; owed: number };
+  { status: 'done'; id: string; folio: string; total: number; balance: number } | CreditConfirm;
 
 const FIELD_BY_ERROR: Record<string, string> = {
   customer_not_found: 'customerId',
@@ -46,6 +52,16 @@ const FIELD_BY_ERROR: Record<string, string> = {
   invalid_payment_method: 'paymentMethod',
   invalid_initial_payment: 'initialPayment',
   invalid_initial_method: 'initialPaymentMethod',
+  invalid_schedule: 'schedule',
+  vehicle_required: 'vehicleId',
+  vehicle_not_found: 'vehicleId',
+  invalid_delivery_date: 'deliveryDate',
+  warehouse_not_sellable: 'warehouseId',
+  address_not_found: 'deliveryAddressId',
+  zone_not_found: 'deliveryZoneId',
+  schedule_date_invalid: 'schedule',
+  schedule_total_mismatch: 'schedule',
+  reschedule_reason_required: 'reason',
   discount_exceeds_subtotal: 'globalDiscount',
   lines_required: 'lines',
   refund_method_required: 'refundMethod',
@@ -78,9 +94,11 @@ function revalidateSales() {
   for (const path of [
     '/ventas',
     '/cuentas-por-cobrar',
+    '/entregas',
     '/inventario',
     '/cotizaciones',
     '/clientes',
+    '/ubicaciones',
     '/caja',
     '/ingresos-egresos',
   ]) {
@@ -125,6 +143,28 @@ async function saleFailure(
     return fail(message, { paymentMethod: message });
   }
 
+  if (error.message === 'customer_overdue') {
+    const days = Number(detail.days ?? 0);
+    const message = `El cliente tiene ${formatCurrency(Number(detail.overdue ?? 0))} atrasados (${days} ${
+      days === 1 ? 'día' : 'días'
+    }). Véndele de contado o pide que la autorice alguien con permiso.`;
+    return fail(message, { paymentMethod: message });
+  }
+
+  if (error.message === 'credit_terms_exceeded') {
+    const message = `El plan llega a ${Number(detail.days ?? 0)} días y el crédito del cliente es de ${Number(
+      detail.credit_days ?? 0,
+    )}. Acorta las fechas o pide que la autorice alguien con permiso.`;
+    return fail(message, { schedule: message });
+  }
+
+  if (error.message === 'schedule_total_mismatch') {
+    const message = `Las fechas deben sumar el total de la venta (${formatCurrency(
+      Number(error.details ?? 0),
+    )}).`;
+    return fail(message, { schedule: message });
+  }
+
   if (error.message === 'permission_denied' && error.details === 'ventas.cancelar') {
     const message =
       'Bajar el total de lo ya cobrado regresa dinero al cliente y requiere el permiso de cancelar ventas.';
@@ -152,12 +192,63 @@ function outcomeFrom(data: Json | null): SaleOutcome {
 
 function confirmOutcome(error: RpcError): SaleOutcome {
   const detail = parseDetail(error.details);
+  const reasons = (Array.isArray(detail.reasons) ? detail.reasons : ['limit']).filter(
+    (r): r is CreditReason => r === 'overdue' || r === 'limit' || r === 'terms',
+  );
   return {
     status: 'confirm_credit',
+    reasons,
     limit: Number(detail.limit ?? 0),
     available: Number(detail.available ?? 0),
     owed: Number(detail.owed ?? 0),
+    overdue: Number(detail.overdue ?? 0),
+    overdueDays: Number(detail.overdue_days ?? 0),
+    creditDays: Number(detail.credit_days ?? 0),
+    days: Number(detail.days ?? 0),
   };
+}
+
+/** Campos de entrega del payload de las RPCs. */
+function deliveryPayload(v: {
+  deliveryKind?: 'mostrador' | 'domicilio';
+  vehicleId?: string;
+  deliveryDate?: string;
+  deliveryAddress?: string | null;
+  deliveryReferences?: string | null;
+  deliveryLocation?: string | null;
+  deliveryAddressId?: string;
+  deliveryZoneId?: string;
+  saveAddressLabel?: string | null;
+}) {
+  if (v.deliveryKind !== 'domicilio') return { delivery_kind: 'mostrador' };
+  if (v.deliveryAddressId) {
+    return {
+      delivery_kind: 'domicilio',
+      vehicle_id: v.vehicleId ?? null,
+      delivery_date: v.deliveryDate ?? null,
+      delivery_address_id: v.deliveryAddressId,
+    };
+  }
+  return {
+    delivery_kind: 'domicilio',
+    vehicle_id: v.vehicleId ?? null,
+    delivery_date: v.deliveryDate ?? null,
+    delivery_address: v.deliveryAddress ?? null,
+    delivery_references: v.deliveryReferences ?? null,
+    delivery_location: v.deliveryLocation ?? null,
+    delivery_zone_id: v.deliveryZoneId ?? null,
+    save_address_label: v.saveAddressLabel ?? null,
+  };
+}
+
+/** Plan del payload: solo a crédito y sin pago pendiente. */
+function schedulePayload(v: {
+  paymentMethod: string;
+  pendingPayment?: boolean;
+  schedule?: { dueDate: string; amount: number }[];
+}) {
+  if (v.paymentMethod !== 'credito' || v.pendingPayment || !v.schedule) return undefined;
+  return v.schedule.map((r) => ({ due_date: r.dueDate, amount: r.amount }));
 }
 
 /** Registra una venta (RPC `register_sale`). */
@@ -178,6 +269,9 @@ export async function registerSaleAction(input: SaleInput): Promise<ActionResult
       payment_method: v.paymentMethod,
       initial_payment: onCredit ? v.initialPayment : 0,
       initial_payment_method: onCredit && v.initialPayment > 0 ? v.initialPaymentMethod : null,
+      pending_payment: onCredit && (v.pendingPayment ?? false),
+      schedule: schedulePayload(v),
+      ...deliveryPayload(v),
       global_discount: v.globalDiscount,
       notes: v.notes ?? null,
       allow_over_credit: v.allowOverCredit ?? false,
@@ -218,6 +312,9 @@ export async function convertQuoteAction(
       payment_method: v.paymentMethod,
       initial_payment: onCredit ? v.initialPayment : 0,
       initial_payment_method: onCredit && v.initialPayment > 0 ? v.initialPaymentMethod : null,
+      pending_payment: onCredit && (v.pendingPayment ?? false),
+      schedule: schedulePayload(v),
+      ...deliveryPayload(v),
       allow_over_credit: v.allowOverCredit ?? false,
     } as Json,
   });
@@ -281,6 +378,72 @@ export async function updateSaleAction(
     refund: refundFrom(raw, 'refund_mode'),
     charged: Number(raw.charged ?? 0),
   });
+}
+
+/** Cambia cómo se entrega una venta que todavía no se entrega (RPC `update_sale_delivery`). */
+export async function updateSaleDeliveryAction(
+  input: SaleDeliveryInput,
+): Promise<ActionResult<null>> {
+  const auth = await requirePermission('ventas.modificar');
+  if (!auth.ok) return auth;
+
+  const parsed = saleDeliverySchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('update_sale_delivery', {
+    p_sale_id: parsed.data.saleId,
+    payload: deliveryPayload(parsed.data) as Json,
+  });
+  if (error) return saleFailure(supabase, error);
+  revalidateSales();
+  return ok(null);
+}
+
+/** Marca (o desmarca) como entregada una venta a domicilio (RPC `set_sale_delivered`). */
+export async function setSaleDeliveredAction(
+  saleId: string,
+  delivered: boolean,
+): Promise<ActionResult<null>> {
+  const auth = await requirePermission('entregas.marcar');
+  if (!auth.ok) return auth;
+  if (!/^[0-9a-f-]{36}$/i.test(saleId)) return fail('La venta no existe.');
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('set_sale_delivered', {
+    p_sale_id: saleId,
+    p_delivered: delivered,
+  });
+  if (error) return fail(rpcErrorMessage(error));
+  revalidateSales();
+  return ok(null);
+}
+
+/** Reprograma el plan de pagos de una venta a crédito (RPC `reschedule_sale`). */
+export async function rescheduleSaleAction(
+  input: RescheduleInput,
+): Promise<ActionResult<{ folio: string; installments: number }>> {
+  const auth = await requirePermission('ventas.modificar');
+  if (!auth.ok) return auth;
+
+  const parsed = rescheduleSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('reschedule_sale', {
+    p_sale_id: v.saleId,
+    p_schedule: v.schedule.map((r) => ({ due_date: r.dueDate, amount: r.amount })) as Json,
+    p_reason: v.reason,
+  });
+  if (error) return saleFailure(supabase, error);
+
+  const raw =
+    data && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, Json | undefined>)
+      : {};
+  revalidateSales();
+  return ok({ folio: String(raw.folio ?? ''), installments: Number(raw.installments ?? 0) });
 }
 
 /** Abono a una venta a crédito (RPC `register_payment`). */
@@ -350,6 +513,45 @@ export async function cancelSaleAction(
       : {};
   revalidateSales();
   return ok({ ...refundFrom(raw, 'mode'), shrinkage: Number(raw.shrinkage ?? 0) });
+}
+
+/** El último pedido de un cliente, para «Repetir» en la nota (RLS de ventas). */
+export async function getLastOrderAction(customerId: string): Promise<
+  ActionResult<{
+    folio: string;
+    date: string;
+    lines: { presentationId: string; qty: number; label: string }[];
+  } | null>
+> {
+  const auth = await requireAnyPermission(['ventas.crear', 'cotizaciones.crear']);
+  if (!auth.ok) return auth;
+  if (!/^[0-9a-f-]{36}$/i.test(customerId)) return fail('El cliente no existe.');
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('sales')
+    .select(
+      'folio, date, sale_lines ( qty, sort_order, presentation_id, products ( name ), product_presentations ( name ) )',
+    )
+    .eq('customer_id', customerId)
+    .eq('status', 'activa')
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return fail('No se pudo cargar el último pedido.');
+  if (!data) return ok(null);
+  return ok({
+    folio: data.folio,
+    date: data.date,
+    lines: [...(data.sale_lines ?? [])]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((l) => ({
+        presentationId: l.presentation_id,
+        qty: Number(l.qty),
+        label: `${l.products.name} · ${l.product_presentations.name}`,
+      })),
+  });
 }
 
 /** Historial y adeudos de un cliente para las tabs de su ficha (lectura bajo demanda). */

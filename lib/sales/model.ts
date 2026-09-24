@@ -4,12 +4,36 @@
  */
 
 import type { MoneyMethod } from '@/lib/finance/money';
+import { formatCurrency } from '@/lib/i18n/formatters';
 import type { PriceSource } from '@/lib/finance/pricing';
 import type { SalePaymentMethod } from '@/lib/quotes/model';
 import type { Database } from '@/types/database';
 
 export type SalePaymentStatus = Database['public']['Enums']['sale_payment_status'];
 export type SaleStatus = Database['public']['Enums']['sale_status'];
+export type DeliveryKind = Database['public']['Enums']['delivery_kind'];
+export type DeliveryStatus = Database['public']['Enums']['delivery_status'];
+
+export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
+  por_entregar: 'Por entregar',
+  en_camino: 'En camino',
+  entregada: 'Entregada',
+  no_entregada: 'No entregada',
+};
+
+/** Cómo se entrega una venta: en mostrador (entregada al registrarla) o a domicilio. */
+export type SaleDelivery = {
+  kind: DeliveryKind;
+  status: DeliveryStatus;
+  vehicle: { id: string; name: string } | null;
+  /** YYYY-MM-DD; solo a domicilio. */
+  date: string | null;
+  address: string | null;
+  references: string | null;
+  location: string | null;
+  deliveredAt: string | null;
+  deliveredBy: string | null;
+};
 export type PaymentKind = Database['public']['Enums']['payment_kind'];
 
 export const SALE_PAYMENT_STATUSES: SalePaymentStatus[] = ['pagado', 'parcial', 'pendiente'];
@@ -88,6 +112,14 @@ export function refundedAmount(
     .reduce((sum, p) => sum + p.amount, 0);
 }
 
+/** Un pago del plan (`sale_installments`), en orden. */
+export type SaleInstallment = {
+  seq: number;
+  /** YYYY-MM-DD. */
+  dueDate: string;
+  amount: number;
+};
+
 export type SaleRow = {
   id: string;
   folio: string;
@@ -96,15 +128,29 @@ export type SaleRow = {
   status: SaleStatus;
   paymentMethod: SalePaymentMethod;
   paymentStatus: SalePaymentStatus;
-  customer: { id: string; name: string; businessName: string | null; phone: string | null };
+  customer: {
+    id: string;
+    name: string;
+    businessName: string | null;
+    phone: string | null;
+    creditDays: number;
+  };
   warehouse: { id: string; name: string };
+  delivery: SaleDelivery;
   zone: { id: string; name: string } | null;
   globalDiscount: number;
   subtotal: number;
   total: number;
   paidAmount: number;
   balance: number;
+  /** Última fecha del plan (ventas a crédito). */
   dueDate: string | null;
+  /** Un solo pago por el total, con fecha de la venta, que todavía no se registra. */
+  pendingPayment: boolean;
+  /** Plan de pagos; vacío en ventas de contado. */
+  installments: SaleInstallment[];
+  /** Retained even when the quote itself is hidden by its read permissions. */
+  quoteId: string | null;
   quote: { id: string; folio: string } | null;
   notes: string | null;
   cancelledAt: string | null;
@@ -124,7 +170,7 @@ export const RECEIVABLE_STATUS_LABEL: Record<ReceivableStatus, string> = {
   pendiente: 'Pendiente',
   abonado: 'Abonado',
   pagado: 'Pagado',
-  vencido: 'Vencido',
+  vencido: 'Atrasado',
 };
 
 export const RECEIVABLE_STATUS_TONE: Record<
@@ -141,15 +187,117 @@ export function isReceivableStatus(value: string | null | undefined): value is R
   return typeof value === 'string' && value in RECEIVABLE_STATUS_LABEL;
 }
 
+export type InstallmentState = 'pagado' | 'parcial' | 'atrasado' | 'pendiente';
+
+export type PlanProgress = {
+  count: number;
+  /** Pagos cubiertos por completo con lo pagado (acumulado, en orden). */
+  done: number;
+  /** Primer pago sin cubrir y lo que falta de él. */
+  nextDueDate: string | null;
+  nextDueAmount: number;
+  /** Lo que ya debía estar pagado y no lo está. */
+  overdueAmount: number;
+  /** Días desde el pago sin cubrir más viejo que ya pasó. */
+  daysLate: number;
+  rows: (SaleInstallment & { covered: number; state: InstallmentState })[];
+};
+
+function daysBetween(from: string, to: string): number {
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  return Math.round((Date.UTC(ty!, tm! - 1, td!) - Date.UTC(fy!, fm! - 1, fd!)) / 86_400_000);
+}
+
+/**
+ * Espejo de la vista `receivables`: lo pagado cubre los pagos del plan en
+ * orden; uno está completo cuando el acumulado lo alcanza y atrasado si su
+ * fecha ya pasó sin cubrirse.
+ */
+export function planProgress(
+  sale: Pick<SaleRow, 'installments' | 'paidAmount' | 'balance'>,
+  today: string,
+): PlanProgress {
+  let cum = 0;
+  let dueByToday = 0;
+  let firstLate: string | null = null;
+  let next: { date: string; amount: number } | null = null;
+  const rows = sale.installments.map((i) => {
+    const before = cum;
+    cum = Math.round((cum + i.amount) * 100) / 100;
+    if (i.dueDate < today) dueByToday += i.amount;
+    const covered = Math.min(Math.max(sale.paidAmount - before, 0), i.amount);
+    const full = cum <= sale.paidAmount;
+    if (!full && next === null) next = { date: i.dueDate, amount: cum - sale.paidAmount };
+    if (!full && i.dueDate < today && firstLate === null) firstLate = i.dueDate;
+    const state: InstallmentState = full
+      ? 'pagado'
+      : i.dueDate < today
+        ? 'atrasado'
+        : covered > 0
+          ? 'parcial'
+          : 'pendiente';
+    return { ...i, covered: Math.round(covered * 100) / 100, state };
+  });
+  const open = sale.balance > 0;
+  const nextDue = next as { date: string; amount: number } | null;
+  return {
+    count: rows.length,
+    done: rows.filter((r) => r.state === 'pagado').length,
+    nextDueDate: nextDue?.date ?? null,
+    nextDueAmount: nextDue ? Math.round(nextDue.amount * 100) / 100 : 0,
+    overdueAmount: Math.max(Math.round((dueByToday - sale.paidAmount) * 100) / 100, 0),
+    daysLate: open && firstLate ? daysBetween(firstLate, today) : 0,
+    rows,
+  };
+}
+
 /** Espejo de la vista `receivables` para una venta ya cargada. */
 export function receivableStatusOf(
-  sale: Pick<SaleRow, 'balance' | 'paidAmount' | 'dueDate'>,
+  sale: Pick<SaleRow, 'balance' | 'paidAmount' | 'installments'>,
   today: string,
 ): ReceivableStatus {
   if (sale.balance <= 0) return 'pagado';
-  if (sale.dueDate && sale.dueDate < today) return 'vencido';
+  if (planProgress(sale, today).overdueAmount > 0) return 'vencido';
   return sale.paidAmount > 0 ? 'abonado' : 'pendiente';
 }
+
+/** Por qué una venta que deja saldo pide confirmación (`ventas.exceder_credito`). */
+export type CreditReason = 'overdue' | 'limit' | 'terms';
+
+export type CreditConfirm = {
+  status: 'confirm_credit';
+  reasons: CreditReason[];
+  limit: number;
+  available: number;
+  owed: number;
+  overdue: number;
+  overdueDays: number;
+  creditDays: number;
+  days: number;
+};
+
+/** Texto del modal de confirmación: una frase por motivo. */
+export function creditConfirmText(o: CreditConfirm): string {
+  const parts: string[] = [];
+  if (o.reasons.includes('overdue')) {
+    parts.push(
+      `Tiene ${formatCurrency(o.overdue)} atrasados (${o.overdueDays} ${o.overdueDays === 1 ? 'día' : 'días'}).`,
+    );
+  }
+  if (o.reasons.includes('limit')) {
+    parts.push(
+      `Le quedan ${formatCurrency(o.available)} de ${formatCurrency(o.limit)} de crédito y esta venta deja ${formatCurrency(o.owed)} por cobrar.`,
+    );
+  }
+  if (o.reasons.includes('terms')) {
+    parts.push(`El plan llega a ${o.days} días y su crédito es de ${o.creditDays}.`);
+  }
+  return parts.join(' ');
+}
+
+/** Renglón del editor de plan de pagos. */
+export type ScheduleDraftRow = { dueDate: string; amount: string };
 
 export type ReceivableRow = {
   saleId: string;
@@ -162,6 +310,11 @@ export type ReceivableRow = {
   balance: number;
   daysLate: number;
   status: ReceivableStatus;
+  installmentsCount: number;
+  installmentsDone: number;
+  nextDueDate: string | null;
+  overdueAmount: number;
+  pendingPayment: boolean;
 };
 
 /** Saldo de un cliente para el aviso de límite de crédito. */

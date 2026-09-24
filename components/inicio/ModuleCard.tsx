@@ -8,8 +8,8 @@ import type { NavItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 /**
- * Entrada a un módulo o sección: card de nivel 3 clicable completa (sube a
- * `shadow-lg` en hover, foco con glow), icono en círculo, título y descripción.
+ * Entrada a un módulo o sección: card clicable completa (foco con glow),
+ * icono en círculo, título y descripción. Sin sombra.
  */
 export function ModuleCard({ entry, className }: { entry: NavItem; className?: string }) {
   return (
@@ -17,7 +17,7 @@ export function ModuleCard({ entry, className }: { entry: NavItem; className?: s
       href={entry.href}
       className={cn(
         DETAIL_CARD_CLASS,
-        'group flex h-full flex-col gap-4 p-5 outline-none transition-shadow duration-150 hover:shadow-lg focus-visible:shadow-focus motion-reduce:transition-none',
+        'group flex h-full flex-col gap-4 p-5 outline-none focus-visible:shadow-focus',
         className,
       )}
     >

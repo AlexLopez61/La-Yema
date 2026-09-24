@@ -60,11 +60,11 @@ Card nivel 3
   panel={ <DetailPanelFrame …> (M3) } />
 ```
 
-- **Dos cards independientes** separadas por `gap-4`: la lista (nivel 3) y el panel (`rounded-lg shadow-md`, fondo `bg-bg-elevated`, `dark:border-border-card`). Ningún contenedor común con borde.
+- **Dos cards independientes** separadas por `gap-4`: la lista y el panel (`rounded-3xl`, sin sombra, fondo sólido `bg-bg-overlay`, el mismo gris de la fila seleccionada). Ningún contenedor común con borde.
 - **Anchos**: lista `calc(100cqw − 396px)` (xl: −436) y panel `380px` (xl: `420px`); con `wide` la lista se comprime a `clamp(300px, 36cqw, 420px)` y el panel toma el resto (fichas grandes). Transición de 300 ms en `width`, `opacity`, `visibility`; el panel entra desde 12 px a la derecha. `lg:sticky top-4` para que la ficha acompañe el scroll de la lista.
 - **Identidad**: `panelKey` remonta la entrada (`fade-in slide-in-from-bottom-2`) al cambiar de selección; el último detalle se retiene durante la salida.
 - **Estado en la URL**: `?ver=<id>`. Dos variantes: (a) selección en cliente con `useShallowSearchParam('ver')` (pushState, sin navegación) cuando la ficha se arma con datos ya cargados; (b) server-driven, `page.tsx` valida el id y renderiza la ficha en `<Suspense key={id} fallback={<DetailSkeleton/>}>` cuando la ficha necesita queries propias. `/módulo/[id]` redirige a `?ver=`.
-- **Fila seleccionada**: `bg-bg-elevated shadow-row-selected` + `SelectedStripe`. Con el panel abierto la tabla oculta columnas secundarias y conserva la principal + monto.
+- **Fila seleccionada**: `bg-bg-elevated` + `SelectedStripe`, sin sombra. Con el panel abierto la tabla oculta columnas secundarias y conserva la principal + monto.
 - **Cerrar**: chevron `›` en la toolbar del panel (`PanelCloseControl`); en móvil «← Volver». Sin cierre por clic fuera. En móvil lista y panel se alternan.
 - Los tabs del módulo con el panel abierto cambian la lista (`?tab=`) sin perder `?ver=` si la selección sigue siendo válida.
 - **No hay** riel de avatares ni modo teatro: si una ficha no cabe en 420 px, usa `wide`; si tampoco, es una entidad raíz y va en página (M4).
@@ -84,7 +84,7 @@ DetailPanelFrame onClose actions={<SplitActionButton primary menu/>}
 ```
 
 - **Toolbar**: única excepción sancionada de glass (degradado de 5 paradas tintado con `--color-bg-elevated` + `backdrop-blur-[2px]` + máscara), sticky dentro del `AutoHideScrollArea`; cerrar a la izquierda, a la derecha **una** primaria negra con el resto de acciones detrás del chevron. Prioridad de la primaria: la acción que el usuario puede ejecutar ahora (Editar › Cobrar / Pagar › Ver origen › Solicitar corrección). Sin primaria posible, un `⋯` ghost abre el menú.
-- **Hero** plano (`bg-bg-surface rounded-lg`, borde solo en oscuro): franja de identidad con el mismo icono de la fila, título `text-sm font-semibold`, subtitle terciario, badges de estado (`Badge tone`). El **tile** de valor principal lleva `shadow-md` (nivel 3) dentro del hero. La rejilla de campos usa `PanelField` (label `text-xs` secundaria, valor `text-sm`). Pie de auditoría siempre.
+- **Hero** plano (`bg-bg-surface rounded-lg`, borde solo en oscuro): franja de identidad con el mismo icono de la fila, título `text-sm font-semibold`, subtitle terciario, badges de estado (`Badge tone`). El **tile** de valor principal va sin sombra, con `rounded-3xl`, dentro del hero. La rejilla de campos usa `PanelField` (label `text-xs` secundaria, valor `text-sm`). Pie de auditoría siempre.
 - **Sub-cards** planas con título `text-sm font-semibold` y acción a la derecha («Ver … ↗», «Subir»). Avisos (posible duplicado, saldo) entre el hero y las sub-cards.
 - **Container queries**: desde `@2xl/<containerName>` la franja de identidad pasa a una línea y tile + rejilla van lado a lado; las sub-cards a dos columnas.
 - Montos con la regla del libro (`01-sistema` §10).
@@ -117,7 +117,7 @@ grid gap-4 (12 col opcional)
 └── «Por cerrar» (pendientes derivados con deep link)
 ```
 
-- Todas las cards en nivel 3 con `DetailCardHeader` y enlace contextual «Ver … ↗».
+- Todas las cards en nivel 3 con `DetailCardHeader` y enlace contextual «Ver … ↗». Cards y KPIs van sin sombra y con `rounded-3xl` (24 px). En Inicio los KPI miden `w-64`: el alto lo da el contenido y no se estiran al ancho de la fila.
 - Reparto acordado: **Dashboard** = ¿cómo va el negocio? (dos lentes, deltas, brazos); **Resumen de un módulo** = ¿cómo está su caja / su operación hoy?. No repetir KPIs entre ambos.
 - Gráficas: el color sigue a la entidad (misma tarjeta, misma rebanada, misma fila); leyenda clicable con punto + nombre + % + valor; la identidad nunca depende solo del color; con menos de dos series no se pinta la dona. Sin animación, sin trazo.
 - KPI clicable = filtro de la bandeja de abajo; sube un nivel en hover.

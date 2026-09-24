@@ -26,6 +26,7 @@ import {
   TEXTAREA_CLASS,
 } from '@/components/shared/FormPrimitives';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -311,15 +312,27 @@ function EntryForm({
 
         <Field
           label="Fecha"
+          htmlFor="cash-entry-date"
           hint="Sin fecha se registra hoy. No puede ser futura."
           error={errors.date?.message}
         >
-          <Input
-            {...register('date')}
-            type="date"
-            max={today}
-            className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums')}
-            aria-invalid={Boolean(errors.date)}
+          <Controller
+            control={control}
+            name="date"
+            render={({ field }) => (
+              <DatePicker
+                id="cash-entry-date"
+                ref={field.ref}
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                max={today}
+                clearable
+                placeholder="Hoy"
+                className={cn(CONTROL_CLASS, 'bg-bg-base')}
+                aria-invalid={Boolean(errors.date)}
+              />
+            )}
           />
         </Field>
 

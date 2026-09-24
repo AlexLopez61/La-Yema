@@ -59,7 +59,7 @@ Regla de las dos familias:
 | --- | --- | --- | --- | --- |
 | `bg-base` | `bg-bg-base` | `#fafafa` | `#000000` | Fondo de la app y zebra de filas |
 | `bg-surface` | `bg-bg-surface` | `#ffffff` | `#0a0a0c` | Cards, tablas, hero de ficha |
-| `bg-elevated` | `bg-bg-elevated` | `#f2f2f2` | `#111114` | Sidebar claro, panel derecho, fila seleccionada, chips |
+| `bg-elevated` | `bg-bg-elevated` | `#f2f2f2` | `#111114` | Vista del dashboard en claro, panel derecho, fila seleccionada, chips |
 | `bg-overlay` | `bg-bg-overlay` | `#ebebeb` | `#17181c` | Hover de menú, tooltips, `bg-muted` |
 
 Espejo shadcn: `background` = base, `card` = surface, `popover` = surface (claro) / elevated (oscuro), `muted` y `accent` = overlay, `secondary` = elevated.
@@ -106,6 +106,7 @@ Nunca blanco puro para texto: en oscuro produce halo óptico. El negro puro sí 
 | `rounded-md` | 6 px | Inputs, botones, menús, avatares cuadrados |
 | `rounded-lg` | 6 px | Cards, tablas, paneles, filas de lista |
 | `rounded-xl` | 12 px | Modales, drawers, marco de la vista (`SidebarInset`), tarjeta de cuenta |
+| `rounded-3xl` | 24 px | Cards y KPIs de toda la app |
 
 Se escribe siempre la utilidad, nunca `rounded-[6px]`.
 
@@ -117,16 +118,16 @@ Se escribe siempre la utilidad, nunca `rounded-[6px]`.
 | `shadow-sm` | `0 1px 3px rgba(0,0,0,.08)` | `0 1px 2px rgba(0,0,0,.24)` | Pastilla del switch |
 | `shadow-md` | `0 4px 12px rgba(0,0,0,.10)` | `0 4px 12px rgba(0,0,0,.32)` | 3 · superficies flotantes |
 | `shadow-lg` | `0 12px 32px rgba(0,0,0,.14)` | `0 12px 32px rgba(0,0,0,.40)` | 4 · overlays |
-| `shadow-row-selected` | `0 0 18px rgba(0,0,0,.12)` | `0 0 18px rgba(0,0,0,.30)` | Halo de la fila seleccionada |
+| `shadow-row-selected` | `0 0 18px rgba(0,0,0,.12)` | `0 0 18px rgba(0,0,0,.30)` | Retirado de la fila seleccionada |
 | `shadow-focus` | contorno 1 px al 25 % + halo 6 px al 20 % del `--ring` | 35 % + 8 px al 26 % | Foco de cualquier control |
 
 Sin sombras internas, sin sombras con tinte, sin sombras decorativas. `shadow-row` (halo en hover) se retira: el hover de fila es tinte de fondo (§6.2).
 
 ### 3.8 Otros tokens
 
-- `--color-row-hover`: negro 3 % en claro, blanco 5 % en oscuro. Utilidad `hover:bg-row-hover`.
+- `--color-row-hover`: negro 5 % en claro, blanco 7 % en oscuro. Utilidad `hover:bg-row-hover`.
 - Scrollbar: thumb negro/blanco 16 %, hover 20 %; 10 px con borde transparente, track invisible; oculto en móvil salvo `.scrollbar-soft`.
-- `--sidebar` = `bg-elevated` en claro, `bg-surface` en oscuro; `--sidebar-ring` = `--ring`.
+- `--sidebar` = `bg-base` (el antiguo fondo de la vista). La vista (`SidebarInset`) usa `bg-elevated` en claro y `bg-surface` en oscuro. `--sidebar-ring` = `--ring`.
 - Gráficas: cinco `--chart-*` de shadcn se conservan como fallback; el color real sigue a la entidad (tarjeta, cuenta, categoría).
 
 ---
@@ -173,12 +174,12 @@ Cinco niveles. Cada superficie pertenece a uno y no cambia de nivel salvo en hov
 | **0 Plano** | sin sombra. Sobre el gris del panel: `bg-bg-surface rounded-lg dark:border dark:border-border-card`. Sobre el piso de un modal o drawer: `bg-bg-surface border border-border-subtle rounded-lg` | Hero, sub-cards y tile dentro de un panel; StepCard y FormCard dentro de modales y drawers; toolbars, tabs, chips, filas en reposo |
 | **1 Control** | `shadow-xs` | Inputs, selects, botones outline y primario. El hover de un control es de fondo, no de sombra |
 | **2** | retirado | Existió como `shadow-sm + border-border-card` (02/09/2026). Se conserva el token `border-card` para el nivel 3 en oscuro |
-| **3 Flotante** | `bg-bg-surface rounded-lg shadow-md dark:border dark:border-border-card` (`DETAIL_CARD_CLASS`) | Todo contenedor de vista: card de tabla, KPI tiles, cards del dashboard, panel derecho, tile de monto, popover de filtros, tooltip de gráfica |
+| **3 Superficie** | `bg-bg-surface rounded-3xl shadow-none dark:border dark:border-border-card` (`DETAIL_CARD_CLASS`) | Todo contenedor de vista: card de tabla, KPI tiles, cards del dashboard, panel derecho, tile de monto |
 | **4 Overlay** | `shadow-lg` + `border border-border` | Modales, drawers, menús, barra flotante de acciones |
 
 Reglas:
 
-- Una card clicable sube **un** nivel en hover (`hover:shadow-lg` desde nivel 3) con `transition-shadow duration-150`; nunca dos niveles ni `translate`.
+- Una card no lleva sombra ni la gana en hover. El hover, si existe, es de fondo.
 - El contenido de la página no pasa de nivel 3; el 4 es solo para lo que flota sobre ella.
 - En oscuro, toda superficie de nivel 3 recupera `dark:border dark:border-border-card` porque la sombra pierde contraste sobre negro (mismo recurso que Vercel).
 - Cuando una superficie anima su ancho dentro de un envoltorio `overflow-hidden`, la sombra va en el **envoltorio** (la del hijo se recorta).
@@ -197,7 +198,7 @@ Glow azul, nunca línea: `focus-visible:border-ring/50 focus-visible:shadow-focu
 
 - Reposo: `border-b border-border-subtle`, opcional zebra `odd:bg-bg-base` en tablas largas.
 - Hover: `hover:bg-row-hover` (tinte), `transition-colors duration-150`. Sin halo, sin cambio de sombra.
-- Seleccionada: `bg-bg-elevated shadow-row-selected z-10` + `SelectedStripe` (pill `bg-success` de 3 px en el borde izquierdo, dentro de la primera celda `relative`). La fila seleccionada y el panel comparten `bg-bg-elevated`: se leen como una superficie continua.
+- Seleccionada: `bg-bg-elevated` + `SelectedStripe` (pill `bg-success` de 3 px en el borde izquierdo, dentro de la primera celda `relative`). Sin halo. La fila seleccionada y el panel comparten `bg-bg-elevated`: se leen como una superficie continua.
 - Clicable = `cursor-pointer` explícito en `div`/`tr` (la regla global de `globals.css` solo cubre `button`, roles de Radix, `summary` y `label[for]`).
 - Sin bordes verticales; solo divisores horizontales. Montos a la derecha.
 
@@ -208,6 +209,7 @@ Glow azul, nunca línea: `focus-visible:border-ring/50 focus-visible:shadow-focu
 | Hover de color o fondo | 150 ms |
 | Paneles, anchos, columnas | 300 ms `ease-out`, `transition-[width,opacity,visibility]` |
 | Entrada de contenido (tab, panel, lista) | `animate-in fade-in-0 slide-in-from-bottom-1 duration-300 ease-out` |
+| Cambio de módulo | La misma entrada, solo el contenido de la vista (`ModuleTransition`). Sidebar y header quietos. No corre al cambiar tab, filtro o ficha del mismo módulo |
 | Subrayado de tabs | Indicador absoluto `h-0.5 bg-foreground` que se desplaza con `translateX` + `width` medidos; la última posición se guarda en memoria de módulo para no saltar al remontar |
 | Pastilla de SegmentedControl | Se desliza entre segmentos |
 | Acordeones | Radix `Collapsible` + `animate-collapsible-down/up`; chevron rota 90°. Nunca `<details>` nativo |
@@ -233,8 +235,9 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 | `Badge` | API `tone` (`success · warning · danger · info · brand · neutral`) → `bg-*-subtle text-*-text`, `rounded-sm px-2 py-0.5 text-xs`. Variante "punto + texto" (`size-1.5 rounded-full bg-*` + texto secundario) cuando hay muchos estados juntos |
 | `Avatar` | Circular para personas y contactos; `square` (`rounded-md`) para propiedades, unidades, materiales, archivos. Fallback de iniciales **blancas sobre negro, fijo en ambos temas** (como los logos de Vercel; única excepción sancionada a «sin literales») con `ring-1 ring-border-default`; `tone` explícito opcional con tokens. Tamaños 20 · 24 · 32 · 40 |
 | `Input`, `Textarea`, `Select` | 36 px (`sm` 32), `bg-bg-surface border-border-default rounded-md px-3 shadow-xs`; placeholder `text-text-disabled`; foco §6.1. Dentro de StepCard van recesados `bg-bg-base`. Sin flechas en `type=number` |
+| `DatePicker` | Toda fecha de un formulario; nunca `<input type="date">` (el nativo cambia con el navegador y no toma los tokens). Disparador con el cuerpo de `Input` (icono de calendario `text-muted-foreground`, fecha `dd/MM/yyyy` en `tabular-nums`, placeholder `text-text-disabled`, glow también mientras está abierto) que abre `Calendar` en español en un `Popover`, con pie «Hoy» (si hoy es elegible por `min` / `max`) y «Quitar fecha» con `clearable`. Emite `YYYY-MM-DD`; con react-hook-form va en `Controller` pasando `field.ref` y `onBlur` |
 | `Label` | `text-sm font-medium text-text-primary` en formularios de página y drawer; `text-xs text-text-secondary` en el `Field` de StepCard (modales). Requerido: asterisco `text-brand-text`. Error `text-danger-text text-sm`; hint `text-text-tertiary` |
-| `Card` | `rounded-lg` (no `xl`), nivel 3. Se usa en Configuración y formularios; en vistas se prefiere `DetailCard` |
+| `Card` | `rounded-3xl`, sin sombra. Se usa en Configuración y formularios; en vistas se prefiere `DetailCard` |
 | `Table` | Encabezado `text-xs text-text-tertiary` sin fondo, `h-9`; filas §6.2; pie con conteo |
 | `Tabs` | Variante `line`: `border-b border-border-subtle`, trigger `px-3 py-2 text-text-secondary`, activo `text-text-primary` con subrayado `bg-foreground` deslizante. Variante `default` (píldoras sobre `bg-muted`) solo dentro de formularios |
 | `SegmentedControl` | `switch` (riel `bg-muted`, pastilla `bg-background shadow-sm ring-border`) para todo selector de vista de una lista; `tint` (pastilla `*-subtle`) solo para opciones dentro de un formulario. `value={null}` = sin selección |
@@ -242,7 +245,7 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 | `Dialog` | No se usa crudo: todo modal pasa por `NajaModal` (§ `02-moldes` M8) o `ConfirmDeleteModal` (M9). Overlay `bg-black/50` sin blur |
 | `DropdownMenu`, `Popover`, `Tooltip`, `HoverCard` | Nivel 4, `bg-popover`, `rounded-md`, entrada de `tw-animate-css` |
 | `Kbd` | Chip mono `rounded-sm` para atajos (`F` en buscadores) |
-| `Sidebar` | Variante `inset`: 16 rem expandido, 3 rem en icono, 18 rem en móvil; fondo `bg-sidebar`; la vista (`SidebarInset`) lleva `m-2 rounded-xl shadow-md z-20` sobre el marco gris |
+| `Sidebar` | Variante `inset`: 16 rem expandido, 3 rem en icono, 18 rem en móvil; fondo `bg-sidebar` (`bg-base`); la vista (`SidebarInset`) lleva `m-2 rounded-xl shadow-md z-20` y el tono que antes era del sidebar (`bg-elevated` en claro, `bg-surface` en oscuro) |
 | `Sonner` | Tema de `resolvedTheme`; mensajes en español |
 | `Skeleton`, `Empty`, `Spinner`, `Progress` (`h-1.5`) | Sin cambios de estilo |
 

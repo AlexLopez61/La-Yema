@@ -25,6 +25,7 @@ import {
   UserRoundX,
 } from 'lucide-react';
 
+import { CustomerAddressesTab } from '@/components/customers/CustomerAddressesTab';
 import {
   CustomerDebtsTab,
   CustomerHistoryTab,
@@ -52,7 +53,7 @@ import type { CustomerRow } from '@/lib/customers/queries';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { CUSTOMER_PRICE_STATUS_LABEL, type CustomerPriceRow } from '@/lib/pricing/model';
 
-type PanelTab = 'datos' | 'precios' | 'historial' | 'adeudos';
+type PanelTab = 'datos' | 'direcciones' | 'precios' | 'historial' | 'adeudos';
 
 const PRICE_TONE = {
   vigente: 'success',
@@ -88,8 +89,14 @@ export function CustomerDetailPanel({
   onDeactivate,
   onReactivate,
   onEditPrice,
+  zones,
+  onAddressesChanged,
 }: {
   customer: CustomerRow;
+  /** Zonas activas para las direcciones. */
+  zones: { id: string; name: string }[];
+  /** La dirección principal cambió: se vuelve a leer el cliente. */
+  onAddressesChanged: () => void;
   /** Precios especiales de este cliente, vigentes primero. */
   prices: CustomerPriceRow[];
   canSeePrices: boolean;
@@ -209,6 +216,7 @@ export function CustomerDetailPanel({
           <div className="overflow-x-auto pb-px [scrollbar-width:none]">
             <TabsList variant="line" className="w-max min-w-full px-4">
               <TabsTrigger value="datos">Datos</TabsTrigger>
+              <TabsTrigger value="direcciones">Direcciones</TabsTrigger>
               {canSeePrices && <TabsTrigger value="precios">Precios</TabsTrigger>}
               {canSeeHistory && <TabsTrigger value="historial">Historial</TabsTrigger>}
               {canSeeDebts && <TabsTrigger value="adeudos">Adeudos</TabsTrigger>}
@@ -328,6 +336,15 @@ export function CustomerDetailPanel({
                 ))}
               </DenseList>
             )}
+          </TabsContent>
+          <TabsContent value="direcciones">
+            <CustomerAddressesTab
+              key={customer.id}
+              customerId={customer.id}
+              zones={zones}
+              canEdit={canEdit && customer.isActive}
+              onChanged={onAddressesChanged}
+            />
           </TabsContent>
           <TabsContent value="historial">
             <CustomerHistoryTab

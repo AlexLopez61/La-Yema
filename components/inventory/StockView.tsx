@@ -4,7 +4,9 @@
  * Existencias (tab de Inventario) · M1 lista plana: toolbar (buscador con F,
  * Todos · Bajo inventario, «Registrar ⌄») + card nivel 3 con la tabla
  * producto × almacén, total y aviso de bajo inventario. Cantidades en unidad
- * base. Cada fila lleva a los movimientos de ese producto.
+ * base, con su equivalencia en presentaciones («= 18 cajas o 222 conos»). Las
+ * camionetas no guardan inventario: solo salen como columna si todavía tienen
+ * algo. Cada fila lleva a los movimientos de ese producto.
  */
 
 import * as React from 'react';
@@ -35,7 +37,7 @@ const GRID = 'grid-cols-[minmax(0,1fr)_120px] lg:grid-cols-(--stock-cols)';
 
 export function StockView({
   stock,
-  warehouses,
+  warehouses: allWarehouses,
   context,
 }: {
   stock: StockRow[];
@@ -44,6 +46,15 @@ export function StockView({
   context: StockOperationContext;
 }) {
   const router = useRouter();
+  const warehouses = allWarehouses.filter(
+    (w) => w.kind === 'bodega' || stock.some((s) => (s.byWarehouse[w.id] ?? 0) !== 0),
+  );
+  const presentationsOf = new Map(
+    context.products.map((p) => [
+      p.id,
+      p.presentations.filter((x) => x.isActive && x.factor > 1).sort((a, b) => b.factor - a.factor),
+    ]),
+  );
   const [q, setQ] = useShallowSearchParam('q');
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
   const vista: Vista = vistaParam === 'bajo' ? 'bajo' : 'todos';
@@ -188,6 +199,18 @@ export function StockView({
                             ` · mínimo ${formatNumber(s.minStock)} ${unitLabel(s.baseUnit, s.minStock)}`}
                           {breakdown && <span className="lg:hidden"> · {breakdown}</span>}
                         </span>
+                        {s.total > 0 && (presentationsOf.get(s.productId)?.length ?? 0) > 0 && (
+                          <span className="text-text-secondary block truncate text-xs tabular-nums">
+                            ={' '}
+                            {presentationsOf
+                              .get(s.productId)!
+                              .map(
+                                (x) =>
+                                  `${formatNumber(Math.floor(s.total / x.factor))} ${unitLabel(x.name, Math.floor(s.total / x.factor)).toLowerCase()}`,
+                              )
+                              .join(' o ')}
+                          </span>
+                        )}
                       </span>
                     </span>
                     {warehouses.map((w) => {

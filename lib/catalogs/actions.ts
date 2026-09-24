@@ -141,6 +141,10 @@ export async function saveCatalogItemAction(
 
     await logActivity(supabase, 'catalogo.editado', kind, id, { name });
     revalidatePath(CATALOGS_PATH);
+    if (kind === 'zones') {
+      revalidatePath('/ubicaciones');
+      revalidatePath('/clientes');
+    }
     return ok({ id });
   }
 
@@ -152,6 +156,10 @@ export async function saveCatalogItemAction(
 
   await logActivity(supabase, 'catalogo.creado', kind, newId, { name });
   revalidatePath(CATALOGS_PATH);
+  if (kind === 'zones') {
+    revalidatePath('/ubicaciones');
+    revalidatePath('/clientes');
+  }
   return ok({ id: newId });
 }
 
@@ -171,5 +179,9 @@ export async function setCatalogItemActiveAction(
 
   await logActivity(supabase, active ? 'catalogo.reactivado' : 'catalogo.desactivado', kind, id);
   revalidatePath(CATALOGS_PATH);
+  if (kind === 'zones') {
+    revalidatePath('/ubicaciones');
+    revalidatePath('/clientes');
+  }
   return ok(undefined);
 }

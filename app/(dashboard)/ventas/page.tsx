@@ -33,6 +33,7 @@ export default async function VentasPage({
     pago?: string;
     zona?: string;
     ver?: string;
+    q?: string;
   }>;
 }) {
   await requirePagePermission('ventas.ver');
@@ -47,6 +48,7 @@ export default async function VentasPage({
     : undefined;
   const customerId = uuid(params.cliente);
   const zoneId = uuid(params.zona);
+  const search = typeof params.q === 'string' ? params.q.trim().slice(0, 120) : undefined;
 
   const [sales, customers, catalogs] = await Promise.all([
     listSales({
@@ -56,6 +58,7 @@ export default async function VentasPage({
       customerId,
       paymentMethod,
       zoneId,
+      search,
     }),
     listCustomers(),
     listCatalogs(),
@@ -78,6 +81,7 @@ export default async function VentasPage({
           customerId,
           paymentMethod,
           zoneId,
+          search,
         }}
         today={todayIsoEnMexico()}
       />

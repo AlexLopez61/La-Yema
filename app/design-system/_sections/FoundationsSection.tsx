@@ -306,7 +306,7 @@ const FOCUS_CLASS = 'focus-visible:border-ring/50 focus-visible:shadow-focus';
 const ROW_BASE_CLASS =
   'relative grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border-subtle px-4 py-3 text-left text-sm transition-colors duration-150 outline-none last:border-0 focus-visible:shadow-focus motion-reduce:transition-none';
 const ROW_IDLE_CLASS = 'hover:bg-row-hover';
-const ROW_SELECTED_CLASS = 'bg-bg-elevated shadow-row-selected z-10';
+const ROW_SELECTED_CLASS = 'bg-bg-elevated';
 
 const ROWS = [
   { id: 'r1', concept: 'Renta · Departamento 3B', meta: 'Cobro · 05/09/2026', amount: 12500 },
@@ -525,7 +525,7 @@ export function FoundationsSection() {
 
           <LevelRow
             level="3"
-            name="Flotante"
+            name="Superficie"
             lives="Todo contenedor de vista: card de tabla, KPI tiles, cards del dashboard, panel derecho, tile de monto, popover de filtros. Es DETAIL_CARD_CLASS."
             recipe={DETAIL_CARD_CLASS}
             floor="bg-background"
@@ -535,16 +535,10 @@ export function FoundationsSection() {
               <div className={cn(DETAIL_CARD_CLASS, 'p-4')}>
                 <DemoCardBody />
               </div>
-              <div
-                className={cn(
-                  DETAIL_CARD_CLASS,
-                  'cursor-pointer p-4 transition-shadow duration-150 hover:shadow-lg motion-reduce:transition-none',
-                )}
-              >
+              <div className={cn(DETAIL_CARD_CLASS, 'cursor-pointer p-4')}>
                 <p className="text-sm font-semibold text-text-primary">Card clicable</p>
                 <p className="mt-1 text-xs text-text-tertiary">
-                  Pasa el cursor: sube un nivel con hover:shadow-lg y transition-shadow
-                  duration-150. Nunca dos niveles ni translate.
+                  Sin sombra, también en hover. El hover de una card es de fondo, no de elevación.
                 </p>
               </div>
             </div>

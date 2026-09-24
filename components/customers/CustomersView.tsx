@@ -330,6 +330,8 @@ export function CustomersView({
               }
               canEdit={canEdit}
               canDeactivate={canDeactivate}
+              zones={zones.filter((z) => z.isActive).map((z) => ({ id: z.id, name: z.name }))}
+              onAddressesChanged={() => router.refresh()}
               busy={busyId === selected.id}
               onClose={() => setVer(null)}
               onEdit={() => setSheet({ open: true, customer: selected })}

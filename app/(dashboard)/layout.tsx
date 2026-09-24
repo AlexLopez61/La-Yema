@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 
 import { PermissionsProvider } from '@/components/providers/PermissionsProvider';
 import { AppSidebar } from '@/components/shell/AppSidebar';
+import { ModuleTransition } from '@/components/shell/ModuleTransition';
 import { SiteHeader } from '@/components/shell/SiteHeader';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { logoutAction } from '@/lib/auth/actions';
@@ -55,7 +56,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {/* [scrollbar-gutter:stable] reserva el carril del scrollbar para que el
               ancho útil no cambie entre páginas con y sin scroll. */}
           <div className="scrollbar-soft min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-            {children}
+            <ModuleTransition>{children}</ModuleTransition>
           </div>
         </SidebarInset>
       </SidebarProvider>

@@ -8,7 +8,9 @@ import {
   Home,
   LayoutGrid,
   ListTree,
+  MapPinned,
   Package,
+  PackageCheck,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -39,6 +41,8 @@ export type NavItem = {
   /** Una línea para las cards de módulo (inicio, hub de configuración). */
   description?: string;
   permission?: PermissionKey | readonly PermissionKey[];
+  /** Additional permissions which must all be present. */
+  allPermissions?: readonly PermissionKey[];
 };
 
 export type NavGroup = {
@@ -60,6 +64,13 @@ export const NAVIGATION: NavGroup[] = [
         permission: 'ventas.ver',
       },
       {
+        href: '/entregas' as Route,
+        label: 'Entregas',
+        icon: PackageCheck,
+        description: 'Rutas por camioneta, mapa, avance de las entregas y cobro en ruta.',
+        permission: ['entregas.ver', 'entregas.marcar', 'entregas.despachar', 'entregas.vehiculos'],
+      },
+      {
         href: '/cotizaciones' as Route,
         label: 'Cotizaciones',
         icon: FileText,
@@ -77,7 +88,7 @@ export const NAVIGATION: NavGroup[] = [
         href: '/inventario' as Route,
         label: 'Inventario',
         icon: Package,
-        description: 'Existencias por bodega y vehículo, ajustes, traslados y merma.',
+        description: 'Existencias en bodega, ajustes, traslados y merma.',
         permission: 'inventario.ver',
       },
       {
@@ -101,6 +112,14 @@ export const NAVIGATION: NavGroup[] = [
     icon: LayoutGrid,
     drilldown: true,
     items: [
+      {
+        href: '/ubicaciones' as Route,
+        label: 'Ubicaciones',
+        icon: MapPinned,
+        description: 'Clientes con compras en el mapa, agrupados por colonia o zona.',
+        permission: 'clientes.ver',
+        allPermissions: ['ventas.ver'],
+      },
       {
         href: '/compras' as Route,
         label: 'Compras',
@@ -164,6 +183,13 @@ export const CONFIG_SECTIONS: NavItem[] = [
     permission: 'configuracion.catalogos',
   },
   {
+    href: '/configuracion/entregas' as Route,
+    label: 'Entregas',
+    icon: PackageCheck,
+    description: 'Qué pide la prueba de entrega: firma de quien recibe y foto.',
+    permission: 'configuracion.entregas',
+  },
+  {
     href: '/configuracion/actividad' as Route,
     label: 'Actividad',
     icon: Activity,
@@ -173,6 +199,7 @@ export const CONFIG_SECTIONS: NavItem[] = [
 ];
 
 export function canSeeNavItem(item: NavItem, permissions: ReadonlySet<string>): boolean {
+  if (item.allPermissions?.some((key) => !permissions.has(key))) return false;
   if (!item.permission) return true;
   const keys = Array.isArray(item.permission)
     ? item.permission

@@ -54,6 +54,9 @@ import { cn } from '@/lib/utils';
 
 type QuickAction = { href: Route; label: string; icon: LucideIcon; permission: PermissionKey };
 
+/** Ancho fijo: el alto lo marca el contenido, no se estiran a la columna. */
+const KPI_TILE_CLASS = 'w-64 max-w-full';
+
 const QUICK_ACTIONS: QuickAction[] = [
   { href: '/ventas/nueva' as Route, label: 'Nueva venta', icon: Plus, permission: 'ventas.crear' },
   {
@@ -156,7 +159,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
   const flowMax = finance ? Math.max(finance.incomeMonth, finance.expenseMonth, 1) : 1;
 
   return (
-    <div className="animate-in fade-in-0 slide-in-from-bottom-1 grid gap-4 duration-300 ease-out motion-reduce:animate-none">
+    <div className="grid gap-4">
       {actions.length > 0 && (
         <nav aria-label="Accesos rápidos" className="flex flex-wrap items-center gap-2">
           {actions.map((a, i) => (
@@ -182,16 +185,18 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
         </section>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex flex-wrap gap-4">
             {sales && (
               <>
                 <KpiTile
+                  className={KPI_TILE_CLASS}
                   label="Ventas de hoy"
                   icon={ShoppingCart}
                   value={formatCurrency(sales.todayTotal)}
                   detail={count(sales.todayCount, 'venta', 'ventas')}
                 />
                 <KpiTile
+                  className={KPI_TILE_CLASS}
                   label="Ventas del mes"
                   icon={Receipt}
                   value={formatCurrency(sales.monthTotal)}
@@ -202,6 +207,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
             {finance && (
               <>
                 <KpiTile
+                  className={KPI_TILE_CLASS}
                   label="Utilidad estimada del mes"
                   icon={finance.profitMonth < 0 ? TrendingDown : TrendingUp}
                   value={formatCurrency(finance.profitMonth)}
@@ -209,6 +215,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                   detail="Ingresos − egresos del mes"
                 />
                 <KpiTile
+                  className={KPI_TILE_CLASS}
                   label="Por cobrar"
                   icon={HandCoins}
                   value={formatCurrency(finance.receivableTotal)}
@@ -223,6 +230,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
             {inventory && (
               <>
                 <KpiTile
+                  className={KPI_TILE_CLASS}
                   label="Inventario"
                   icon={Boxes}
                   value={mainUnit ? formatNumber(mainUnit.qty) : '0'}
@@ -240,6 +248,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                   }
                 />
                 <KpiTile
+                  className={KPI_TILE_CLASS}
                   label="Bajo inventario"
                   icon={PackageMinus}
                   value={formatNumber(inventory.low.length)}

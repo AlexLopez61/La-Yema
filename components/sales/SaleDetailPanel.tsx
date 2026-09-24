@@ -7,20 +7,38 @@
  * (`cobranza.registrar_abono`), si no «Editar» (`ventas.modificar`). «Cancelar
  * venta» aparece con `ventas.cancelar` aunque haya pagos: el modal explica si
  * el cobro se anula o se devuelve. Los pagos anulados se muestran tachados y
- * las devoluciones con signo negativo.
+ * las devoluciones con signo negativo. Las ventas a crédito muestran su plan
+ * de pagos (completos, a medias y atrasados) y, con `ventas.modificar`,
+ * «Reprogramar». Las de domicilio muestran su entrega (camioneta, fecha,
+ * dirección) y, con `entregas.marcar`, «Marcar entregada».
  */
 
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import { Ban, FileText, HandCoins, Pencil, Receipt } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import {
+  Ban,
+  CalendarClock,
+  CircleCheck,
+  FileText,
+  HandCoins,
+  MapPin,
+  Pencil,
+  Receipt,
+  Undo2,
+} from 'lucide-react';
 
+import { RescheduleModal } from '@/components/sales/RescheduleModal';
 import { IconCircle } from '@/components/shared/DetailCard';
+import { usePermissions } from '@/components/providers/PermissionsProvider';
 import {
   DetailPanelFrame,
   PanelFoot,
   PanelHero,
   PanelHeroHead,
+  PanelLinkAction,
   PanelSubCard,
   PanelTile,
   SPLIT_ACTION_CLASS,
@@ -35,8 +53,11 @@ import { PRICE_SOURCE_LABEL } from '@/lib/finance/pricing';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
 import { SALE_PAYMENT_METHOD_LABEL } from '@/lib/quotes/model';
+import { setSaleDeliveredAction } from '@/lib/sales/actions';
 import {
+  DELIVERY_STATUS_LABEL,
   PAYMENT_KIND_LABEL,
+  planProgress,
   refundedAmount,
   SALE_PAYMENT_STATUS_LABEL,
   SALE_PAYMENT_STATUS_TONE,
@@ -64,12 +85,36 @@ export function SaleDetailPanel({
   onCancel: () => void;
 }) {
   const headingId = React.useId();
+  const router = useRouter();
+  const permissions = usePermissions();
+  const canSeeQuotes = permissions.has('cotizaciones.ver');
+  const [rescheduling, setRescheduling] = React.useState(false);
+  const [marking, setMarking] = React.useState(false);
+  const toDeliver = sale.delivery.kind === 'domicilio';
+  const canMark = sale.status === 'activa' && toDeliver && permissions.has('entregas.marcar');
+
+  async function markDelivered(delivered: boolean) {
+    if (marking) return;
+    setMarking(true);
+    const res = await setSaleDeliveredAction(sale.id, delivered);
+    setMarking(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(delivered ? `${sale.folio} entregada` : `${sale.folio} vuelve a por entregar`);
+    router.refresh();
+  }
   const active = sale.status === 'activa';
   const payable = active && sale.balance > 0 && canPay;
   const editable = active && canEdit;
   const cancellable = active && canCancel;
   const refunded = refundedAmount(sale.payments);
-  const overdue = active && sale.balance > 0 && sale.dueDate !== null && sale.dueDate < today;
+  const plan = planProgress(sale, today);
+  const hasPlan = sale.paymentMethod === 'credito' && plan.count > 0;
+  const overdue = active && sale.balance > 0 && plan.overdueAmount > 0;
+  const canReschedule =
+    hasPlan && active && sale.balance > 0 && permissions.has('ventas.modificar');
   const editHref = `/ventas/${sale.id}/editar` as Route;
 
   const menu: React.ReactNode[] = [];
@@ -83,7 +128,7 @@ export function SaleDetailPanel({
       </DropdownMenuItem>,
     );
   }
-  if (sale.quote) {
+  if (sale.quote && canSeeQuotes) {
     menu.push(
       <DropdownMenuItem key="quote" asChild>
         <Link href={`/cotizaciones?ver=${sale.quote.id}` as Route}>
@@ -140,12 +185,23 @@ export function SaleDetailPanel({
             <>
               {active ? (
                 <Badge tone={overdue ? 'danger' : tone}>
-                  {overdue ? 'Vencida' : SALE_PAYMENT_STATUS_LABEL[sale.paymentStatus]}
+                  {overdue ? 'Atrasada' : SALE_PAYMENT_STATUS_LABEL[sale.paymentStatus]}
                 </Badge>
               ) : (
                 <Badge tone="danger">Cancelada</Badge>
               )}
-              <Badge tone="neutral">{SALE_PAYMENT_METHOD_LABEL[sale.paymentMethod]}</Badge>
+              <Badge tone="neutral">
+                {sale.pendingPayment
+                  ? 'Pago pendiente'
+                  : hasPlan
+                    ? `${plan.count} ${plan.count === 1 ? 'pago' : 'pagos'}`
+                    : SALE_PAYMENT_METHOD_LABEL[sale.paymentMethod]}
+              </Badge>
+              {active && toDeliver && sale.delivery.status !== 'entregada' && (
+                <Badge tone={sale.delivery.status === 'no_entregada' ? 'danger' : 'warning'}>
+                  {DELIVERY_STATUS_LABEL[sale.delivery.status]}
+                </Badge>
+              )}
               {sale.zone && <Badge tone="info">{sale.zone.name}</Badge>}
             </>
           }
@@ -161,19 +217,44 @@ export function SaleDetailPanel({
                   ? `Venta cancelada · se devolvieron ${formatCurrency(refunded)} al cliente`
                   : 'Venta cancelada: no cuenta en ventas ni en cuentas por cobrar'
                 : sale.balance > 0
-                  ? `Pagado ${formatCurrency(sale.paidAmount)} · saldo ${formatCurrency(sale.balance)}`
+                  ? `Pagado ${formatCurrency(sale.paidAmount)} · saldo ${formatCurrency(sale.balance)}${
+                      hasPlan ? ` · ${plan.done}/${plan.count} pagos` : ''
+                    }`
                   : 'Pagada por completo'
             }
           />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @3xl/detail:grid-cols-3">
+            <PanelField label="Origen">
+              {sale.quote && canSeeQuotes ? (
+                <Link
+                  href={`/cotizaciones?ver=${sale.quote.id}` as Route}
+                  className="hover:underline"
+                >
+                  Cotización <span className="font-mono">{sale.quote.folio}</span>
+                </Link>
+              ) : sale.quoteId ? (
+                'Cotización'
+              ) : (
+                'Venta directa'
+              )}
+            </PanelField>
             <PanelField label="Fecha">
               <span className="tabular-nums">{formatDate(sale.date)}</span>
             </PanelField>
-            <PanelField label="Entregó">{sale.warehouse.name}</PanelField>
-            {sale.dueDate && (
-              <PanelField label={overdue ? 'Venció el' : 'Vence el'}>
+            <PanelField label="Entrega">
+              {toDeliver ? (
+                <span className="tabular-nums">
+                  {sale.delivery.vehicle?.name ?? 'Camioneta'}
+                  {sale.delivery.date && ` · ${formatDate(sale.delivery.date)}`}
+                </span>
+              ) : (
+                'Se la llevó'
+              )}
+            </PanelField>
+            {active && sale.balance > 0 && plan.nextDueDate && (
+              <PanelField label={overdue ? 'Atrasado desde' : 'Próximo pago'}>
                 <span className={overdue ? 'text-danger-text tabular-nums' : 'tabular-nums'}>
-                  {formatDate(sale.dueDate)}
+                  {formatDate(plan.nextDueDate)} · {formatCurrency(plan.nextDueAmount)}
                 </span>
               </PanelField>
             )}
@@ -247,6 +328,120 @@ export function SaleDetailPanel({
         </ul>
       </PanelSubCard>
 
+      {toDeliver && (
+        <PanelSubCard
+          title={`Entrega · ${DELIVERY_STATUS_LABEL[sale.delivery.status].toLowerCase()}`}
+          action={
+            canMark ? (
+              sale.delivery.status !== 'entregada' ? (
+                <PanelLinkAction icon={CircleCheck} onClick={() => markDelivered(true)}>
+                  {marking ? 'Guardando…' : 'Marcar entregada'}
+                </PanelLinkAction>
+              ) : (
+                <PanelLinkAction icon={Undo2} onClick={() => markDelivered(false)}>
+                  {marking ? 'Guardando…' : 'Desmarcar'}
+                </PanelLinkAction>
+              )
+            ) : undefined
+          }
+        >
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <PanelField label="Camioneta">{sale.delivery.vehicle?.name ?? '—'}</PanelField>
+            <PanelField label="Fecha">
+              <span className="tabular-nums">
+                {sale.delivery.date ? formatDate(sale.delivery.date) : '—'}
+              </span>
+            </PanelField>
+            <div className="col-span-2">
+              <PanelField label="Dirección">
+                {sale.delivery.address ?? <span className="text-text-tertiary">Sin dirección</span>}
+                {sale.delivery.references && (
+                  <span className="text-text-tertiary block text-xs">
+                    {sale.delivery.references}
+                  </span>
+                )}
+                {sale.delivery.location && (
+                  <a
+                    href={sale.delivery.location}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-text-secondary mt-1 inline-flex items-center gap-1 text-xs hover:underline"
+                  >
+                    <MapPin className="size-3.5" strokeWidth={1.5} />
+                    Abrir en Maps
+                  </a>
+                )}
+              </PanelField>
+            </div>
+            {sale.delivery.status === 'entregada' && sale.delivery.deliveredAt && (
+              <div className="col-span-2">
+                <PanelField label="Entregó">
+                  <span className="tabular-nums">
+                    {sale.delivery.deliveredBy ?? 'Sistema'} ·{' '}
+                    {formatDateTime(sale.delivery.deliveredAt)}
+                  </span>
+                </PanelField>
+              </div>
+            )}
+          </dl>
+        </PanelSubCard>
+      )}
+
+      {hasPlan && active && (
+        <PanelSubCard
+          title={`Plan de pagos · ${plan.done}/${plan.count}`}
+          action={
+            canReschedule ? (
+              <PanelLinkAction icon={CalendarClock} onClick={() => setRescheduling(true)}>
+                Reprogramar
+              </PanelLinkAction>
+            ) : undefined
+          }
+        >
+          <ol className="divide-border-subtle -mx-4 -mb-4 divide-y">
+            {plan.rows.map((r, i) => (
+              <li key={r.seq} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                <span className="min-w-0">
+                  <span className="text-text-primary block text-sm font-medium tabular-nums">
+                    {i + 1}. {formatDate(r.dueDate)}
+                  </span>
+                  <span
+                    className={cn(
+                      'block text-xs tabular-nums',
+                      r.state === 'atrasado'
+                        ? 'text-danger-text'
+                        : r.state === 'pagado'
+                          ? 'text-success-text'
+                          : 'text-text-tertiary',
+                    )}
+                  >
+                    {r.state === 'pagado'
+                      ? 'Pagado'
+                      : r.state === 'atrasado'
+                        ? r.covered > 0
+                          ? `Atrasado · lleva ${formatCurrency(r.covered)}`
+                          : 'Atrasado'
+                        : r.state === 'parcial'
+                          ? `Lleva ${formatCurrency(r.covered)}`
+                          : sale.pendingPayment
+                            ? 'Pago pendiente de registrar'
+                            : 'Por pagar'}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    'shrink-0 text-sm font-medium tabular-nums',
+                    r.state === 'pagado' ? 'text-text-tertiary' : 'text-text-primary',
+                  )}
+                >
+                  {formatCurrency(r.amount)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </PanelSubCard>
+      )}
+
       <PanelSubCard title="Pagos">
         {sale.payments.length === 0 ? (
           <p className="text-text-tertiary text-sm">Todavía no hay pagos registrados.</p>
@@ -311,6 +506,13 @@ export function SaleDetailPanel({
           <p className="text-text-secondary text-sm whitespace-pre-line">{sale.notes}</p>
         </PanelSubCard>
       )}
+      <RescheduleModal
+        sale={rescheduling ? sale : null}
+        today={today}
+        creditDays={sale.customer.creditDays}
+        onOpenChange={setRescheduling}
+        onSaved={() => router.refresh()}
+      />
     </DetailPanelFrame>
   );
 }

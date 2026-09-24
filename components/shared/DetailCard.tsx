@@ -4,8 +4,8 @@
  * Molde de cards del cockpit de Finanzas (UI_UX_VERCEL §Finanzas: Resumen),
  * compartido con el detalle de proyecto (09/09/2026):
  *
- *  - `DetailCard`: nivel 3 de la escala de elevación — blanco + `shadow-md`
- *    SIN borde en claro, `dark:border-border-card` en oscuro.
+ *  - `DetailCard`: superficie de vista — blanco, `rounded-3xl`, sin sombra.
+ *    Borde solo en oscuro (`dark:border-border-card`).
  *  - `DetailCardHeader`: título `text-sm font-semibold` + subline terciaria +
  *    acción contextual («Ver … ↗» o cualquier nodo) a la derecha, `p-5 pb-0`.
  *  - `DenseList` / `DenseRow`: lista densa `mt-4 divide-y border-t`, fila
@@ -26,7 +26,7 @@ import { formatCurrency } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
 
 export const DETAIL_CARD_CLASS =
-  'bg-bg-surface rounded-lg shadow-md dark:border dark:border-border-card';
+  'bg-bg-surface rounded-3xl shadow-none dark:border dark:border-border-card';
 
 /** Fila clicable de lista densa: fondo en hover y foco visible por teclado. */
 export const DENSE_ROW_CLASS =
@@ -248,7 +248,7 @@ export function KpiTile({
         aria-pressed={active}
         className={cn(
           DETAIL_CARD_CLASS,
-          'block cursor-pointer p-4 text-left transition-shadow duration-150 outline-none hover:shadow-lg focus-visible:shadow-focus motion-reduce:transition-none',
+          'block cursor-pointer p-4 text-left outline-none focus-visible:shadow-focus',
           active && 'ring-1 ring-ring/50',
           className,
         )}

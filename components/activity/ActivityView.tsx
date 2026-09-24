@@ -19,6 +19,7 @@ import {
   ShoppingCart,
   TrendingDown,
   TrendingUp,
+  Truck,
   UserRound,
   Wallet,
   type LucideIcon,
@@ -76,6 +77,20 @@ const ACTION_LABELS: Record<string, string> = {
   'egreso.registrado': 'Egreso registrado',
   'egreso.anulado': 'Egreso anulado',
   'caja.corte': 'Corte de caja',
+  'entrega.en_camino': 'Entrega en camino',
+  'entrega.marcada': 'Entrega marcada',
+  'entrega.no_entregada': 'Entrega no realizada',
+  'entrega.desmarcada': 'Entrega desmarcada',
+  'entrega.reprogramada': 'Entrega reprogramada',
+  'entrega.modificada': 'Entrega modificada',
+  'ruta.iniciada': 'Ruta iniciada',
+  'ruta.terminada': 'Ruta terminada',
+  'ruta.liquidada': 'Ruta liquidada',
+  'ruta.ordenada': 'Ruta ordenada',
+  'ruta.conductor': 'Conductor de ruta asignado',
+  'vehiculo.creado': 'Camioneta creada',
+  'vehiculo.editado': 'Camioneta editada',
+  'configuracion.entregas': 'Reglas de entrega',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -91,6 +106,9 @@ const ENTITY_LABELS: Record<string, string> = {
   income: 'Ingreso',
   expense: 'Egreso',
   cash_closing: 'Corte de caja',
+  delivery_route: 'Ruta de reparto',
+  warehouse: 'Camioneta',
+  app_settings: 'Configuración',
 };
 
 export function actionLabel(action: string): string {
@@ -118,6 +136,7 @@ function iconFor(entity: string): {
   if (entity === 'income') return { icon: TrendingUp, tone: 'success' };
   if (entity === 'expense') return { icon: TrendingDown, tone: 'warning' };
   if (entity === 'cash_closing') return { icon: Wallet, tone: 'info' };
+  if (entity === 'delivery_route' || entity === 'warehouse') return { icon: Truck, tone: 'info' };
   if (isCatalogKind(entity)) return { icon: ListTree, tone: 'neutral' };
   return { icon: Activity, tone: 'neutral' };
 }

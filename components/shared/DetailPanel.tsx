@@ -5,17 +5,16 @@
  * Pendientes, Cuentas; UI_UX_VERCEL §Finanzas), compartido con el detalle de
  * proyecto (Cotizaciones, Etapas, Cobros y pagos; 09/09/2026):
  *
- *  - `HybridSplit`: dos cards independientes (nivel 3, `shadow-md`, sin
- *    borde) separadas por `gap-4`; la lista se comprime y el panel de
- *    380/420px entra por la derecha con la transición de 300 ms. La sombra del
- *    panel va en el ENVOLTORIO que anima el ancho (overflow-hidden recortaría
- *    la del hijo). El último detalle se retiene durante la salida.
+ *  - `HybridSplit`: dos cards independientes (`rounded-3xl`, sin sombra)
+ *    separadas por `gap-4`; la lista se comprime y el panel de
+ *    380/420px entra por la derecha con la transición de 300 ms.
+ *    El último detalle se retiene durante la salida.
  *  - `DetailPanelFrame`: cuerpo scrolleable (AutoHideScrollArea) con toolbar
  *    liquid glass sticky (cerrar a la izquierda, acciones a la derecha) y
  *    vidrio inferior espejado.
  *  - `PanelHero`, `PanelHeroHead`, `PanelTile`, `PanelFoot`, `PanelSubCard`:
- *    hero plano (bg-surface sin borde ni sombra en claro), tile de monto con
- *    `shadow-md`, pie de auditoría y sub-cards planas.
+ *    hero plano (bg-surface sin borde en claro), tile de monto, pie de
+ *    auditoría y sub-cards planas. Sin sombra.
  *  - `SplitActionButton`: primario negro «Acción | ⌄» con el resto detrás del
  *    chevron (panelChrome.ts).
  */
@@ -102,7 +101,7 @@ export function HybridSplit({
           aria-hidden={!open}
           inert={!open}
           className={cn(
-            'min-h-0 min-w-0 overflow-hidden rounded-lg shadow-md transition-[width,opacity,transform,visibility] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none lg:sticky lg:top-4 lg:self-start',
+            'min-h-0 min-w-0 overflow-hidden rounded-3xl transition-[width,opacity,transform,visibility] duration-300 ease-out motion-reduce:transform-none motion-reduce:transition-none lg:sticky lg:top-4 lg:self-start',
             wide ? 'lg:min-w-0 lg:flex-1' : 'lg:shrink-0',
             open
               ? cn(
@@ -115,7 +114,7 @@ export function HybridSplit({
           {displayed && (
             <div
               className={cn(
-                'bg-bg-elevated relative flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-lg dark:border dark:border-border-card',
+                'bg-bg-overlay relative flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-3xl dark:border dark:border-border-card',
                 !wide && 'lg:w-[380px] xl:w-[420px]',
               )}
               style={{ containerType: 'inline-size', containerName }}
@@ -184,7 +183,7 @@ export function PanelHero({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('bg-bg-surface rounded-lg dark:border dark:border-border-card', className)}>
+    <div className={cn('bg-bg-surface rounded-3xl dark:border dark:border-border-card', className)}>
       {children}
     </div>
   );
@@ -227,7 +226,7 @@ export function PanelHeroHead({
   );
 }
 
-/** Tile del valor principal: mismo fondo de la card, sin borde, shadow-md. */
+/** Tile del valor principal: mismo fondo de la card, sin borde ni sombra. */
 export function PanelTile({
   label,
   value,
@@ -247,7 +246,7 @@ export function PanelTile({
   return (
     <div
       className={cn(
-        'bg-bg-surface flex flex-col gap-1 rounded-lg p-4 shadow-md dark:border dark:border-border-card',
+        'bg-bg-surface flex flex-col gap-1 rounded-3xl p-4 shadow-none dark:border dark:border-border-card',
         className,
       )}
     >
@@ -289,7 +288,7 @@ export function PanelSubCard({
 }) {
   return (
     <div
-      className={cn('bg-bg-surface rounded-lg p-4 dark:border dark:border-border-card', className)}
+      className={cn('bg-bg-surface rounded-3xl p-4 dark:border dark:border-border-card', className)}
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-text-primary text-sm font-semibold">{title}</h3>
@@ -386,16 +385,13 @@ export const TABLE_HEAD_CLASS =
   'border-border-subtle text-text-tertiary grid h-9 items-center gap-x-4 border-b px-4 text-xs';
 
 /**
- * Fila de la tabla: zebra, hover NORMAL (tinte de fondo, como Pendientes y
- * el resto de las listas; Alex 10/09: "el hover de las rows quiero que sea
- * el normal, no con el de sombra"), seleccionada con fondo + halo.
+ * Fila de la tabla: zebra, hover de tinte y seleccionada solo con fondo
+ * (sin halo) más `SelectedStripe`.
  */
 export function tableRowClass(selected: boolean, zebra: boolean): string {
   return cn(
-    'border-border-subtle relative grid min-h-16 cursor-pointer items-center gap-x-4 border-b px-4 text-left outline-none transition-[background-color,box-shadow] duration-150 last:border-0 focus-visible:shadow-focus motion-reduce:transition-none',
-    selected
-      ? 'bg-bg-elevated shadow-row-selected z-10'
-      : cn('hover:bg-row-hover', zebra && 'bg-bg-base'),
+    'border-border-subtle relative grid min-h-16 cursor-pointer items-center gap-x-4 border-b px-4 text-left outline-none transition-colors duration-150 last:border-0 focus-visible:shadow-focus motion-reduce:transition-none',
+    selected ? 'bg-bg-elevated' : cn('hover:bg-row-hover', zebra && 'bg-bg-base'),
   );
 }
 

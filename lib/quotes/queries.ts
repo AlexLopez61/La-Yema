@@ -90,6 +90,26 @@ export async function getQuote(id: string): Promise<QuoteRow | null> {
   return data ? toQuoteRow(data, todayIsoEnMexico()) : null;
 }
 
+/** Customer-scoped lookup, independent of the list's recent-document limit. */
+export async function listPendingCustomerQuotes(customerId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('quotes')
+    .select(QUOTE_SELECT)
+    .eq('customer_id', customerId)
+    .is('sale_id', null)
+    .neq('status', 'convertida')
+    .order('date', { ascending: false })
+    .order('id')
+    .limit(21);
+  if (error) throw new Error(`pending quotes: ${error.message}`);
+  const today = todayIsoEnMexico();
+  return {
+    quotes: (data ?? []).slice(0, 20).map((q) => toQuoteRow(q, today)),
+    hasMore: (data?.length ?? 0) > 20,
+  };
+}
+
 function text(value: Json | undefined): string | null {
   return typeof value === 'string' && value ? value : null;
 }

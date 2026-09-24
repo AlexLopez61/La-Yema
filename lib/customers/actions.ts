@@ -44,7 +44,7 @@ function toRow(c: ReturnType<typeof customerSchema.parse>) {
 /** Alta de cliente (tabla; RLS `clientes.crear`; folio por trigger). */
 export async function createCustomerAction(
   input: CustomerInput,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; folio: string }>> {
   const auth = await requirePermission('clientes.crear');
   if (!auth.ok) return auth;
 
@@ -65,7 +65,8 @@ export async function createCustomerAction(
     folio: data.folio,
   });
   revalidatePath(PATH);
-  return ok({ id: data.id });
+  revalidatePath('/ubicaciones');
+  return ok({ id: data.id, folio: data.folio });
 }
 
 /** Edición de cliente (RLS `clientes.editar`; el trigger impide tocar `is_active`). */
@@ -91,6 +92,7 @@ export async function updateCustomerAction(
 
   await logActivity(supabase, 'cliente.editado', 'customer', id, { name: rest.name });
   revalidatePath(PATH);
+  revalidatePath('/ubicaciones');
   return ok(undefined);
 }
 
@@ -122,5 +124,6 @@ export async function setCustomerActiveAction(
     },
   );
   revalidatePath(PATH);
+  revalidatePath('/ubicaciones');
   return ok(undefined);
 }

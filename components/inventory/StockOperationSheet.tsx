@@ -191,9 +191,9 @@ function OperationForm({
 
   const bodega = warehouses.find((w) => w.kind === 'bodega') ?? warehouses[0];
   const mine = warehouses.find((w) => w.id === defaultWarehouseId);
-  // Traslado: lo habitual es cargar el vehículo desde la bodega.
+  // Las camionetas no guardan inventario (solo reparten lo vendido): un traslado
+  // siempre llega a una bodega; desde una camioneta solo se vacía lo heredado.
   const initialFrom = operation === 'traslado' ? bodega : (mine ?? bodega);
-  const initialTo = operation === 'traslado' && mine && mine.id !== initialFrom?.id ? mine : null;
 
   const {
     register,
@@ -207,7 +207,7 @@ function OperationForm({
     defaultValues: {
       productId: products.length === 1 ? products[0]!.id : '',
       warehouseId: initialFrom?.id ?? '',
-      toWarehouseId: initialTo?.id ?? '',
+      toWarehouseId: '',
       direction: 'in',
       qty: '',
       presentationId: '',
@@ -306,9 +306,9 @@ function OperationForm({
     onDone();
   }
 
-  const warehouseOptions = (exclude?: string) =>
+  const warehouseOptions = (exclude?: string, onlyBodegas = false) =>
     warehouses
-      .filter((w) => w.id !== exclude)
+      .filter((w) => w.id !== exclude && (!onlyBodegas || w.kind === 'bodega'))
       .map((w) => (
         <SelectItem key={w.id} value={w.id} textValue={w.name}>
           {w.name}
@@ -436,7 +436,7 @@ function OperationForm({
                     >
                       <SelectValue placeholder="Elige el destino" />
                     </SelectTrigger>
-                    <SelectContent>{warehouseOptions(warehouseId)}</SelectContent>
+                    <SelectContent>{warehouseOptions(warehouseId, true)}</SelectContent>
                   </Select>
                 )}
               />

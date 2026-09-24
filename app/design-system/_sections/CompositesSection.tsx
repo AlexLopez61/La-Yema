@@ -102,7 +102,7 @@ export function CompositesSection() {
       <Subsection
         id="cards"
         title="Cards de vista (nivel 3) y cards planas (nivel 0)"
-        caption="DetailCard = bg-bg-surface rounded-lg shadow-md + borde solo en oscuro. DetailCardHeader lleva título semibold, subline terciaria y enlace «Ver … ↗». Un KpiTile dentro de otra card se demota a nivel 0 con className (sin sombra, borde subtle): nunca dos sombras apiladas. Nada vive en el nivel 2 retirado (shadow-sm + border-card) ni en shadow-xs."
+        caption="DetailCard = bg-bg-surface rounded-3xl sin sombra + borde solo en oscuro. DetailCardHeader lleva título semibold, subline terciaria y enlace «Ver … ↗». Un KpiTile dentro de otra card se demota a nivel 0 con className (borde subtle): nunca dos sombras apiladas. Nada vive en el nivel 2 retirado (shadow-sm + border-card) ni en shadow-xs."
       >
         <div className="space-y-4">
           <div className="flex justify-end">
@@ -174,7 +174,7 @@ export function CompositesSection() {
       <Subsection
         id="tabla"
         title="Tabla estilo deployments (M1) y Table de shadcn"
-        caption="Card nivel 3 con TABLE_HEAD_CLASS (h-9, text-xs terciario, sin fondo) + tableRowClass(selected, zebra) + TableFooter. Columna principal con IconCircle, nombre font-medium y subline «tipo · Creado el dd/MM/yyyy por Nombre»; estado como punto + texto; folio font-mono; monto a la derecha tabular-nums. La fila seleccionada lleva bg-bg-elevated + halo + SelectedStripe. La primitiva Table de shadcn queda para tablas simples dentro de modales (Concepto / Monto con fila total)."
+        caption="Card nivel 3 con TABLE_HEAD_CLASS (h-9, text-xs terciario, sin fondo) + tableRowClass(selected, zebra) + TableFooter. Columna principal con IconCircle, nombre font-medium y subline «tipo · Creado el dd/MM/yyyy por Nombre»; estado como punto + texto; folio font-mono; monto a la derecha tabular-nums. La fila seleccionada lleva bg-bg-elevated + SelectedStripe, sin halo. La primitiva Table de shadcn queda para tablas simples dentro de modales (Concepto / Monto con fila total)."
       >
         <div className="space-y-6">
           <div className="space-y-4">
@@ -237,7 +237,7 @@ function ElevationContrast() {
           Todo contenedor de vista: card de tabla, tile, panel derecho.
         </p>
         <code className="mt-3 block font-mono text-[11px] text-text-tertiary">
-          bg-bg-surface rounded-lg shadow-md dark:border dark:border-border-card
+          bg-bg-surface rounded-3xl shadow-none dark:border dark:border-border-card
         </code>
       </div>
       <div className="rounded-lg bg-bg-elevated p-4 dark:border dark:border-border-card">

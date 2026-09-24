@@ -51,6 +51,34 @@ export type Database = {
           },
         ]
       }
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cash_closings: {
         Row: {
           card_sales: number
@@ -108,6 +136,61 @@ export type Database = {
             foreignKeyName: "cash_closings_user_id_fkey"
             columns: ["user_id"]
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_addresses: {
+        Row: {
+          address: string | null
+          created_at: string
+          customer_id: string
+          delivery_references: string | null
+          id: string
+          is_active: boolean
+          is_default: boolean
+          label: string
+          location: string | null
+          updated_at: string
+          zone_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          customer_id: string
+          delivery_references?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          label?: string
+          location?: string | null
+          updated_at?: string
+          zone_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          customer_id?: string
+          delivery_references?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          label?: string
+          location?: string | null
+          updated_at?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_addresses_customer_id_fkey"
+            columns: ["customer_id"]
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_zone_id_fkey"
+            columns: ["zone_id"]
+            referencedRelation: "zones"
             referencedColumns: ["id"]
           },
         ]
@@ -272,6 +355,158 @@ export type Database = {
             foreignKeyName: "customers_zone_id_fkey"
             columns: ["zone_id"]
             referencedRelation: "zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_events: {
+        Row: {
+          accuracy_m: number | null
+          amount: number | null
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          kind: string
+          lat: number | null
+          lng: number | null
+          method: Database["public"]["Enums"]["money_method"] | null
+          notes: string | null
+          reason: string | null
+          route_id: string | null
+          sale_id: string
+          user_id: string | null
+        }
+        Insert: {
+          accuracy_m?: number | null
+          amount?: number | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind: string
+          lat?: number | null
+          lng?: number | null
+          method?: Database["public"]["Enums"]["money_method"] | null
+          notes?: string | null
+          reason?: string | null
+          route_id?: string | null
+          sale_id: string
+          user_id?: string | null
+        }
+        Update: {
+          accuracy_m?: number | null
+          amount?: number | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind?: string
+          lat?: number | null
+          lng?: number | null
+          method?: Database["public"]["Enums"]["money_method"] | null
+          notes?: string | null
+          reason?: string | null
+          route_id?: string | null
+          sale_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_events_route_id_fkey"
+            columns: ["route_id"]
+            referencedRelation: "delivery_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_events_sale_id_fkey"
+            columns: ["sale_id"]
+            referencedRelation: "receivables"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "delivery_events_sale_id_fkey"
+            columns: ["sale_id"]
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_events_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_routes: {
+        Row: {
+          cash_counted: number | null
+          cash_difference: number | null
+          cash_expected: number | null
+          created_at: string
+          date: string
+          driver_id: string | null
+          finished_at: string | null
+          id: string
+          loaded_at: string | null
+          settled_at: string | null
+          settled_by: string | null
+          settlement_notes: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["delivery_route_status"]
+          updated_at: string
+          vehicle_id: string
+        }
+        Insert: {
+          cash_counted?: number | null
+          cash_difference?: never
+          cash_expected?: number | null
+          created_at?: string
+          date: string
+          driver_id?: string | null
+          finished_at?: string | null
+          id?: string
+          loaded_at?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
+          settlement_notes?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["delivery_route_status"]
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          cash_counted?: number | null
+          cash_difference?: never
+          cash_expected?: number | null
+          created_at?: string
+          date?: string
+          driver_id?: string | null
+          finished_at?: string | null
+          id?: string
+          loaded_at?: string | null
+          settled_at?: string | null
+          settled_by?: string | null
+          settlement_notes?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["delivery_route_status"]
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_routes_driver_id_fkey"
+            columns: ["driver_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_routes_settled_by_fkey"
+            columns: ["settled_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_routes_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
         ]
@@ -597,6 +832,7 @@ export type Database = {
           cash_closing_id: string | null
           created_at: string
           date: string
+          delivery_route_id: string | null
           expense_id: string | null
           id: string
           income_id: string | null
@@ -614,6 +850,7 @@ export type Database = {
           cash_closing_id?: string | null
           created_at?: string
           date?: string
+          delivery_route_id?: string | null
           expense_id?: string | null
           id?: string
           income_id?: string | null
@@ -631,6 +868,7 @@ export type Database = {
           cash_closing_id?: string | null
           created_at?: string
           date?: string
+          delivery_route_id?: string | null
           expense_id?: string | null
           id?: string
           income_id?: string | null
@@ -648,6 +886,12 @@ export type Database = {
             foreignKeyName: "payments_cash_closing_id_fkey"
             columns: ["cash_closing_id"]
             referencedRelation: "cash_closings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_delivery_route_id_fkey"
+            columns: ["delivery_route_id"]
+            referencedRelation: "delivery_routes"
             referencedColumns: ["id"]
           },
           {
@@ -1202,6 +1446,46 @@ export type Database = {
         }
         Relationships: []
       }
+      sale_installments: {
+        Row: {
+          amount: number
+          created_at: string
+          due_date: string
+          id: string
+          sale_id: string
+          seq: number
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          due_date: string
+          id?: string
+          sale_id: string
+          seq: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_date?: string
+          id?: string
+          sale_id?: string
+          seq?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_installments_sale_id_fkey"
+            columns: ["sale_id"]
+            referencedRelation: "receivables"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "sale_installments_sale_id_fkey"
+            columns: ["sale_id"]
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_lines: {
         Row: {
           factor: number
@@ -1283,6 +1567,22 @@ export type Database = {
           created_at: string
           customer_id: string
           date: string
+          delivered_at: string | null
+          delivered_by: string | null
+          delivery_address: string | null
+          delivery_address_id: string | null
+          delivery_date: string | null
+          delivery_failed_reason: string | null
+          delivery_kind: Database["public"]["Enums"]["delivery_kind"]
+          delivery_location: string | null
+          delivery_notes: string | null
+          delivery_photo_path: string | null
+          delivery_received_by: string | null
+          delivery_references: string | null
+          delivery_signature_path: string | null
+          delivery_status: Database["public"]["Enums"]["delivery_status"]
+          delivery_status_at: string | null
+          delivery_stop_order: number | null
           due_date: string | null
           folio: string
           global_discount: number
@@ -1291,12 +1591,14 @@ export type Database = {
           paid_amount: number
           payment_method: Database["public"]["Enums"]["sale_payment_method"]
           payment_status: Database["public"]["Enums"]["sale_payment_status"]
+          pending_payment: boolean
           quote_id: string | null
           status: Database["public"]["Enums"]["sale_status"]
           subtotal: number
           total: number
           updated_at: string
           user_id: string | null
+          vehicle_id: string | null
           warehouse_id: string
           zone_id: string | null
         }
@@ -1307,6 +1609,22 @@ export type Database = {
           created_at?: string
           customer_id: string
           date?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivery_address?: string | null
+          delivery_address_id?: string | null
+          delivery_date?: string | null
+          delivery_failed_reason?: string | null
+          delivery_kind?: Database["public"]["Enums"]["delivery_kind"]
+          delivery_location?: string | null
+          delivery_notes?: string | null
+          delivery_photo_path?: string | null
+          delivery_received_by?: string | null
+          delivery_references?: string | null
+          delivery_signature_path?: string | null
+          delivery_status?: Database["public"]["Enums"]["delivery_status"]
+          delivery_status_at?: string | null
+          delivery_stop_order?: number | null
           due_date?: string | null
           folio: string
           global_discount?: number
@@ -1315,12 +1633,14 @@ export type Database = {
           paid_amount?: number
           payment_method: Database["public"]["Enums"]["sale_payment_method"]
           payment_status?: Database["public"]["Enums"]["sale_payment_status"]
+          pending_payment?: boolean
           quote_id?: string | null
           status?: Database["public"]["Enums"]["sale_status"]
           subtotal?: number
           total?: number
           updated_at?: string
           user_id?: string | null
+          vehicle_id?: string | null
           warehouse_id: string
           zone_id?: string | null
         }
@@ -1331,6 +1651,22 @@ export type Database = {
           created_at?: string
           customer_id?: string
           date?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivery_address?: string | null
+          delivery_address_id?: string | null
+          delivery_date?: string | null
+          delivery_failed_reason?: string | null
+          delivery_kind?: Database["public"]["Enums"]["delivery_kind"]
+          delivery_location?: string | null
+          delivery_notes?: string | null
+          delivery_photo_path?: string | null
+          delivery_received_by?: string | null
+          delivery_references?: string | null
+          delivery_signature_path?: string | null
+          delivery_status?: Database["public"]["Enums"]["delivery_status"]
+          delivery_status_at?: string | null
+          delivery_stop_order?: number | null
           due_date?: string | null
           folio?: string
           global_discount?: number
@@ -1339,12 +1675,14 @@ export type Database = {
           paid_amount?: number
           payment_method?: Database["public"]["Enums"]["sale_payment_method"]
           payment_status?: Database["public"]["Enums"]["sale_payment_status"]
+          pending_payment?: boolean
           quote_id?: string | null
           status?: Database["public"]["Enums"]["sale_status"]
           subtotal?: number
           total?: number
           updated_at?: string
           user_id?: string | null
+          vehicle_id?: string | null
           warehouse_id?: string
           zone_id?: string | null
         }
@@ -1362,6 +1700,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sales_delivered_by_fkey"
+            columns: ["delivered_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_delivery_address_id_fkey"
+            columns: ["delivery_address_id"]
+            referencedRelation: "customer_addresses"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sales_quote_id_fkey"
             columns: ["quote_id"]
             referencedRelation: "quotes"
@@ -1371,6 +1721,12 @@ export type Database = {
             foreignKeyName: "sales_user_id_fkey"
             columns: ["user_id"]
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
           {
@@ -1517,30 +1873,61 @@ export type Database = {
       }
       warehouses: {
         Row: {
+          brand: string | null
+          color: string | null
           created_at: string
+          driver_id: string | null
           id: string
           is_active: boolean
           kind: Database["public"]["Enums"]["warehouse_kind"]
+          model: string | null
           name: string
+          notes: string | null
+          photo_path: string | null
+          plates: string | null
           updated_at: string
+          year: number | null
         }
         Insert: {
+          brand?: string | null
+          color?: string | null
           created_at?: string
+          driver_id?: string | null
           id?: string
           is_active?: boolean
           kind?: Database["public"]["Enums"]["warehouse_kind"]
+          model?: string | null
           name: string
+          notes?: string | null
+          photo_path?: string | null
+          plates?: string | null
           updated_at?: string
+          year?: number | null
         }
         Update: {
+          brand?: string | null
+          color?: string | null
           created_at?: string
+          driver_id?: string | null
           id?: string
           is_active?: boolean
           kind?: Database["public"]["Enums"]["warehouse_kind"]
+          model?: string | null
           name?: string
+          notes?: string | null
+          photo_path?: string | null
+          plates?: string | null
           updated_at?: string
+          year?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "warehouses_driver_id_fkey"
+            columns: ["driver_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       zones: {
         Row: {
@@ -1643,34 +2030,16 @@ export type Database = {
           days_late: number | null
           due_date: string | null
           folio: string | null
+          installments_count: number | null
+          installments_done: number | null
+          next_due_amount: number | null
+          next_due_date: string | null
+          overdue_amount: number | null
           paid_amount: number | null
+          pending_payment: boolean | null
           sale_id: string | null
           status: string | null
           total: number | null
-        }
-        Insert: {
-          balance?: never
-          customer_id?: string | null
-          date?: string | null
-          days_late?: never
-          due_date?: string | null
-          folio?: string | null
-          paid_amount?: number | null
-          sale_id?: string | null
-          status?: never
-          total?: number | null
-        }
-        Update: {
-          balance?: never
-          customer_id?: string | null
-          date?: string | null
-          days_late?: never
-          due_date?: string | null
-          folio?: string | null
-          paid_amount?: number | null
-          sale_id?: string | null
-          status?: never
-          total?: number | null
         }
         Relationships: [
           {
@@ -1770,10 +2139,23 @@ export type Database = {
         }
         Returns: undefined
       }
+      apply_sale_delivery: {
+        Args: { p_header: Json; p_new?: boolean; p_sale_id: string }
+        Returns: undefined
+      }
+      archive_customer_address: { Args: { p_id: string }; Returns: undefined }
       assert_manageable_level: { Args: { p_level: number }; Returns: undefined }
       assert_permission: { Args: { p_key: string }; Returns: undefined }
+      assert_route_actor: {
+        Args: { p_date: string; p_vehicle: string }
+        Returns: undefined
+      }
       assert_stock_for: {
         Args: { p_needs: Json; p_warehouse_id: string }
+        Returns: undefined
+      }
+      assign_route_driver: {
+        Args: { p_date: string; p_driver: string; p_vehicle: string }
         Returns: undefined
       }
       business_today: { Args: Record<PropertyKey, never>; Returns: string }
@@ -1809,6 +2191,20 @@ export type Database = {
         }
         Returns: Json
       }
+      collect_delivery_payment: {
+        Args: {
+          p_amount: number
+          p_method: Database["public"]["Enums"]["money_method"]
+          p_notes?: string
+          p_sale_id: string
+          payload?: Json
+        }
+        Returns: Json
+      }
+      complete_delivery: {
+        Args: { p_sale_id: string; payload?: Json }
+        Returns: Json
+      }
       convert_quote_to_sale: {
         Args: { p_payment?: Json; p_quote_id: string; p_warehouse_id: string }
         Returns: Json
@@ -1828,12 +2224,108 @@ export type Database = {
         Returns: Json
       }
       current_role_level: { Args: Record<PropertyKey, never>; Returns: number }
+      customer_overdue: {
+        Args: { p_customer_id: string; p_except_sale?: string }
+        Returns: {
+          amount: number
+          days: number
+        }[]
+      }
       dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      delivery_board: { Args: { p_date: string }; Returns: Json }
+      delivery_receipt: { Args: { p_sale_id: string }; Returns: Json }
+      delivery_sale_for_update: {
+        Args: { p_sale_id: string }
+        Returns: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          created_at: string
+          customer_id: string
+          date: string
+          delivered_at: string | null
+          delivered_by: string | null
+          delivery_address: string | null
+          delivery_address_id: string | null
+          delivery_date: string | null
+          delivery_failed_reason: string | null
+          delivery_kind: Database["public"]["Enums"]["delivery_kind"]
+          delivery_location: string | null
+          delivery_notes: string | null
+          delivery_photo_path: string | null
+          delivery_received_by: string | null
+          delivery_references: string | null
+          delivery_signature_path: string | null
+          delivery_status: Database["public"]["Enums"]["delivery_status"]
+          delivery_status_at: string | null
+          delivery_stop_order: number | null
+          due_date: string | null
+          folio: string
+          global_discount: number
+          id: string
+          notes: string | null
+          paid_amount: number
+          payment_method: Database["public"]["Enums"]["sale_payment_method"]
+          payment_status: Database["public"]["Enums"]["sale_payment_status"]
+          pending_payment: boolean
+          quote_id: string | null
+          status: Database["public"]["Enums"]["sale_status"]
+          subtotal: number
+          total: number
+          updated_at: string
+          user_id: string | null
+          vehicle_id: string | null
+          warehouse_id: string
+          zone_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sales"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      delivery_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      ensure_delivery_route: {
+        Args: { p_date: string; p_vehicle: string }
+        Returns: {
+          cash_counted: number | null
+          cash_difference: number | null
+          cash_expected: number | null
+          created_at: string
+          date: string
+          driver_id: string | null
+          finished_at: string | null
+          id: string
+          loaded_at: string | null
+          settled_at: string | null
+          settled_by: string | null
+          settlement_notes: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["delivery_route_status"]
+          updated_at: string
+          vehicle_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "delivery_routes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      finish_delivery_route: {
+        Args: { p_date: string; p_vehicle: string }
+        Returns: undefined
+      }
       get_public_quote: { Args: { p_token: string }; Returns: Json }
       global_search: { Args: { p_query: string }; Returns: Json }
       has_any_permission: { Args: { p_keys: string[] }; Returns: boolean }
       has_permission: { Args: { p_key: string }; Returns: boolean }
       is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      jsonb_number_in: {
+        Args: { p_max: number; p_min: number; p_value: Json }
+        Returns: number
+      }
       lock_stock: {
         Args: { p_product_id: string; p_warehouse_id: string }
         Returns: number
@@ -1847,9 +2339,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      log_delivery_event: {
+        Args: {
+          p_amount?: number
+          p_details?: Json
+          p_kind: string
+          p_method?: Database["public"]["Enums"]["money_method"]
+          p_payload: Json
+          p_route_id: string
+          p_sale_id: string
+        }
+        Returns: undefined
+      }
       mark_quote_sent: { Args: { p_id: string }; Returns: undefined }
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
+      normalize_schedule: {
+        Args: { p_sale_date: string; p_schedule: Json; p_total: number }
+        Returns: Json
+      }
       price_document_lines: {
         Args: { p_customer_id: string; p_lines: Json; p_old_lines?: Json }
         Returns: Json
@@ -1869,6 +2377,16 @@ export type Database = {
           p_amount: number
           p_method: Database["public"]["Enums"]["money_method"]
           p_notes?: string
+          p_sale_id: string
+        }
+        Returns: Json
+      }
+      register_payment_core: {
+        Args: {
+          p_amount: number
+          p_method: Database["public"]["Enums"]["money_method"]
+          p_notes: string
+          p_route_id: string
           p_sale_id: string
         }
         Returns: Json
@@ -1948,6 +2466,19 @@ export type Database = {
           total: number
         }[]
       }
+      reschedule_delivery: {
+        Args: {
+          p_date: string
+          p_reason?: string
+          p_sale_id: string
+          p_vehicle_id?: string
+        }
+        Returns: Json
+      }
+      reschedule_sale: {
+        Args: { p_reason: string; p_sale_id: string; p_schedule: Json }
+        Returns: Json
+      }
       resolve_price: {
         Args: {
           p_customer_id: string
@@ -1972,7 +2503,12 @@ export type Database = {
         }
         Returns: Json
       }
+      route_driver: {
+        Args: { p_date: string; p_vehicle: string }
+        Returns: string
+      }
       sale_net_paid: { Args: { p_sale_id: string }; Returns: number }
+      save_customer_address: { Args: { payload: Json }; Returns: Json }
       save_customer_price: {
         Args: {
           p_customer_id: string
@@ -1985,6 +2521,7 @@ export type Database = {
         }
         Returns: string
       }
+      save_delivery_settings: { Args: { payload: Json }; Returns: Json }
       save_presentation: {
         Args: {
           p_factor: number
@@ -2009,9 +2546,14 @@ export type Database = {
         }
         Returns: string
       }
+      save_vehicle: { Args: { payload: Json }; Returns: string }
       set_customer_price_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
+      }
+      set_delivery_status: {
+        Args: { p_sale_id: string; p_status: string; payload?: Json }
+        Returns: Json
       }
       set_presentation_active: {
         Args: { p_active: boolean; p_id: string }
@@ -2021,9 +2563,26 @@ export type Database = {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
+      set_route_order: {
+        Args: { p_date: string; p_sale_ids: string[]; p_vehicle: string }
+        Returns: undefined
+      }
+      set_sale_delivered: {
+        Args: { p_delivered?: boolean; p_sale_id: string }
+        Returns: undefined
+      }
       set_supplier_products: {
         Args: { p_product_ids: string[]; p_supplier_id: string }
         Returns: undefined
+      }
+      settle_delivery_route: {
+        Args: {
+          p_counted: number
+          p_date: string
+          p_notes?: string
+          p_vehicle: string
+        }
+        Returns: Json
       }
       shrinkage_internal: {
         Args: {
@@ -2037,6 +2596,10 @@ export type Database = {
         }
         Returns: Json
       }
+      start_delivery_route: {
+        Args: { p_date: string; p_vehicle: string }
+        Returns: undefined
+      }
       transfer_stock: {
         Args: {
           p_from_warehouse_id: string
@@ -2049,12 +2612,27 @@ export type Database = {
       }
       unit_label: { Args: { p_n: number; p_unit: string }; Returns: string }
       update_sale: { Args: { payload: Json }; Returns: Json }
+      update_sale_delivery: {
+        Args: { p_sale_id: string; payload: Json }
+        Returns: undefined
+      }
       void_cash_entry: {
         Args: { p_id: string; p_kind: string; p_reason: string }
         Returns: undefined
       }
+      write_installments: {
+        Args: { p_sale_id: string; p_schedule: Json }
+        Returns: undefined
+      }
     }
     Enums: {
+      delivery_kind: "mostrador" | "domicilio"
+      delivery_route_status: "planeada" | "en_ruta" | "terminada"
+      delivery_status:
+        | "por_entregar"
+        | "en_camino"
+        | "entregada"
+        | "no_entregada"
       inventory_movement_kind:
         | "compra"
         | "venta"
@@ -2199,6 +2777,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      delivery_kind: ["mostrador", "domicilio"],
+      delivery_route_status: ["planeada", "en_ruta", "terminada"],
+      delivery_status: [
+        "por_entregar",
+        "en_camino",
+        "entregada",
+        "no_entregada",
+      ],
       inventory_movement_kind: [
         "compra",
         "venta",

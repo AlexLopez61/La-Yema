@@ -52,6 +52,46 @@ function noDuplicateLines(v: { lines: { presentationId: string }[] }, ctx: z.Ref
   });
 }
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha');
+
+/** Plan de pagos: fechas y montos que suman el total (el servidor lo valida). */
+const scheduleSchema = z
+  .array(z.object({ dueDate: isoDate, amount: positiveNumber('Monto') }))
+  .min(1, 'Agrega al menos una fecha')
+  .max(36, 'Máximo 36 pagos');
+
+/** Cómo se entrega: mostrador (se la lleva) o a domicilio con una camioneta. */
+export const deliveryFields = {
+  deliveryKind: z.enum(['mostrador', 'domicilio']).optional(),
+  vehicleId: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.uuid('Elige la camioneta').optional(),
+  ),
+  deliveryDate: z.preprocess((v) => (v === '' ? undefined : v), isoDate.optional()),
+  deliveryAddress: optionalText(300, 'Dirección'),
+  deliveryReferences: optionalText(300, 'Referencias'),
+  deliveryLocation: optionalText(500, 'Ubicación'),
+  /** Una dirección guardada del cliente; sin ella se usan los campos escritos. */
+  deliveryAddressId: z.preprocess((v) => (v === '' ? undefined : v), z.uuid().optional()),
+  /** Zona de una dirección escrita a mano. */
+  deliveryZoneId: z.preprocess((v) => (v === '' ? undefined : v), z.uuid().optional()),
+  /** Con nombre, la dirección escrita se guarda en el cliente. */
+  saveAddressLabel: optionalText(60, 'Nombre de la dirección'),
+};
+
+function deliveryNeedsVehicle(
+  v: { deliveryKind?: string; vehicleId?: string },
+  ctx: z.RefinementCtx,
+): void {
+  if (v.deliveryKind === 'domicilio' && !v.vehicleId) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['vehicleId'],
+      message: 'Elige la camioneta que entrega',
+    });
+  }
+}
+
 /** Pago de una venta nueva o de una cotización que se convierte. */
 const paymentFields = {
   paymentMethod: z.enum(
@@ -65,6 +105,10 @@ const paymentFields = {
   ),
   /** El usuario con `ventas.exceder_credito` confirmó vender sobre el límite. */
   allowOverCredit: z.boolean().optional(),
+  /** Crédito: un solo pago por el total, hoy, que todavía no se registra. */
+  pendingPayment: z.boolean().optional(),
+  /** Crédito: plan de pagos; sin él, un pago a fecha + días de crédito. */
+  schedule: scheduleSchema.optional(),
 };
 
 function initialPaymentNeedsMethod(
@@ -85,13 +129,20 @@ export const saleSchema = z
     customerId: z.uuid('Elige un cliente'),
     warehouseId: z.uuid('Elige el almacén que entrega'),
     ...paymentFields,
+    ...deliveryFields,
     ...lineFields,
   })
   .superRefine((v, ctx) => {
     noDuplicateLines(v, ctx);
     initialPaymentNeedsMethod(v, ctx);
+    deliveryNeedsVehicle(v, ctx);
   });
 export type SaleInput = z.input<typeof saleSchema>;
+
+/** Shared note capture, before choosing delivery and payment at checkout. */
+export const saleNoteSchema = z
+  .object({ customerId: z.uuid('Elige un cliente'), ...lineFields })
+  .superRefine(noDuplicateLines);
 
 const optionalMoneyMethod = z.preprocess(
   (v) => (v === '' || v === undefined ? null : v),
@@ -117,9 +168,29 @@ export const convertQuoteSchema = z
     quoteId: z.uuid(),
     warehouseId: z.uuid('Elige el almacén que entrega'),
     ...paymentFields,
+    ...deliveryFields,
   })
-  .superRefine((v, ctx) => initialPaymentNeedsMethod(v, ctx));
+  .superRefine((v, ctx) => {
+    initialPaymentNeedsMethod(v, ctx);
+    deliveryNeedsVehicle(v, ctx);
+  });
 export type ConvertQuoteInput = z.input<typeof convertQuoteSchema>;
+
+export const rescheduleSchema = z.object({
+  saleId: z.uuid(),
+  schedule: scheduleSchema,
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Explica por qué se reprograma')
+    .max(300, 'Máximo 300 caracteres'),
+});
+export type RescheduleInput = z.input<typeof rescheduleSchema>;
+
+export const saleDeliverySchema = z
+  .object({ saleId: z.uuid(), ...deliveryFields })
+  .superRefine((v, ctx) => deliveryNeedsVehicle(v, ctx));
+export type SaleDeliveryInput = z.input<typeof saleDeliverySchema>;
 
 export const paymentSchema = z.object({
   saleId: z.uuid(),

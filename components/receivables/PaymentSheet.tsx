@@ -13,6 +13,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
+import type { ActionResult } from '@/lib/actionResult';
 import {
   CHIP_ACTIVE,
   CHIP_CLASS,
@@ -37,23 +38,33 @@ import { MONEY_METHOD_LABEL, MONEY_METHODS, type MoneyMethod } from '@/lib/finan
 import { formatCurrency } from '@/lib/i18n/formatters';
 import { registerPaymentAction } from '@/lib/sales/actions';
 import type { PaymentTarget } from '@/lib/sales/model';
-import { paymentSchema } from '@/lib/sales/schemas';
+import { paymentSchema, type PaymentInput } from '@/lib/sales/schemas';
 import { cn } from '@/lib/utils';
 
 const FORM_ID = 'payment-form';
 
 type FormValues = { amount: string; method: MoneyMethod | ''; notes: string };
 
+/** Acción que registra el cobro; por defecto el abono de Cuentas por cobrar. */
+type SubmitPayment = (input: PaymentInput) => Promise<ActionResult<{ balance: number }>>;
+
 export function PaymentSheet({
   open,
   target,
   onOpenChange,
   onSaved,
+  title = 'Registrar abono',
+  submitLabel = 'Registrar abono',
+  submit = registerPaymentAction,
 }: {
   open: boolean;
   target: PaymentTarget | null;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
+  /** Entregas lo usa para cobrar en la ruta (`collectDeliveryPaymentAction`). */
+  title?: string;
+  submitLabel?: string;
+  submit?: SubmitPayment;
 }) {
   const [pending, setPending] = React.useState(false);
 
@@ -61,7 +72,7 @@ export function PaymentSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="gap-0 sm:max-w-md">
         <SheetHeader className="border-border-subtle border-b px-6 py-4 pr-12">
-          <SheetTitle className="text-base font-semibold">Registrar abono</SheetTitle>
+          <SheetTitle className="text-base font-semibold">{title}</SheetTitle>
           <SheetDescription>
             {target ? `${target.customerName} · venta ${target.folio}` : ''}
           </SheetDescription>
@@ -71,6 +82,7 @@ export function PaymentSheet({
           <PaymentForm
             key={target.saleId}
             target={target}
+            submitPayment={submit}
             onPending={setPending}
             onSaved={() => {
               onSaved();
@@ -84,7 +96,7 @@ export function PaymentSheet({
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={pending}>
-            {pending ? 'Registrando…' : 'Registrar abono'}
+            {pending ? 'Registrando…' : submitLabel}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -94,10 +106,12 @@ export function PaymentSheet({
 
 function PaymentForm({
   target,
+  submitPayment,
   onPending,
   onSaved,
 }: {
   target: PaymentTarget;
+  submitPayment: SubmitPayment;
   onPending: (pending: boolean) => void;
   onSaved: () => void;
 }) {
@@ -127,7 +141,7 @@ function PaymentForm({
     }
     onPending(true);
     setAlert({ status: 'success' });
-    const res = await registerPaymentAction({
+    const res = await submitPayment({
       saleId: target.saleId,
       amount: values.amount,
       method: values.method as MoneyMethod,

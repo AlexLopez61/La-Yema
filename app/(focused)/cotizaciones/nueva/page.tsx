@@ -3,11 +3,12 @@ import type { Metadata } from 'next';
 import { QuoteForm } from '@/components/quotes/QuoteForm';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
 import { todayIsoEnMexico } from '@/lib/i18n/formatters';
-import { loadQuoteFormData } from '@/lib/quotes/formData';
+import { loadNoteSaleData, loadQuoteFormData } from '@/lib/quotes/formData';
 import { newQuoteValues, quoteToFormValues } from '@/lib/quotes/formValues';
 import { getQuote } from '@/lib/quotes/queries';
+import { listWarehouses } from '@/lib/inventory/queries';
 
-export const metadata: Metadata = { title: 'Nueva cotización' };
+export const metadata: Metadata = { title: 'Nueva nota · Cotización' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,9 +26,15 @@ export default async function NuevaCotizacionPage({
   const { desde, cliente } = await searchParams;
   const today = todayIsoEnMexico();
 
-  const [data, source] = await Promise.all([
+  const canSell = profile.permissions.includes('ventas.crear');
+  const canConvert = profile.permissions.includes('cotizaciones.convertir');
+  const [data, source, warehouses, sale] = await Promise.all([
     loadQuoteFormData(),
     desde && UUID.test(desde) ? getQuote(desde) : null,
+    canSell || canConvert ? listWarehouses() : Promise.resolve([]),
+    canSell
+      ? loadNoteSaleData({ canSeeStock: profile.permissions.includes('inventario.ver') })
+      : Promise.resolve({ credit: {}, stock: {} }),
   ]);
   const customerIds = new Set(data.customers.map((c) => c.id));
 
@@ -49,8 +56,23 @@ export default async function NuevaCotizacionPage({
       quote={null}
       customers={data.customers}
       presentations={data.presentations}
+      zones={data.zones}
+      customerTypes={data.customerTypes}
       canChangePrice={profile.permissions.includes('ventas.cambiar_precio')}
       initialValues={initialValues}
+      noteOptions={{
+        initialMode: 'quote',
+        canSell,
+        canSaveQuote: true,
+        canSeeQuotes: profile.permissions.includes('cotizaciones.ver'),
+        canConvert,
+        canEditQuotes: profile.permissions.includes('cotizaciones.editar'),
+        warehouses: warehouses.filter((warehouse) => warehouse.isActive),
+        defaultWarehouseId: profile.defaultWarehouseId,
+        canExceedCredit: profile.permissions.includes('ventas.exceder_credito'),
+        credit: sale.credit,
+        stock: sale.stock,
+      }}
     />
   );
 }

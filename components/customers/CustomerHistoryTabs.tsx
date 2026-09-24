@@ -219,7 +219,7 @@ export function CustomerDebtsTab({
           valueClassName={overdueBalance > 0 ? 'text-danger-text' : undefined}
           sub={
             overdueBalance > 0
-              ? `${formatCurrency(overdueBalance)} vencido · crédito disponible ${formatCurrency(available)}`
+              ? `${formatCurrency(overdueBalance)} atrasado · crédito disponible ${formatCurrency(available)}`
               : `Al corriente · crédito disponible ${formatCurrency(available)}`
           }
         />
@@ -231,12 +231,15 @@ export function CustomerDebtsTab({
             lead={<IconCircle icon={HandCoins} tone={RECEIVABLE_STATUS_TONE[r.status]} />}
             title={
               <span className="tabular-nums">
-                {r.dueDate ? `Vence el ${formatDate(r.dueDate)}` : formatDate(r.date)}
+                {r.nextDueDate
+                  ? `${r.pendingPayment ? 'Pago pendiente del' : 'Próximo pago'} ${formatDate(r.nextDueDate)}`
+                  : formatDate(r.date)}
               </span>
             }
             sub={
               <>
-                <span className="font-mono">{r.folio}</span> ·{' '}
+                <span className="font-mono">{r.folio}</span> · {r.installmentsDone}/
+                {r.installmentsCount} pagos ·{' '}
                 {r.daysLate > 0
                   ? `${r.daysLate} ${r.daysLate === 1 ? 'día' : 'días'} de atraso`
                   : RECEIVABLE_STATUS_LABEL[r.status].toLowerCase()}{' '}

@@ -197,7 +197,7 @@ function ListSkeleton() {
 /** Silueta del panel de ficha (M3): hero plano sobre el gris, tile con sombra, rejilla y sub-card. */
 function PanelSkeleton() {
   return (
-    <div className="rounded-lg bg-bg-elevated p-4 shadow-md dark:border dark:border-border-card">
+    <div className="rounded-3xl bg-bg-elevated p-4 shadow-none dark:border dark:border-border-card">
       <div className="rounded-lg bg-bg-surface p-4 dark:border dark:border-border-card">
         <div className="flex items-center gap-3">
           <Bone className="size-8 rounded-full" />
@@ -207,7 +207,7 @@ function PanelSkeleton() {
           </div>
           <Bone className="h-5 w-16 rounded-sm" />
         </div>
-        <div className="mt-4 rounded-lg bg-bg-surface p-4 shadow-md dark:border dark:border-border-card">
+        <div className="mt-4 rounded-3xl bg-bg-surface p-4 shadow-none dark:border dark:border-border-card">
           <Bone className="h-2.5 w-20" />
           <Bone className="mt-2 h-7 w-32" />
         </div>

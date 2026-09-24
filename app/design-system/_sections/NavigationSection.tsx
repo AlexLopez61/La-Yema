@@ -517,7 +517,7 @@ const SIDEBAR_SPEC = [
   {
     term: 'Fondo',
     detail:
-      'bg-sidebar = bg-elevated en claro y bg-surface en oscuro; ítem activo con bg-sidebar-accent; foco shadow-focus.',
+      'bg-sidebar = bg-base; la vista es bg-elevated en claro y bg-surface en oscuro. Ítem activo con bg-sidebar-accent; foco shadow-focus.',
   },
   {
     term: 'Grupos',
