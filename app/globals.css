@@ -82,6 +82,11 @@
     --glass-rim: rgba(255, 255, 255, 0.6); /* trazo interior (arriba) */
     --glass-rim-soft: rgba(255, 255, 255, 0.3); /* Fresnel de la orilla */
     --glass-shadow: 0 2px 14px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05);
+    /* Pastilla activa del selector de vidrio (Pedidos, Alex 25/09/2026): gota
+       sobre el texto; aclara con brillo (no con blanco) para no deslavar las letras */
+    --glass-thumb-bg: rgba(255, 255, 255, 0.14);
+    --glass-thumb-brightness: 1.12;
+    --glass-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.07);
 
     /* Sombras, foco, hover de fila y scrollbar del kit */
     --ds-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
@@ -157,6 +162,9 @@
     --glass-rim: rgba(255, 255, 255, 0.32);
     --glass-rim-soft: rgba(255, 255, 255, 0.14);
     --glass-shadow: 0 2px 14px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --glass-thumb-bg: rgba(255, 255, 255, 0.07);
+    --glass-thumb-brightness: 1.35;
+    --glass-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
 
     --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
     --ds-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32);
@@ -351,8 +359,8 @@
 }
 
 /* ── Liquid glass ───────────────────────────────────────────────────────
-   Única superficie de vidrio de la app: el encabezado de la vista
-   (docs/01-sistema §8). Mismo look que el shader de @ybouane/liquidglass
+   Superficies de vidrio: el encabezado de la vista y la pastilla activa del
+   selector de colas de Pedidos (docs/01-sistema §8). Mismo look que el shader de @ybouane/liquidglass
    (vidrio transparente, desenfoque ligero, lente en el canto, orilla que
    aclara hacia blanco, centro 6 % más brillante), pero lo pinta el navegador
    sobre lo que ya está en pantalla: sin copiar el DOM, sin costo al hacer
@@ -379,9 +387,39 @@
     backdrop-filter: blur(3px) url(#liquid-glass-refraction) brightness(1.06);
   }
 
+  /* Pastilla activa del selector de vidrio (SegmentedControl `glass`): una
+     gota ENCIMA de las etiquetas, con la orilla del encabezado y una sombra
+     corta; el riel no es de vidrio. Aclara lo de atrás con brillo (sin
+     desenfoque, las letras siguen nítidas). En Chromium refracta
+     (LiquidGlassRefraction, `--glass-filter`): al deslizarse dobla las
+     letras que cruza, como una lente. */
+  .liquid-glass-thumb {
+    z-index: 20; /* encima de las etiquetas (z-10) para refractarlas */
+    background-color: var(--glass-thumb-bg);
+    box-shadow:
+      inset 0 1px 0.5px var(--glass-rim),
+      inset 0 -1px 0.5px var(--glass-rim-soft),
+      inset 0 0 6px 1px var(--glass-rim-soft),
+      var(--glass-thumb-shadow);
+    -webkit-backdrop-filter: saturate(140%) brightness(var(--glass-thumb-brightness));
+    backdrop-filter: saturate(140%) brightness(var(--glass-thumb-brightness));
+  }
+
+  .liquid-glass-thumb[data-refract] {
+    backdrop-filter: var(--glass-filter) saturate(140%) brightness(var(--glass-thumb-brightness));
+  }
+
   @media (prefers-reduced-transparency: reduce) {
     .liquid-glass,
     .liquid-glass[data-refract] {
+      background-color: var(--card);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    /* Sólida, así que vuelve a quedar debajo de las etiquetas. */
+    .liquid-glass-thumb,
+    .liquid-glass-thumb[data-refract] {
+      z-index: 0;
       background-color: var(--card);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
