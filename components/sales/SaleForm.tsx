@@ -77,7 +77,7 @@ import { saleSchema } from '@/lib/sales/schemas';
 import { cn } from '@/lib/utils';
 
 const FORM_ID = 'sale-form';
-const BACK: Route = '/ventas';
+const BACK: Route = '/pedidos';
 const LINE_GRID = 'sm:grid-cols-[minmax(0,1fr)_88px_124px_76px_108px_32px]';
 const CHIP =
   'focus-visible:border-ring/50 focus-visible:shadow-focus h-10 rounded-md border px-3.5 text-sm transition-colors outline-none sm:h-9 sm:px-3';
@@ -302,7 +302,7 @@ export function SaleForm({
       toast.success(
         `Venta ${sale.folio} actualizada · total ${formatCurrency(res.data.total)}${money}`,
       );
-      router.push(`/ventas?ver=${sale.id}` as Route);
+      router.push(`/pedidos?ver=${sale.id}` as Route);
       return;
     }
 
@@ -333,7 +333,7 @@ export function SaleForm({
         ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} a crédito`
         : `Venta ${res.data.folio} registrada por ${formatCurrency(res.data.total)}`,
     );
-    router.push(`/ventas?ver=${res.data.id}` as Route);
+    router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 
   /** Envío inválido: lleva al primer campo con error (en el celular queda fuera de pantalla). */

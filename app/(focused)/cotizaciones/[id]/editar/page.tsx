@@ -30,7 +30,7 @@ export default async function EditarCotizacionPage({
 
   const quote = await getQuote(id);
   if (!quote) notFound();
-  if (quote.status === 'convertida') redirect(`/cotizaciones?ver=${quote.id}`);
+  if (quote.status === 'convertida') redirect(`/pedidos?ver=${quote.id}`);
 
   const today = todayIsoEnMexico();
   const [data, noteOptions] = await Promise.all([
@@ -52,7 +52,7 @@ export default async function EditarCotizacionPage({
         availablePresentationIds: new Set(data.presentations.map((p) => p.id)),
       })}
       initialDelivery={quoteToDeliveryInitial(quote, today)}
-      back={`/cotizaciones?ver=${quote.id}` as Route}
+      back={`/pedidos?ver=${quote.id}` as Route}
       noteOptions={noteOptions}
     />
   );

@@ -73,6 +73,8 @@ export function SaleDetailPanel({
   onClose,
   onPay,
   onCancel,
+  lead,
+  tail,
 }: {
   sale: SaleRow;
   /** Hoy en la zona del negocio (YYYY-MM-DD), para marcar lo vencido. */
@@ -83,6 +85,10 @@ export function SaleDetailPanel({
   onClose: () => void;
   onPay: () => void;
   onCancel: () => void;
+  /** Debajo del encabezado (el avance del pedido en Pedidos). */
+  lead?: React.ReactNode;
+  /** Al final (el historial del pedido). */
+  tail?: React.ReactNode;
 }) {
   const headingId = React.useId();
   const router = useRouter();
@@ -131,10 +137,10 @@ export function SaleDetailPanel({
   if (sale.quote && canSeeQuotes) {
     menu.push(
       <DropdownMenuItem key="quote" asChild>
-        <Link href={`/cotizaciones?ver=${sale.quote.id}` as Route}>
+        <a href={`/api/quotes/${sale.quote.id}/pdf`} target="_blank" rel="noreferrer">
           <FileText />
-          Ver cotización {sale.quote.folio}
-        </Link>
+          Cotización {sale.quote.folio} (PDF)
+        </a>
       </DropdownMenuItem>,
     );
   }
@@ -226,12 +232,14 @@ export function SaleDetailPanel({
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @3xl/detail:grid-cols-3">
             <PanelField label="Origen">
               {sale.quote && canSeeQuotes ? (
-                <Link
-                  href={`/cotizaciones?ver=${sale.quote.id}` as Route}
+                <a
+                  href={`/api/quotes/${sale.quote.id}/pdf`}
+                  target="_blank"
+                  rel="noreferrer"
                   className="hover:underline"
                 >
                   Cotización <span className="font-mono">{sale.quote.folio}</span>
-                </Link>
+                </a>
               ) : sale.quoteId ? (
                 'Cotización'
               ) : (
@@ -277,6 +285,8 @@ export function SaleDetailPanel({
           <span className="tabular-nums">{formatDateTime(sale.createdAt)}</span>
         </PanelFoot>
       </PanelHero>
+
+      {lead}
 
       {!active && (
         <PanelSubCard title="Cancelación">
@@ -506,6 +516,7 @@ export function SaleDetailPanel({
           <p className="text-text-secondary text-sm whitespace-pre-line">{sale.notes}</p>
         </PanelSubCard>
       )}
+      {tail}
       <RescheduleModal
         sale={rescheduling ? sale : null}
         today={today}

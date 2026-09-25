@@ -249,7 +249,7 @@ function ConvertForm({
         ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} por cobrar`
         : `Venta ${res.data.folio} cobrada por ${formatCurrency(res.data.total)}`,
     );
-    router.push(`/ventas?ver=${res.data.id}` as Route);
+    router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 
   return (

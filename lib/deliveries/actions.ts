@@ -44,7 +44,7 @@ const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 function revalidateDeliveries(money = false) {
-  const paths = ['/entregas', '/ventas'];
+  const paths = ['/entregas', '/pedidos', '/ventas'];
   if (money) paths.push('/cuentas-por-cobrar', '/caja', '/ingresos-egresos', '/clientes');
   for (const path of paths) revalidatePath(path);
 }

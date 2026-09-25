@@ -107,7 +107,7 @@ import { cn } from '@/lib/utils';
 export type { NoteCustomerCredit } from '@/lib/sales/model';
 
 const FORM_ID = 'quote-form';
-const BACK: Route = '/cotizaciones';
+const BACK: Route = '/pedidos';
 
 export type QuoteCustomerOption = {
   id: string;
@@ -493,7 +493,7 @@ export function QuoteForm({
         ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} por cobrar`
         : `Venta ${res.data.folio} cobrada por ${formatCurrency(res.data.total)}`,
     );
-    router.push(`/ventas?ver=${res.data.id}` as Route);
+    router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 
   async function submitQuote(values: QuoteFormValues) {
@@ -512,7 +512,7 @@ export function QuoteForm({
         ? `Cotización ${res.data.folio} actualizada`
         : `Cotización ${res.data.folio} guardada por ${formatCurrency(res.data.total)}`,
     );
-    router.push(`/cotizaciones?ver=${res.data.id}` as Route);
+    router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 
   async function submit(values: QuoteFormValues) {

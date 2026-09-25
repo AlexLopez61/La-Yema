@@ -418,6 +418,12 @@ export type Database = {
           {
             foreignKeyName: "delivery_events_sale_id_fkey"
             columns: ["sale_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "delivery_events_sale_id_fkey"
+            columns: ["sale_id"]
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
@@ -909,6 +915,12 @@ export type Database = {
           {
             foreignKeyName: "payments_sale_id_fkey"
             columns: ["sale_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "payments_sale_id_fkey"
+            columns: ["sale_id"]
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
@@ -1300,6 +1312,10 @@ export type Database = {
           global_discount: number
           id: string
           location: string | null
+          lost_at: string | null
+          lost_by: string | null
+          lost_notes: string | null
+          lost_reason: string | null
           notes: string | null
           proposed_payment:
             | Database["public"]["Enums"]["sale_payment_method"]
@@ -1328,6 +1344,10 @@ export type Database = {
           global_discount?: number
           id?: string
           location?: string | null
+          lost_at?: string | null
+          lost_by?: string | null
+          lost_notes?: string | null
+          lost_reason?: string | null
           notes?: string | null
           proposed_payment?:
             | Database["public"]["Enums"]["sale_payment_method"]
@@ -1356,6 +1376,10 @@ export type Database = {
           global_discount?: number
           id?: string
           location?: string | null
+          lost_at?: string | null
+          lost_by?: string | null
+          lost_notes?: string | null
+          lost_reason?: string | null
           notes?: string | null
           proposed_payment?:
             | Database["public"]["Enums"]["sale_payment_method"]
@@ -1388,6 +1412,18 @@ export type Database = {
             columns: ["delivery_zone_id"]
             referencedRelation: "zones"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_lost_by_fkey"
+            columns: ["lost_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_sale_fk"
+            columns: ["sale_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "quotes_sale_fk"
@@ -1508,6 +1544,12 @@ export type Database = {
           {
             foreignKeyName: "sale_installments_sale_id_fkey"
             columns: ["sale_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "sale_installments_sale_id_fkey"
+            columns: ["sale_id"]
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
@@ -1577,6 +1619,12 @@ export type Database = {
             columns: ["product_id"]
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "sale_lines_sale_id_fkey"
+            columns: ["sale_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "sale_lines_sale_id_fkey"
@@ -2055,6 +2103,44 @@ export type Database = {
           },
         ]
       }
+      orders: {
+        Row: {
+          balance: number | null
+          created_at: string | null
+          customer_business: string | null
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          date: string | null
+          days_late: number | null
+          delivered_at: string | null
+          delivery_date: string | null
+          delivery_kind: string | null
+          delivery_status: string | null
+          id: string | null
+          lost_reason: string | null
+          next_due_date: string | null
+          overdue_amount: number | null
+          paid_amount: number | null
+          payment_method: string | null
+          pending_payment: boolean | null
+          quote_date: string | null
+          quote_folio: string | null
+          quote_id: string | null
+          quote_status: string | null
+          sale_folio: string | null
+          sale_id: string | null
+          sale_status: string | null
+          stage: string | null
+          total: number | null
+          updated_at: string | null
+          valid_until: string | null
+          vehicle_name: string | null
+          zone_id: string | null
+          zone_name: string | null
+        }
+        Relationships: []
+      }
       receivables: {
         Row: {
           balance: number | null
@@ -2385,11 +2471,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      mark_quote_lost: {
+        Args: { p_id: string; p_notes?: string; p_reason: string }
+        Returns: undefined
+      }
       mark_quote_sent: { Args: { p_id: string }; Returns: undefined }
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
       normalize_schedule: {
         Args: { p_sale_date: string; p_schedule: Json; p_total: number }
+        Returns: Json
+      }
+      order_timeline: {
+        Args: { p_quote_id?: string; p_sale_id?: string }
         Returns: Json
       }
       price_document_lines: {
@@ -2436,6 +2530,7 @@ export type Database = {
         }
         Returns: Json
       }
+      reopen_quote: { Args: { p_id: string }; Returns: undefined }
       report_cash_closings: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -2683,7 +2778,12 @@ export type Database = {
       payment_kind: "venta" | "abono" | "devolucion"
       price_source: "especial" | "mayoreo" | "general" | "manual"
       price_tier: "general" | "mayoreo"
-      quote_status: "borrador" | "enviada" | "convertida" | "vencida"
+      quote_status:
+        | "borrador"
+        | "enviada"
+        | "convertida"
+        | "vencida"
+        | "perdida"
       sale_payment_method: "efectivo" | "transferencia" | "tarjeta" | "credito"
       sale_payment_status: "pagado" | "parcial" | "pendiente"
       sale_status: "activa" | "cancelada"
@@ -2836,7 +2936,7 @@ export const Constants = {
       payment_kind: ["venta", "abono", "devolucion"],
       price_source: ["especial", "mayoreo", "general", "manual"],
       price_tier: ["general", "mayoreo"],
-      quote_status: ["borrador", "enviada", "convertida", "vencida"],
+      quote_status: ["borrador", "enviada", "convertida", "vencida", "perdida"],
       sale_payment_method: ["efectivo", "transferencia", "tarjeta", "credito"],
       sale_payment_status: ["pagado", "parcial", "pendiente"],
       sale_status: ["activa", "cancelada"],

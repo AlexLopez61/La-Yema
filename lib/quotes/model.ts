@@ -9,13 +9,20 @@ import type { Database } from '@/types/database';
 export type QuoteStatus = Database['public']['Enums']['quote_status'];
 export type SalePaymentMethod = Database['public']['Enums']['sale_payment_method'];
 
-export const QUOTE_STATUSES: QuoteStatus[] = ['borrador', 'enviada', 'convertida', 'vencida'];
+export const QUOTE_STATUSES: QuoteStatus[] = [
+  'borrador',
+  'enviada',
+  'convertida',
+  'vencida',
+  'perdida',
+];
 
 export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   borrador: 'Borrador',
   enviada: 'Enviada',
   convertida: 'Confirmada',
   vencida: 'Vencida',
+  perdida: 'Perdida',
 };
 
 export const QUOTE_STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'success' | 'warning'> = {
@@ -23,7 +30,30 @@ export const QUOTE_STATUS_TONE: Record<QuoteStatus, 'neutral' | 'info' | 'succes
   enviada: 'info',
   convertida: 'success',
   vencida: 'warning',
+  perdida: 'neutral',
 };
+
+/** Por qué no se concretó una cotización (`mark_quote_lost`). */
+export const LOST_REASONS = [
+  'precio',
+  'otro_proveedor',
+  'sin_existencia',
+  'sin_respuesta',
+  'otro',
+] as const;
+export type LostReason = (typeof LOST_REASONS)[number];
+
+export const LOST_REASON_LABEL: Record<LostReason, string> = {
+  precio: 'Precio',
+  otro_proveedor: 'Compró en otro lado',
+  sin_existencia: 'No teníamos existencia',
+  sin_respuesta: 'No respondió',
+  otro: 'Otro',
+};
+
+export function isLostReason(value: string | null | undefined): value is LostReason {
+  return typeof value === 'string' && (LOST_REASONS as readonly string[]).includes(value);
+}
 
 export function isQuoteStatus(value: string | null | undefined): value is QuoteStatus {
   return typeof value === 'string' && (QUOTE_STATUSES as string[]).includes(value);
@@ -98,6 +128,8 @@ export type QuoteRow = {
   address: string | null;
   deliveryReferences: string | null;
   delivery: QuoteDelivery;
+  /** Solo en una perdida. */
+  lost: { reason: LostReason; notes: string | null; at: string | null } | null;
   notes: string | null;
   publicToken: string;
   /** Venta en la que se convirtió. */

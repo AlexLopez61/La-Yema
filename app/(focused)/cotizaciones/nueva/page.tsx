@@ -20,11 +20,5 @@ export default async function NuevaCotizacionPage({
   const profile = await requirePagePermission('cotizaciones.crear', 'ventas.crear');
   const note = await loadNewNote(profile, await searchParams);
 
-  return (
-    <QuoteForm
-      quote={null}
-      back={profile.permissions.includes('cotizaciones.ver') ? '/cotizaciones' : '/'}
-      {...note}
-    />
-  );
+  return <QuoteForm quote={null} back={'/pedidos'} {...note} />;
 }

@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 
 import {
   fail,
@@ -11,11 +12,16 @@ import {
 } from '@/lib/actionResult';
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
+import { LOST_REASONS } from '@/lib/quotes/model';
 import { quoteDeliveryPayload, quoteSchema, type QuoteInput } from '@/lib/quotes/schemas';
 import { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/types/database';
 
-const PATH = '/cotizaciones';
+const PATHS = ['/pedidos', '/cotizaciones', '/clientes'];
+
+function revalidateQuotes() {
+  for (const path of PATHS) revalidatePath(path);
+}
 
 /** Errores de la RPC que pertenecen a un campo del formulario. */
 const FIELD_BY_ERROR: Record<string, string> = {
@@ -78,7 +84,7 @@ export async function saveQuoteAction(
       ? data
       : ({} as Record<string, Json | undefined>);
 
-  revalidatePath(PATH);
+  revalidateQuotes();
   return ok({
     id: String(result.quote_id ?? ''),
     folio: String(result.folio ?? ''),
@@ -95,6 +101,59 @@ export async function markQuoteSentAction(id: string): Promise<ActionResult<void
   const { error } = await supabase.rpc('mark_quote_sent', { p_id: id });
   if (error) return fail(rpcErrorMessage(error));
 
-  revalidatePath(PATH);
+  revalidateQuotes();
+  return ok(undefined);
+}
+
+const lostSchema = z
+  .object({
+    id: z.uuid(),
+    reason: z.enum(LOST_REASONS, 'Elige por qué se perdió'),
+    notes: z.string().trim().max(300, 'Máximo 300 caracteres').optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.reason === 'otro' && !v.notes) {
+      ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Cuenta qué pasó' });
+    }
+  });
+export type LostQuoteInput = z.input<typeof lostSchema>;
+
+/** El cliente no aceptó la cotización (RPC `mark_quote_lost`). */
+export async function markQuoteLostAction(input: LostQuoteInput): Promise<ActionResult<void>> {
+  const auth = await requirePermission('cotizaciones.editar');
+  if (!auth.ok) return auth;
+
+  const parsed = lostSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('mark_quote_lost', {
+    p_id: v.id,
+    p_reason: v.reason,
+    p_notes: v.notes || undefined,
+  });
+  if (error) {
+    const message = rpcErrorMessage(error);
+    return error.message === 'lost_notes_required'
+      ? fail(message, { notes: message })
+      : fail(message);
+  }
+
+  revalidateQuotes();
+  return ok(undefined);
+}
+
+/** Regresa una cotización perdida a borrador (RPC `reopen_quote`). */
+export async function reopenQuoteAction(id: string): Promise<ActionResult<void>> {
+  const auth = await requirePermission('cotizaciones.editar');
+  if (!auth.ok) return auth;
+  if (!z.uuid().safeParse(id).success) return fail(INVALID_DATA_MESSAGE);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('reopen_quote', { p_id: id });
+  if (error) return fail(rpcErrorMessage(error));
+
+  revalidateQuotes();
   return ok(undefined);
 }

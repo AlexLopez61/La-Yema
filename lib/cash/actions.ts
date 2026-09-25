@@ -171,6 +171,7 @@ export async function closeCashDayAction(
   const r = o as Record<string, Json | undefined>;
   revalidateCash();
   revalidatePath('/ventas');
+  revalidatePath('/pedidos');
   return ok({
     id: String(r.id ?? ''),
     folio: String(r.folio ?? ''),

@@ -97,6 +97,7 @@ function refundFrom(
 
 function revalidateSales() {
   for (const path of [
+    '/pedidos',
     '/ventas',
     '/cuentas-por-cobrar',
     '/entregas',

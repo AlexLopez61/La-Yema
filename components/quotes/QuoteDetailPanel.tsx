@@ -14,7 +14,17 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import { Copy, ExternalLink, FileDown, FileText, Pencil, Receipt, Share2 } from 'lucide-react';
+import {
+  Copy,
+  ExternalLink,
+  FileDown,
+  FileText,
+  Pencil,
+  Receipt,
+  RotateCcw,
+  Share2,
+  ThumbsDown,
+} from 'lucide-react';
 
 import { IconCircle } from '@/components/shared/DetailCard';
 import {
@@ -35,6 +45,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdow
 import { PRICE_SOURCE_LABEL } from '@/lib/finance/pricing';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
 import {
+  LOST_REASON_LABEL,
   QUOTE_STATUS_LABEL,
   QUOTE_STATUS_TONE,
   SALE_PAYMENT_METHOD_LABEL,
@@ -52,6 +63,10 @@ export function QuoteDetailPanel({
   onShare,
   onCopyLink,
   onConvert,
+  onMarkLost,
+  onReopen,
+  lead,
+  tail,
 }: {
   quote: QuoteRow;
   canEdit: boolean;
@@ -63,9 +78,23 @@ export function QuoteDetailPanel({
   onShare: () => void;
   onCopyLink: () => void;
   onConvert: () => void;
+  /** El cliente no la aceptó (`cotizaciones.editar`). */
+  onMarkLost?: () => void;
+  /** Regresa una perdida a borrador (`cotizaciones.editar`). */
+  onReopen?: () => void;
+  /** Debajo del encabezado (el avance del pedido en Pedidos). */
+  lead?: React.ReactNode;
+  /** Al final (el historial del pedido). */
+  tail?: React.ReactNode;
 }) {
   const headingId = React.useId();
-  const editable = canEdit && quote.status !== 'convertida';
+  const lost = quote.status === 'perdida';
+  const editable = canEdit && quote.status !== 'convertida' && !lost;
+  const losable =
+    Boolean(onMarkLost) &&
+    canEdit &&
+    (quote.status === 'borrador' || quote.status === 'enviada' || quote.status === 'vencida');
+  const reopenable = Boolean(onReopen) && canEdit && lost;
   const convertible = canSell && (quote.status === 'borrador' || quote.status === 'enviada');
   const renewable = canSell && editable && quote.status === 'vencida';
   const pdfHref = `/api/quotes/${quote.id}/pdf`;
@@ -101,14 +130,24 @@ export function QuoteDetailPanel({
   if (quote.saleId && canSeeSales) {
     menu.unshift(
       <DropdownMenuItem key="sale" asChild>
-        <Link href={`/ventas?ver=${quote.saleId}` as Route}>
+        <Link href={`/pedidos?ver=${quote.saleId}` as Route}>
           <Receipt />
           Ver la venta
         </Link>
       </DropdownMenuItem>,
     );
   }
-  if (editable || canCreate) menu.push(<DropdownMenuSeparator key="sep" />);
+  if (editable || canCreate || losable || reopenable) {
+    menu.push(<DropdownMenuSeparator key="sep" />);
+  }
+  if (reopenable) {
+    menu.push(
+      <DropdownMenuItem key="reopen" onSelect={onReopen}>
+        <RotateCcw />
+        Reabrir cotización
+      </DropdownMenuItem>,
+    );
+  }
   if (editable) {
     menu.push(
       <DropdownMenuItem key="edit" asChild>
@@ -126,6 +165,14 @@ export function QuoteDetailPanel({
           <Copy />
           Duplicar
         </Link>
+      </DropdownMenuItem>,
+    );
+  }
+  if (losable) {
+    menu.push(
+      <DropdownMenuItem key="lost" onSelect={onMarkLost}>
+        <ThumbsDown />
+        Marcar como perdida
       </DropdownMenuItem>,
     );
   }
@@ -177,11 +224,22 @@ export function QuoteDetailPanel({
               <p className="text-sm font-medium">Esta cotización ya se confirmó como venta</p>
               {canSeeSales && (
                 <Button variant="outline" size="sm" asChild>
-                  <Link href={`/ventas?ver=${quote.saleId}` as Route}>
+                  <Link href={`/pedidos?ver=${quote.saleId}` as Route}>
                     <Receipt className="size-3.5" />
                     Ver venta generada
                   </Link>
                 </Button>
+              )}
+            </div>
+          ) : lost && quote.lost ? (
+            <div className="bg-bg-overlay space-y-1 rounded-xl p-3">
+              <p className="text-sm font-medium">
+                Perdida · {LOST_REASON_LABEL[quote.lost.reason]}
+              </p>
+              {quote.lost.notes && (
+                <p className="text-text-secondary text-sm whitespace-pre-line">
+                  {quote.lost.notes}
+                </p>
               )}
             </div>
           ) : renewable ? (
@@ -258,6 +316,8 @@ export function QuoteDetailPanel({
           <span className="tabular-nums">{formatDateTime(quote.createdAt)}</span>
         </PanelFoot>
       </PanelHero>
+
+      {lead}
 
       <PanelSubCard title="Líneas">
         <ul className="divide-border-subtle -mx-4 -mb-4 divide-y">
@@ -349,6 +409,7 @@ export function QuoteDetailPanel({
           <p className="text-text-secondary text-sm whitespace-pre-line">{quote.notes}</p>
         </PanelSubCard>
       )}
+      {tail}
     </DetailPanelFrame>
   );
 }

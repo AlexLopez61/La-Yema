@@ -361,8 +361,10 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                 <DetailCardHeader
                   title="Últimas ventas"
                   subtitle="Las más recientes, de cualquier fecha"
-                  href={permissions.has('ventas.ver') ? ('/ventas' as Route) : undefined}
-                  linkLabel="Ver ventas"
+                  href={
+                    permissions.has('ventas.ver') ? ('/pedidos?vista=todos' as Route) : undefined
+                  }
+                  linkLabel="Ver pedidos"
                 />
                 {sales.latest.length === 0 ? (
                   <p className="text-text-tertiary p-5 text-sm">
@@ -395,7 +397,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                           }
                           href={
                             permissions.has('ventas.ver')
-                              ? (`/ventas?ver=${s.id}` as Route)
+                              ? (`/pedidos?ver=${s.id}` as Route)
                               : undefined
                           }
                           right={

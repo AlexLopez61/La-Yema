@@ -54,6 +54,11 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_discount: 'El descuento no es válido.',
   discount_exceeds_subtotal: 'El descuento global no puede ser mayor que el subtotal.',
   quote_not_found: 'La cotización no existe.',
+  quote_not_open: 'Solo una cotización abierta (sin confirmar) se puede marcar como perdida.',
+  quote_not_lost: 'Esta cotización no está marcada como perdida.',
+  invalid_lost_reason: 'Elige por qué se perdió.',
+  lost_notes_required: 'Cuenta qué pasó.',
+  invalid_lost_notes: 'La nota admite hasta 300 caracteres.',
   quote_converted: 'Esta cotización ya se confirmó como venta y no se puede cambiar.',
   not_implemented: 'Esta función todavía no está disponible.',
   quote_expired:

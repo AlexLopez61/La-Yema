@@ -124,7 +124,7 @@ export function CustomerHistoryTab({
                 </>
               }
               right={money(s.total, s.status === 'cancelada')}
-              href={canSeeSales ? (`/ventas?ver=${s.id}` as Route) : undefined}
+              href={canSeeSales ? (`/pedidos?ver=${s.id}` as Route) : undefined}
               ariaLabel={`Ver la venta ${s.folio}`}
               className="px-4"
             />
@@ -140,7 +140,7 @@ export function CustomerHistoryTab({
               title={<span className="tabular-nums">{formatDate(c.date)}</span>}
               sub={<span className="font-mono">{c.folio}</span>}
               right={money(c.total)}
-              href={canSeeQuotes ? (`/cotizaciones?ver=${c.id}` as Route) : undefined}
+              href={canSeeQuotes ? (`/pedidos?ver=${c.id}` as Route) : undefined}
               ariaLabel={`Ver la cotización ${c.folio}`}
               className="px-4"
             />

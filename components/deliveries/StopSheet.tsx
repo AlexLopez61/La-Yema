@@ -197,7 +197,7 @@ function StopDetail({
       key: 'sale',
       icon: ArrowUpRight,
       label: 'Ver la venta',
-      href: `/ventas?ver=${stop.saleId}`,
+      href: `/pedidos?ver=${stop.saleId}`,
     });
   }
 

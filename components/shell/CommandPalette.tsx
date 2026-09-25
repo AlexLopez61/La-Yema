@@ -171,7 +171,7 @@ export function CommandPalette() {
                   <CommandItem
                     key={sale.id}
                     value={`venta-${sale.id}`}
-                    onSelect={() => go(`/ventas?ver=${sale.id}`)}
+                    onSelect={() => go(`/pedidos?ver=${sale.id}`)}
                   >
                     <Receipt strokeWidth={1.5} />
                     <span className="min-w-0 flex-1 truncate">

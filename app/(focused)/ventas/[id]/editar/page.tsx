@@ -23,7 +23,7 @@ export default async function EditarVentaPage({ params }: { params: Promise<{ id
 
   const sale = await getSale(id);
   if (!sale) notFound();
-  if (sale.status === 'cancelada') redirect(`/ventas?ver=${sale.id}`);
+  if (sale.status === 'cancelada') redirect(`/pedidos?ver=${sale.id}`);
 
   const data = await loadSaleFormData({
     canSeeStock: profile.permissions.includes('inventario.ver'),

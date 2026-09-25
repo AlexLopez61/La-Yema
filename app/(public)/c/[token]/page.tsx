@@ -6,7 +6,7 @@ import { DETAIL_CARD_CLASS } from '@/components/shared/DetailCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { COMPANY, companyContactLines } from '@/lib/company';
-import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/formatters';
+import { formatCurrency, formatDate, formatNumber, todayIsoEnMexico } from '@/lib/i18n/formatters';
 import {
   QUOTE_STATUS_LABEL,
   QUOTE_STATUS_TONE,
@@ -34,7 +34,14 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
   const quote = /^[0-9a-f]{32,128}$/i.test(token) ? await getPublicQuote(token) : null;
   if (!quote) notFound();
 
-  const expired = quote.status === 'vencida';
+  // «Perdida» es interna: el cliente sigue viendo si la oferta está vigente.
+  const status =
+    quote.status === 'perdida'
+      ? quote.validUntil < todayIsoEnMexico()
+        ? 'vencida'
+        : 'enviada'
+      : quote.status;
+  const expired = status === 'vencida';
   const hasLineDiscounts = quote.lines.some((l) => l.lineDiscountPct > 0);
   const pdfHref = `/api/quotes/${quote.id}/pdf?token=${token}&descargar=1`;
 
@@ -75,10 +82,10 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
                 {quote.customer.businessName && ` · ${quote.customer.businessName}`}
               </p>
             </div>
-            <Badge tone={QUOTE_STATUS_TONE[quote.status]}>
-              {quote.status === 'borrador' || quote.status === 'enviada'
+            <Badge tone={QUOTE_STATUS_TONE[status]}>
+              {status === 'borrador' || status === 'enviada'
                 ? 'Vigente'
-                : QUOTE_STATUS_LABEL[quote.status]}
+                : QUOTE_STATUS_LABEL[status]}
             </Badge>
           </div>
 

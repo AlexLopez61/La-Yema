@@ -3,7 +3,7 @@ import {
   Activity,
   ArrowLeftRight,
   ChartColumn,
-  FileText,
+  ClipboardList,
   HandCoins,
   Home,
   LayoutGrid,
@@ -14,7 +14,6 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  ShoppingCart,
   Truck,
   UserRound,
   Users,
@@ -57,11 +56,12 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { href: '/' as Route, label: 'Inicio', icon: Home },
       {
-        href: '/ventas' as Route,
-        label: 'Ventas',
-        icon: ShoppingCart,
-        description: 'Registra ventas y consulta el historial por cliente, zona y forma de pago.',
-        permission: 'ventas.ver',
+        href: '/pedidos' as Route,
+        label: 'Pedidos',
+        icon: ClipboardList,
+        description:
+          'Cada pedido de la cotización al cobro: qué falta confirmar, entregar y cobrar.',
+        permission: ['ventas.ver', 'cotizaciones.ver'],
       },
       {
         href: '/entregas' as Route,
@@ -69,13 +69,6 @@ export const NAVIGATION: NavGroup[] = [
         icon: PackageCheck,
         description: 'Rutas por camioneta, mapa, avance de las entregas y cobro en ruta.',
         permission: ['entregas.ver', 'entregas.marcar', 'entregas.despachar', 'entregas.vehiculos'],
-      },
-      {
-        href: '/cotizaciones' as Route,
-        label: 'Cotizaciones',
-        icon: FileText,
-        description: 'Arma cotizaciones, genera el PDF, compártelas y conviértelas en venta.',
-        permission: 'cotizaciones.ver',
       },
       {
         href: '/clientes' as Route,
