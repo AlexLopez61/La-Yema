@@ -445,9 +445,10 @@ export function OrdersView({
                   ))}
                 </div>
               )}
-              <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+              {/* Aire alrededor para que el scroll horizontal no corte la sombra del vidrio. */}
+              <div className="-mx-3 -mt-3 mb-1 max-w-[calc(100%+1.5rem)] overflow-x-auto p-3 [scrollbar-width:none]">
                 <SegmentedControl
-                  variant="switch"
+                  variant="glass"
                   className="w-max"
                   aria-label="Cola de pedidos"
                   options={vistaOptions}
@@ -510,6 +511,8 @@ export function OrdersView({
                       tableRowClass(isSelected, i % 2 === 1),
                       'border-b-0',
                       isSelected && 'bg-bg-overlay',
+                      // Cancelada: ya no cuenta. Atenuada y sin color hasta que se abre.
+                      o.stage === 'cancelado' && !isSelected && 'opacity-55 grayscale',
                       grid,
                     )}
                   >
