@@ -15,7 +15,7 @@ import type { Json } from '@/types/database';
 export type { PrintableQuote, QuoteRow } from '@/lib/quotes/model';
 
 const QUOTE_SELECT =
-  'id, folio, date, valid_until, status, proposed_payment, global_discount, subtotal, total, location, address, delivery_references, notes, public_token, sale_id, created_at, customers ( id, name, business_name, phone ), profiles ( id, full_name ), quote_lines ( id, qty, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) )' as const;
+  'id, folio, date, valid_until, status, proposed_payment, global_discount, subtotal, total, location, address, delivery_references, delivery_kind, delivery_date, delivery_address_id, delivery_zone_id, notes, public_token, sale_id, created_at, customers ( id, name, business_name, phone ), vehicle:warehouses ( id, name ), profiles ( id, full_name ), quote_lines ( id, qty, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) )' as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -45,6 +45,13 @@ function toQuoteRow(q: QuoteRecord, today: string): QuoteRow {
     location: q.location,
     address: q.address,
     deliveryReferences: q.delivery_references,
+    delivery: {
+      kind: q.delivery_kind,
+      vehicle: q.vehicle ? { id: q.vehicle.id, name: q.vehicle.name } : null,
+      date: q.delivery_date,
+      addressId: q.delivery_address_id,
+      zoneId: q.delivery_zone_id,
+    },
     notes: q.notes,
     publicToken: q.public_token,
     saleId: q.sale_id,

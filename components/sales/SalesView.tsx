@@ -3,7 +3,7 @@
 /**
  * Ventas · M2 lista + ficha en panel (`?ver=`). Toolbar M1 con periodo cerrado
  * (M12), estado de pago, cliente, forma de pago y zona, todos server-driven en
- * la URL, y primaria «Nueva venta» (M7) con `ventas.crear`. Desde la ficha se
+ * la URL, y primaria «Nueva nota» (M7) con `ventas.crear`. Desde la ficha se
  * registra un abono (drawer M6) o se cancela la venta.
  */
 
@@ -237,7 +237,7 @@ export function SalesView({
     <Button size="sm" variant={variant} asChild>
       <Link href={NEW_SALE}>
         <Plus className="size-3.5" strokeWidth={1.5} />
-        Nueva venta
+        Nueva nota
       </Link>
     </Button>
   );

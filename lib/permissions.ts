@@ -29,7 +29,7 @@ export const PERMISSION_KEYS = [
   'cotizaciones.ver',
   'cotizaciones.crear',
   'cotizaciones.editar',
-  'cotizaciones.convertir',
+  // `cotizaciones.convertir` desapareció en la 0015: confirmar una venta pide `ventas.crear`.
   'ventas.ver',
   'ventas.crear',
   'ventas.modificar',

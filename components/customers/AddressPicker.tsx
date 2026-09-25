@@ -46,12 +46,22 @@ export function emptyNewAddress(saveLabel: string | null): DeliveryAddressValue 
   return { kind: 'new', address: '', references: '', location: '', zoneId: '', saveLabel };
 }
 
+/** La dirección que ya traía el documento (una cotización guardada). */
+export type InitialDeliveryAddress = {
+  addressId: string | null;
+  address: string | null;
+  references: string | null;
+  location: string | null;
+  zoneId: string | null;
+};
+
 export function AddressPicker({
   customerId,
   zones,
   value,
   error,
   canEdit,
+  initial = null,
   onChange,
 }: {
   customerId: string;
@@ -60,6 +70,11 @@ export function AddressPicker({
   error?: string;
   /** Puede corregir una dirección guardada (`clientes.editar` o `ventas.crear`). */
   canEdit: boolean;
+  /**
+   * Se elige al cargar la primera vez: la guardada si sigue activa o, si no,
+   * lo escrito. Sin ella, la principal del cliente.
+   */
+  initial?: InitialDeliveryAddress | null;
   onChange: (value: DeliveryAddressValue) => void;
 }) {
   const [addresses, setAddresses] = React.useState<CustomerAddress[] | null>(null);
@@ -69,6 +84,7 @@ export function AddressPicker({
   const onChangeRef = React.useRef(onChange);
   // Dirección que se elige al recargar (la que se acaba de editar).
   const preferRef = React.useRef<string | undefined>(undefined);
+  const initialRef = React.useRef(initial);
   React.useEffect(() => {
     onChangeRef.current = onChange;
   });
@@ -79,6 +95,26 @@ export function AddressPicker({
       if (cancelled) return;
       const list = res.ok ? res.data : [];
       setAddresses(list);
+      const start = initialRef.current;
+      initialRef.current = null;
+      if (start) {
+        const saved = start.addressId ? list.find((a) => a.id === start.addressId) : undefined;
+        if (saved) {
+          onChangeRef.current({ kind: 'saved', address: saved });
+          return;
+        }
+        if (start.address || start.location) {
+          onChangeRef.current({
+            kind: 'new',
+            address: start.address ?? '',
+            references: start.references ?? '',
+            location: start.location ?? '',
+            zoneId: start.zoneId ?? '',
+            saveLabel: null,
+          });
+          return;
+        }
+      }
       const pick =
         list.find((a) => a.id === preferRef.current) ?? list.find((a) => a.isDefault) ?? list[0];
       onChangeRef.current(pick ? { kind: 'saved', address: pick } : emptyNewAddress('Principal'));

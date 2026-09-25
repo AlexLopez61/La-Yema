@@ -3,6 +3,7 @@
  * servidor (que arman el estado inicial) y el componente cliente.
  */
 
+import type { InitialDeliveryAddress } from '@/components/customers/AddressPicker';
 import type { PriceSource } from '@/lib/finance/pricing';
 import { QUOTE_VALID_DAYS, type QuoteRow, type SalePaymentMethod } from '@/lib/quotes/model';
 import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
@@ -58,6 +59,42 @@ export function newQuoteValues(today: string, customerId?: string): QuoteFormVal
     deliveryReferences: '',
     notes: '',
     lines: [EMPTY_QUOTE_LINE],
+  };
+}
+
+/**
+ * Entrega con la que abre la nota de una cotización guardada (vive fuera de
+ * react-hook-form). Una fecha que ya pasó se mueve a hoy; una cotización de
+ * antes de la nota única con dirección escrita abre como «a domicilio».
+ */
+export type NoteDeliveryInitial = {
+  kind: 'mostrador' | 'domicilio' | '';
+  vehicleId: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  customerId: string;
+  address: InitialDeliveryAddress | null;
+};
+
+export function quoteToDeliveryInitial(quote: QuoteRow, today: string): NoteDeliveryInitial {
+  const d = quote.delivery;
+  const written = Boolean(quote.address || quote.location);
+  const kind = d.kind ?? (written ? 'domicilio' : '');
+  return {
+    kind,
+    vehicleId: d.vehicle?.id ?? '',
+    date: d.date && d.date > today ? d.date : today,
+    customerId: quote.customer.id,
+    address:
+      kind === 'domicilio'
+        ? {
+            addressId: d.addressId,
+            address: quote.address,
+            references: quote.deliveryReferences,
+            location: quote.location,
+            zoneId: d.zoneId,
+          }
+        : null,
   };
 }
 

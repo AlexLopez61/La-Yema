@@ -14,7 +14,7 @@ export const QUOTE_STATUSES: QuoteStatus[] = ['borrador', 'enviada', 'convertida
 export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   borrador: 'Borrador',
   enviada: 'Enviada',
-  convertida: 'Convertida',
+  convertida: 'Confirmada',
   vencida: 'Vencida',
 };
 
@@ -70,6 +70,17 @@ export type QuoteLineRow = {
   subtotal: number;
 };
 
+export type QuoteDelivery = {
+  /** null = no se eligió (cotizaciones de antes de la nota única). */
+  kind: Database['public']['Enums']['delivery_kind'] | null;
+  vehicle: { id: string; name: string } | null;
+  /** YYYY-MM-DD. */
+  date: string | null;
+  /** Dirección guardada del cliente; sus datos van copiados en `address`. */
+  addressId: string | null;
+  zoneId: string | null;
+};
+
 export type QuoteRow = {
   id: string;
   folio: string;
@@ -86,6 +97,7 @@ export type QuoteRow = {
   location: string | null;
   address: string | null;
   deliveryReferences: string | null;
+  delivery: QuoteDelivery;
   notes: string | null;
   publicToken: string;
   /** Venta en la que se convirtió. */

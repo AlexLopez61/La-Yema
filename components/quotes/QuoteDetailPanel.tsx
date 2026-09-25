@@ -3,10 +3,12 @@
 /**
  * M3 · Ficha de cotización en panel: hero con cliente, folio y estado; tile
  * del total; líneas con la fuente del precio y sus descuentos; entrega,
- * observaciones y link público. Primaria «Compartir | ⌄» con Ver PDF, Convertir
- * en venta (`cotizaciones.convertir`, solo si está vigente y sin convertir),
- * Editar (`cotizaciones.editar`, mientras no esté convertida) y Duplicar
- * (`cotizaciones.crear`). Una cotización convertida enlaza a su venta.
+ * observaciones y link público. Mientras está abierta y con `ventas.crear`, la
+ * primaria es «Confirmar venta | ⌄» (con los precios cotizados); si no,
+ * «Compartir | ⌄». El menú lleva Compartir, PDF, página pública, Editar
+ * (`cotizaciones.editar`, mientras no esté confirmada) y Duplicar
+ * (`cotizaciones.crear`). Una vencida se abre en la nota para confirmarla con
+ * los precios de hoy; una confirmada enlaza a su venta.
  */
 
 import * as React from 'react';
@@ -38,12 +40,13 @@ import {
   SALE_PAYMENT_METHOD_LABEL,
   type QuoteRow,
 } from '@/lib/quotes/model';
+import { DELIVERY_KIND_LABEL } from '@/lib/sales/model';
 
 export function QuoteDetailPanel({
   quote,
   canEdit,
   canCreate,
-  canConvert,
+  canSell,
   canSeeSales,
   onClose,
   onShare,
@@ -53,7 +56,8 @@ export function QuoteDetailPanel({
   quote: QuoteRow;
   canEdit: boolean;
   canCreate: boolean;
-  canConvert: boolean;
+  /** Confirmar la venta (`ventas.crear` y alguna bodega activa). */
+  canSell: boolean;
   canSeeSales: boolean;
   onClose: () => void;
   onShare: () => void;
@@ -62,10 +66,19 @@ export function QuoteDetailPanel({
 }) {
   const headingId = React.useId();
   const editable = canEdit && quote.status !== 'convertida';
-  const convertible = canConvert && (quote.status === 'borrador' || quote.status === 'enviada');
+  const convertible = canSell && (quote.status === 'borrador' || quote.status === 'enviada');
+  const renewable = canSell && editable && quote.status === 'vencida';
   const pdfHref = `/api/quotes/${quote.id}/pdf`;
 
   const menu: React.ReactNode[] = [
+    ...(convertible
+      ? [
+          <DropdownMenuItem key="share" onSelect={onShare}>
+            <Share2 />
+            Compartir
+          </DropdownMenuItem>,
+        ]
+      : []),
     <DropdownMenuItem key="pdf" asChild>
       <a href={pdfHref} target="_blank" rel="noreferrer">
         <FileText />
@@ -85,14 +98,6 @@ export function QuoteDetailPanel({
       </a>
     </DropdownMenuItem>,
   ];
-  if (convertible) {
-    menu.unshift(
-      <DropdownMenuItem key="convert" onSelect={onConvert}>
-        <Receipt />
-        Confirmar venta
-      </DropdownMenuItem>,
-    );
-  }
   if (quote.saleId && canSeeSales) {
     menu.unshift(
       <DropdownMenuItem key="sale" asChild>
@@ -126,6 +131,7 @@ export function QuoteDetailPanel({
   }
 
   const hasDelivery = Boolean(quote.address || quote.deliveryReferences || quote.location);
+  const delivery = quote.delivery;
 
   return (
     <DetailPanelFrame
@@ -134,10 +140,17 @@ export function QuoteDetailPanel({
       actions={
         <SplitActionButton
           primary={
-            <button type="button" className={SPLIT_ACTION_CLASS} onClick={onShare}>
-              <Share2 className="size-3.5" strokeWidth={1.5} />
-              Compartir
-            </button>
+            convertible ? (
+              <button type="button" className={SPLIT_ACTION_CLASS} onClick={onConvert}>
+                <Receipt className="size-3.5" strokeWidth={1.5} />
+                Confirmar venta
+              </button>
+            ) : (
+              <button type="button" className={SPLIT_ACTION_CLASS} onClick={onShare}>
+                <Share2 className="size-3.5" strokeWidth={1.5} />
+                Compartir
+              </button>
+            )
           }
           menu={menu}
         />
@@ -161,7 +174,7 @@ export function QuoteDetailPanel({
         <div className="space-y-4 p-4">
           {quote.saleId ? (
             <div className="bg-bg-overlay space-y-2 rounded-xl p-3">
-              <p className="text-sm font-medium">Esta cotización ya tiene una venta registrada</p>
+              <p className="text-sm font-medium">Esta cotización ya se confirmó como venta</p>
               {canSeeSales && (
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/ventas?ver=${quote.saleId}` as Route}>
@@ -171,14 +184,16 @@ export function QuoteDetailPanel({
                 </Button>
               )}
             </div>
-          ) : convertible ? (
+          ) : renewable ? (
             <div className="bg-bg-overlay space-y-2 rounded-xl p-3">
               <p className="text-text-secondary text-sm">
-                Si el cliente ya confirmó, continúa con esta misma nota.
+                Ya venció. Ábrela en la nota para confirmarla con los precios de hoy.
               </p>
-              <Button size="sm" onClick={onConvert}>
-                <Receipt className="size-3.5" />
-                Confirmar venta
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/cotizaciones/${quote.id}/editar` as Route}>
+                  <Pencil className="size-3.5" />
+                  Abrir en la nota
+                </Link>
               </Button>
             </div>
           ) : null}
@@ -204,13 +219,26 @@ export function QuoteDetailPanel({
                 {formatDate(quote.validUntil)}
               </span>
             </PanelField>
-            <PanelField label="Pago propuesto">
-              {quote.proposedPayment ? (
-                SALE_PAYMENT_METHOD_LABEL[quote.proposedPayment]
+            <PanelField label="Entrega">
+              {delivery.kind ? (
+                <span className="tabular-nums">
+                  {DELIVERY_KIND_LABEL[delivery.kind]}
+                  {delivery.kind === 'domicilio' &&
+                    delivery.vehicle &&
+                    ` · ${delivery.vehicle.name}`}
+                  {delivery.kind === 'domicilio' &&
+                    delivery.date &&
+                    ` · ${formatDate(delivery.date)}`}
+                </span>
               ) : (
                 <span className="text-text-tertiary">Por definir</span>
               )}
             </PanelField>
+            {quote.proposedPayment && (
+              <PanelField label="Pago propuesto">
+                {SALE_PAYMENT_METHOD_LABEL[quote.proposedPayment]}
+              </PanelField>
+            )}
             <PanelField label="Teléfono">
               {quote.customer.phone ? (
                 <a href={`tel:${quote.customer.phone}`} className="tabular-nums hover:underline">

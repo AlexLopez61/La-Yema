@@ -4,14 +4,16 @@ import type { Metadata } from 'next';
 import { QuotesView } from '@/components/quotes/QuotesView';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
 import { listWarehouses } from '@/lib/inventory/queries';
+import { listActiveZones, loadNoteSaleData } from '@/lib/quotes/formData';
 import { getQuote, listQuotes } from '@/lib/quotes/queries';
 
 export const metadata: Metadata = { title: 'Cotizaciones' };
 
 /**
  * Cotizaciones · M2 lista + ficha en panel (`?ver=`) con `cotizaciones.ver`.
- * Alta, edición y duplicado en la página enfocada M7 (`/cotizaciones/nueva`);
- * convertir en venta en modal M8 con `cotizaciones.convertir`.
+ * La nota (alta, edición y duplicado) vive en la página enfocada M7
+ * (`/cotizaciones/nueva`); confirmar una cotización como venta, en modal M8
+ * con `ventas.crear`.
  */
 export default async function CotizacionesPage({
   searchParams,
@@ -19,9 +21,12 @@ export default async function CotizacionesPage({
   searchParams: Promise<{ ver?: string }>;
 }) {
   const profile = await requirePagePermission('cotizaciones.ver');
-  const [quotes, warehouses] = await Promise.all([
+  const canSell = profile.permissions.includes('ventas.crear');
+  const [quotes, warehouses, sale, zones] = await Promise.all([
     listQuotes(),
-    profile.permissions.includes('cotizaciones.convertir') ? listWarehouses() : Promise.resolve([]),
+    canSell ? listWarehouses() : Promise.resolve([]),
+    canSell ? loadNoteSaleData({ canSeeStock: false }) : Promise.resolve({ credit: {} }),
+    canSell ? listActiveZones() : Promise.resolve([]),
   ]);
   const { ver } = await searchParams;
   const validId =
@@ -37,6 +42,8 @@ export default async function CotizacionesPage({
         outsideQuote={outsideQuote}
         warehouses={warehouses.filter((w) => w.isActive)}
         defaultWarehouseId={profile.defaultWarehouseId}
+        credit={sale.credit}
+        zones={zones}
       />
     </React.Suspense>
   );

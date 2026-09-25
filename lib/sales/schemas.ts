@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { nonNegativeNumber, optionalText, positiveNumber } from '@/lib/forms';
+import { quoteFields, refineQuote } from '@/lib/quotes/schemas';
 
 /** Vacío = 0 (sin descuento). */
 const discountPct = z.preprocess(
@@ -139,11 +140,6 @@ export const saleSchema = z
   });
 export type SaleInput = z.input<typeof saleSchema>;
 
-/** Shared note capture, before choosing delivery and payment at checkout. */
-export const saleNoteSchema = z
-  .object({ customerId: z.uuid('Elige un cliente'), ...lineFields })
-  .superRefine(noDuplicateLines);
-
 const optionalMoneyMethod = z.preprocess(
   (v) => (v === '' || v === undefined ? null : v),
   moneyMethod.nullable(),
@@ -175,6 +171,20 @@ export const convertQuoteSchema = z
     deliveryNeedsVehicle(v, ctx);
   });
 export type ConvertQuoteInput = z.input<typeof convertQuoteSchema>;
+
+/** La nota que se confirma como venta: cotización (nueva o guardada) + origen y pago. */
+export const confirmNoteSchema = z
+  .object({
+    ...quoteFields,
+    warehouseId: z.uuid('Elige el almacén que entrega'),
+    ...paymentFields,
+  })
+  .superRefine((v, ctx) => {
+    refineQuote(v, ctx);
+    initialPaymentNeedsMethod(v, ctx);
+    deliveryNeedsVehicle(v, ctx);
+  });
+export type ConfirmNoteInput = z.input<typeof confirmNoteSchema>;
 
 export const rescheduleSchema = z.object({
   saleId: z.uuid(),

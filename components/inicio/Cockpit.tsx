@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Inicio · M5 cockpit: accesos rápidos (una sola primaria, «Nueva venta»),
+ * Inicio · M5 cockpit: accesos rápidos (una sola primaria, «Nueva nota»),
  * fila de `KpiTile` del día y del mes, «Posición del mes» con `Meter`,
  * «Por cerrar» (pendientes derivados con deep link) y «Últimas ventas» en
  * lista densa. Cada bloque llega del servidor SOLO si el rol lo puede ver
@@ -18,7 +18,6 @@ import {
   Boxes,
   CircleAlert,
   CircleCheck,
-  FileText,
   HandCoins,
   PackageMinus,
   Plus,
@@ -52,18 +51,23 @@ import type { DashboardSummary } from '@/lib/reports/model';
 import { SALE_PAYMENT_STATUS_LABEL, SALE_PAYMENT_STATUS_TONE } from '@/lib/sales/model';
 import { cn } from '@/lib/utils';
 
-type QuickAction = { href: Route; label: string; icon: LucideIcon; permission: PermissionKey };
+type QuickAction = {
+  href: Route;
+  label: string;
+  icon: LucideIcon;
+  /** Basta uno. */
+  permission: PermissionKey | PermissionKey[];
+};
 
 /** Ancho fijo: el alto lo marca el contenido, no se estiran a la columna. */
 const KPI_TILE_CLASS = 'w-64 max-w-full';
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { href: '/ventas/nueva' as Route, label: 'Nueva venta', icon: Plus, permission: 'ventas.crear' },
   {
-    href: '/cotizaciones/nueva' as Route,
-    label: 'Nueva cotización',
-    icon: FileText,
-    permission: 'cotizaciones.crear',
+    href: '/ventas/nueva' as Route,
+    label: 'Nueva nota',
+    icon: Plus,
+    permission: ['ventas.crear', 'cotizaciones.crear'],
   },
   {
     href: '/clientes?nuevo=1' as Route,
@@ -103,8 +107,10 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
   const router = useRouter();
   const permissions = usePermissions();
   const { sales, finance, inventory, cash } = summary;
-  const actions = QUICK_ACTIONS.filter((a) => permissions.has(a.permission));
-  // La primaria es la primera acción disponible (normalmente «Nueva venta»).
+  const actions = QUICK_ACTIONS.filter((a) =>
+    (Array.isArray(a.permission) ? a.permission : [a.permission]).some((k) => permissions.has(k)),
+  );
+  // La primaria es la primera acción disponible (normalmente «Nueva nota»).
   const hasBlocks = Boolean(sales || finance || inventory || cash);
 
   const pending: Pending[] = [];

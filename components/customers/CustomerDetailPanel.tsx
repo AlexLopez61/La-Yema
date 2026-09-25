@@ -6,24 +6,14 @@
  * cobrar con saldo) se cargan al abrir la tab. Precios solo con
  * `precios.ver`: precios especiales por estado, alta y edición en drawer con
  * `precios.editar`. Primaria «Editar | ⌄» solo con `clientes.editar`;
- * «Nueva venta» con `ventas.crear` y «Nueva cotización» con
- * `cotizaciones.crear`; Desactivar / Reactivar detrás
- * del chevron solo con `clientes.desactivar`.
+ * «Nueva nota» con `ventas.crear` o `cotizaciones.crear`; Desactivar /
+ * Reactivar detrás del chevron solo con `clientes.desactivar`.
  */
 
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import {
-  ExternalLink,
-  FileText,
-  Pencil,
-  Plus,
-  Receipt,
-  Tag,
-  UserRoundCheck,
-  UserRoundX,
-} from 'lucide-react';
+import { ExternalLink, Pencil, Plus, Receipt, Tag, UserRoundCheck, UserRoundX } from 'lucide-react';
 
 import { CustomerAddressesTab } from '@/components/customers/CustomerAddressesTab';
 import {
@@ -123,22 +113,12 @@ export function CustomerDetailPanel({
   const history = useCustomerHistory(customer.id, tab === 'historial' || tab === 'adeudos');
 
   const menu: React.ReactNode[] = [];
-  if (canSell && customer.isActive) {
+  if ((canSell || canQuote) && customer.isActive) {
     menu.push(
-      <DropdownMenuItem key="sale" asChild>
+      <DropdownMenuItem key="note" asChild>
         <Link href={`/ventas/nueva?cliente=${customer.id}` as Route}>
           <Receipt />
-          Nueva venta
-        </Link>
-      </DropdownMenuItem>,
-    );
-  }
-  if (canQuote && customer.isActive) {
-    menu.push(
-      <DropdownMenuItem key="quote" asChild>
-        <Link href={`/cotizaciones/nueva?cliente=${customer.id}` as Route}>
-          <FileText />
-          Nueva cotización
+          Nueva nota
         </Link>
       </DropdownMenuItem>,
     );

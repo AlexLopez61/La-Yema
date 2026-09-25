@@ -2,9 +2,10 @@
 
 /**
  * Cotizaciones · M2 lista + ficha en panel (`?ver=`). Toolbar M1: buscador con
- * F (folio o cliente), estado (Todas · Borrador · Enviada · Convertida ·
- * Vencida) y primaria «Nueva cotización» (M7) con `cotizaciones.crear`.
- * Compartir usa Web Share API con el link público y cae a copiar el link.
+ * F (folio o cliente), estado (Abiertas · Confirmadas · Vencidas · Todas; abre
+ * en las abiertas, porque cada venta nace de una cotización) y primaria
+ * «Nueva nota» (M7) con `cotizaciones.crear` o `ventas.crear`. Compartir usa
+ * Web Share API con el link público y cae a copiar el link.
  */
 
 import * as React from 'react';
@@ -37,17 +38,33 @@ import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
 import { markQuoteSentAction } from '@/lib/quotes/actions';
 import {
-  isQuoteStatus,
   QUOTE_STATUS_LABEL,
   QUOTE_STATUS_TONE,
-  QUOTE_STATUSES,
   QUOTES_LIMIT,
   type QuoteRow,
   type QuoteStatus,
 } from '@/lib/quotes/model';
+import type { NoteCustomerCredit } from '@/lib/sales/model';
 import { cn } from '@/lib/utils';
 
-type Vista = QuoteStatus | 'todas';
+type Vista = 'abiertas' | 'convertida' | 'vencida' | 'todas';
+
+const VISTA_LABEL: Record<Vista, string> = {
+  abiertas: 'Abiertas',
+  convertida: 'Confirmadas',
+  vencida: 'Vencidas',
+  todas: 'Todas',
+};
+
+function inVista(quote: QuoteRow, vista: Vista): boolean {
+  if (vista === 'todas') return true;
+  if (vista === 'abiertas') return quote.status === 'borrador' || quote.status === 'enviada';
+  return quote.status === vista;
+}
+
+function parseVista(value: string | null): Vista {
+  return value === 'todas' || value === 'convertida' || value === 'vencida' ? value : 'abiertas';
+}
 
 const GRID_FULL =
   'grid-cols-[minmax(0,1fr)_116px] md:grid-cols-[minmax(0,1.6fr)_104px_112px_116px] xl:grid-cols-[minmax(0,1.6fr)_104px_104px_112px_116px]';
@@ -77,25 +94,32 @@ export function QuotesView({
   outsideQuote = null,
   warehouses,
   defaultWarehouseId,
+  credit,
+  zones,
 }: {
   quotes: QuoteRow[];
   outsideQuote?: QuoteRow | null;
-  /** Almacenes activos, para convertir una cotización en venta. */
+  /** Almacenes activos, para confirmar una cotización como venta. */
   warehouses: WarehouseRow[];
   defaultWarehouseId: string | null;
+  /** customerId → crédito (con `ventas.crear`). */
+  credit: Record<string, NoteCustomerCredit>;
+  /** Zonas activas, para una dirección nueva al confirmar. */
+  zones: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const permissions = usePermissions();
   const canCreate = permissions.has('cotizaciones.crear');
+  const canNewNote = canCreate || permissions.has('ventas.crear');
   const canEdit = permissions.has('cotizaciones.editar');
-  const canConvert = permissions.has('cotizaciones.convertir') && warehouses.length > 0;
+  const canSell = permissions.has('ventas.crear') && warehouses.length > 0;
   const canSeeSales = permissions.has('ventas.ver');
   const [convertTarget, setConvertTarget] = React.useState<QuoteRow | null>(null);
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [estadoParam, setEstadoParam] = useShallowSearchParam('estado');
   const [q, setQ] = useShallowSearchParam('q');
-  const vista: Vista = isQuoteStatus(estadoParam) ? estadoParam : 'todas';
+  const vista = parseVista(estadoParam);
   const query = q ?? '';
   const searchRef = React.useRef<HTMLInputElement>(null);
   useSearchShortcut(searchRef);
@@ -108,20 +132,19 @@ export function QuotesView({
         .toLowerCase()
         .includes(needle),
   );
-  const filtered = vista === 'todas' ? base : base.filter((c) => c.status === vista);
+  const filtered = base.filter((c) => inVista(c, vista));
   const selected = ver
     ? (quotes.find((c) => c.id === ver) ?? (outsideQuote?.id === ver ? outsideQuote : undefined))
     : undefined;
   const open = selected !== undefined;
-  const hasFilters = Boolean(needle || vista !== 'todas');
+  const hasFilters = Boolean(needle || vista !== 'abiertas');
 
-  const vistaOptions: SegmentedOption<Vista>[] = [
-    { value: 'todas', label: `Todas · ${base.length}` },
-    ...QUOTE_STATUSES.map((s) => ({
-      value: s as Vista,
-      label: `${QUOTE_STATUS_LABEL[s]} · ${base.filter((c) => c.status === s).length}`,
-    })),
-  ];
+  const vistaOptions: SegmentedOption<Vista>[] = (
+    ['abiertas', 'convertida', 'vencida', 'todas'] as const
+  ).map((v) => ({
+    value: v,
+    label: `${VISTA_LABEL[v]} · ${base.filter((c) => inVista(c, v)).length}`,
+  }));
 
   function clearFilters() {
     setQ(null, { replace: true, clear: ['estado'] });
@@ -174,7 +197,7 @@ export function QuotesView({
     <Button size="sm" variant={variant} asChild>
       <Link href={NEW_QUOTE}>
         <Plus className="size-3.5" strokeWidth={1.5} />
-        Nueva cotización
+        Nueva nota
       </Link>
     </Button>
   );
@@ -208,10 +231,10 @@ export function QuotesView({
             aria-label="Estado"
             options={vistaOptions}
             value={vista}
-            onChange={(v) => setEstadoParam(v === 'todas' ? null : v)}
+            onChange={(v) => setEstadoParam(v === 'abiertas' ? null : v)}
           />
         </div>
-        {canCreate && <div className="ml-auto">{newQuoteButton('default')}</div>}
+        {canNewNote && <div className="ml-auto">{newQuoteButton('default')}</div>}
       </div>
 
       <HybridSplit
@@ -238,19 +261,25 @@ export function QuotesView({
                   )
                 }
                 title={
-                  hasFilters ? 'Sin cotizaciones con esos filtros' : 'Todavía no hay cotizaciones'
+                  hasFilters
+                    ? 'Sin cotizaciones con esos filtros'
+                    : quotes.length > 0
+                      ? 'No hay cotizaciones abiertas'
+                      : 'Todavía no hay cotizaciones'
                 }
                 description={
                   hasFilters
                     ? 'Prueba con otra búsqueda o limpia los filtros.'
-                    : 'Cotiza con los precios del cliente, compártela por link o PDF y después conviértela en venta.'
+                    : quotes.length > 0
+                      ? 'Las que ya se confirmaron como venta están en «Confirmadas».'
+                      : 'Cotiza con los precios del cliente, compártela por link o PDF y confírmala como venta cuando diga que sí.'
                 }
                 action={
                   hasFilters ? (
                     <Button variant="outline" size="sm" onClick={clearFilters}>
                       Limpiar filtros
                     </Button>
-                  ) : canCreate ? (
+                  ) : canNewNote ? (
                     newQuoteButton('outline')
                   ) : undefined
                 }
@@ -324,7 +353,7 @@ export function QuotesView({
               quote={selected}
               canEdit={canEdit}
               canCreate={canCreate}
-              canConvert={canConvert}
+              canSell={canSell}
               canSeeSales={canSeeSales}
               onConvert={() => setConvertTarget(selected)}
               onClose={() => setVer(null)}
@@ -339,6 +368,9 @@ export function QuotesView({
         quote={convertTarget}
         warehouses={warehouses}
         defaultWarehouseId={defaultWarehouseId}
+        credit={convertTarget ? credit[convertTarget.customer.id] : undefined}
+        canExceedCredit={permissions.has('ventas.exceder_credito')}
+        zones={zones}
         onOpenChange={(o) => {
           if (!o) setConvertTarget(null);
         }}

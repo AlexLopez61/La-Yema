@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * M8 · Convertir una cotización vigente en venta: `NajaModal` md con dos
+ * M8 · Confirmar una cotización guardada como venta: `NajaModal` md con dos
  * `StepCard` (Entrega · Pago). La venta respeta los precios cotizados y sale
- * de la bodega; aquí se elige si se la lleva o va a domicilio (camioneta y
- * fecha; la dirección sale de la cotización) y cómo se paga. Si rebasa el límite de
- * crédito, el servidor bloquea o pide confirmar (`ventas.exceder_credito`).
- * La forma de pago nunca llega preseleccionada (la propuesta de la cotización
- * solo se sugiere) y el botón nombra lo que pasa con el dinero.
+ * de la bodega. La entrega llega con la que se capturó en la nota (cómo,
+ * camioneta, fecha y dirección) y el pago es el mismo de la nota: Ya pagó ·
+ * Pago pendiente · En fechas, sin nada preseleccionado, y el botón nombra lo
+ * que pasa con el dinero. Si el cliente tiene atrasos o rebasa su crédito, el
+ * servidor bloquea o pide confirmar (`ventas.exceder_credito`).
  */
 
 import * as React from 'react';
@@ -16,12 +16,19 @@ import { useRouter } from 'next/navigation';
 import { Receipt, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
+import {
+  deliveryProblems,
+  DeliveryFields,
+  saleDeliveryInput,
+  type DeliveryDraft,
+  type DeliveryErrors,
+} from '@/components/sales/DeliveryFields';
+import { SalePaymentFields, useSalePayment } from '@/components/sales/SalePayment';
+import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
-import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
-import { Field, StepCard } from '@/components/shared/StepCard';
+import { Field } from '@/components/shared/SettingsCard';
+import { StepCard } from '@/components/shared/StepCard';
 import { Button } from '@/components/ui/button';
-import { DatePicker } from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/input';
 import { NajaModal } from '@/components/ui/naja-modal';
 import {
   Select,
@@ -30,33 +37,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  MONEY_METHOD_LABEL,
-  MONEY_METHODS,
-  roundMoney,
-  type MoneyMethod,
-} from '@/lib/finance/money';
 import { formatCurrency, todayIsoEnMexico } from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
-import {
-  SALE_PAYMENT_METHOD_LABEL,
-  SALE_PAYMENT_METHODS,
-  type QuoteRow,
-  type SalePaymentMethod,
-} from '@/lib/quotes/model';
+import { quoteToDeliveryInitial } from '@/lib/quotes/formValues';
+import type { QuoteRow } from '@/lib/quotes/model';
 import { convertQuoteAction } from '@/lib/sales/actions';
-import { creditConfirmText, type CreditConfirm } from '@/lib/sales/model';
-import { cn } from '@/lib/utils';
+import { creditConfirmText, type CreditConfirm, type NoteCustomerCredit } from '@/lib/sales/model';
 
 const FORM_ID = 'convert-quote-form';
-
-const CHIP =
-  'focus-visible:border-ring/50 focus-visible:shadow-focus h-9 rounded-md border px-3 text-sm transition-colors outline-none';
 
 export function ConvertQuoteModal({
   quote,
   warehouses,
   defaultWarehouseId,
+  credit,
+  canExceedCredit,
+  zones,
   onOpenChange,
 }: {
   /** null = cerrado. */
@@ -64,6 +60,11 @@ export function ConvertQuoteModal({
   /** Almacenes activos. */
   warehouses: WarehouseRow[];
   defaultWarehouseId: string | null;
+  /** Zonas activas, para una dirección nueva. */
+  zones: { id: string; name: string }[];
+  /** Crédito del cliente de la cotización. */
+  credit: NoteCustomerCredit | undefined;
+  canExceedCredit: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const [pending, setPending] = React.useState(false);
@@ -105,7 +106,7 @@ export function ConvertQuoteModal({
             form={FORM_ID}
             disabled={pending || !warehouses.some((w) => w.kind === 'bodega')}
           >
-            {pending ? 'Registrando…' : confirming ? 'Sí, vender sobre el límite' : label}
+            {pending ? 'Registrando…' : confirming ? 'Sí, vender de todos modos' : label}
           </Button>
         </>
       }
@@ -116,6 +117,9 @@ export function ConvertQuoteModal({
           quote={quote}
           warehouses={warehouses}
           defaultWarehouseId={defaultWarehouseId}
+          credit={credit}
+          canExceedCredit={canExceedCredit}
+          zones={zones}
           onPending={setPending}
           onConfirming={setConfirming}
           onLabel={setLabel}
@@ -129,6 +133,9 @@ function ConvertForm({
   quote,
   warehouses,
   defaultWarehouseId,
+  credit,
+  canExceedCredit,
+  zones,
   onPending,
   onConfirming,
   onLabel,
@@ -136,141 +143,127 @@ function ConvertForm({
   quote: QuoteRow;
   warehouses: WarehouseRow[];
   defaultWarehouseId: string | null;
+  credit: NoteCustomerCredit | undefined;
+  canExceedCredit: boolean;
+  zones: { id: string; name: string }[];
   onPending: (pending: boolean) => void;
   onConfirming: (confirming: boolean) => void;
   /** Texto del botón de confirmar según lo que pasa con el dinero. */
   onLabel: (label: string) => void;
 }) {
   const router = useRouter();
+  const permissions = usePermissions();
   const [todayIso] = React.useState(todayIsoEnMexico);
   const bodegas = warehouses.filter((w) => w.kind === 'bodega');
   const vehicles = warehouses.filter((w) => w.kind === 'vehiculo');
   const [warehouseId, setWarehouseId] = React.useState(
     bodegas.find((w) => w.id === defaultWarehouseId)?.id ?? bodegas[0]?.id ?? '',
   );
-  const [deliveryKind, setDeliveryKind] = React.useState<'mostrador' | 'domicilio' | ''>('');
-  const [vehicleId, setVehicleId] = React.useState(
-    vehicles.find((w) => w.id === defaultWarehouseId)?.id ??
+  const [initial] = React.useState(() => quoteToDeliveryInitial(quote, todayIso));
+  const [delivery, setDelivery] = React.useState<DeliveryDraft>(() => ({
+    kind: initial.kind,
+    vehicleId:
+      vehicles.find((w) => w.id === initial.vehicleId)?.id ??
+      vehicles.find((w) => w.id === defaultWarehouseId)?.id ??
       (vehicles.length === 1 ? vehicles[0]!.id : ''),
-  );
-  const [deliveryDate, setDeliveryDate] = React.useState(todayIso);
-  const [method, setMethod] = React.useState<SalePaymentMethod | ''>('');
-  const [initialPayment, setInitialPayment] = React.useState('');
-  const [initialMethod, setInitialMethod] = React.useState<MoneyMethod | ''>('');
-  const [errors, setErrors] = React.useState<Record<string, string>>({});
+    date: initial.date,
+    address: null,
+  }));
+  const [deliveryErrors, setDeliveryErrors] = React.useState<DeliveryErrors>({});
+  const [warehouseError, setWarehouseError] = React.useState<string | undefined>();
+  const payment = useSalePayment({
+    total: quote.total,
+    today: todayIso,
+    credit,
+    canExceedCredit,
+  });
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
-  const [credit, setCredit] = React.useState<CreditConfirm | null>(null);
+  // La confirmación de crédito vale solo para el pago con el que se pidió.
+  const [creditConfirm, setCreditConfirm] = React.useState<{
+    confirm: CreditConfirm;
+    key: string;
+  } | null>(null);
   const submitting = React.useRef(false);
 
-  const onCredit = method === 'credito';
-  const initial = onCredit ? Math.max(Number(initialPayment) || 0, 0) : 0;
-  const owed = roundMoney(Math.max(quote.total - initial, 0));
-  const label = !method
-    ? 'Confirmar venta'
-    : onCredit
-      ? initial > 0
-        ? `Recibir ${formatCurrency(initial)} y dejar ${formatCurrency(owed)} a crédito`
-        : `Vender a crédito · ${formatCurrency(quote.total)}`
-      : `Cobrar ${formatCurrency(quote.total)} en ${SALE_PAYMENT_METHOD_LABEL[method].toLowerCase()}`;
+  const label = payment.payMode ? payment.label.long : 'Confirmar venta';
   React.useEffect(() => onLabel(label), [label, onLabel]);
 
-  function resetConfirm() {
-    setCredit(null);
-    onConfirming(false);
-  }
+  const paymentKey = JSON.stringify(payment.toInput());
+  const activeConfirm = creditConfirm?.key === paymentKey ? creditConfirm.confirm : null;
+  React.useEffect(() => onConfirming(activeConfirm !== null), [activeConfirm, onConfirming]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     e.stopPropagation();
     if (submitting.current) return;
-    const next: Record<string, string> = {};
-    if (!warehouseId) next.warehouseId = 'Elige la bodega de donde sale';
-    if (!deliveryKind) next.deliveryKind = 'Elige si se la lleva o va a domicilio';
-    if (deliveryKind === 'domicilio' && !vehicleId) next.vehicleId = 'Elige la camioneta';
-    if (deliveryKind === 'domicilio' && (!deliveryDate || deliveryDate < todayIso)) {
-      next.deliveryDate = 'La entrega no puede ser antes de hoy';
-    }
-    if (!method) next.paymentMethod = 'Elige la forma de pago';
-    if (initial > quote.total) next.initialPayment = 'No puede ser mayor que el total';
-    if (initial > 0 && !initialMethod) next.initialPaymentMethod = 'Elige cómo se recibió';
-    setErrors(next);
-    if (Object.keys(next).length > 0 || !method) return;
+    const nextDelivery = deliveryProblems(delivery, todayIso, true);
+    const payOk = payment.validate();
+    setDeliveryErrors(nextDelivery);
+    setWarehouseError(warehouseId ? undefined : 'Elige la bodega de donde sale');
+    if (Object.keys(nextDelivery).length > 0 || !payOk || !warehouseId) return;
 
     submitting.current = true;
     onPending(true);
     setAlert({ status: 'success' });
-    const payment = {
-      warehouseId,
-      paymentMethod: method,
-      initialPayment,
-      initialPaymentMethod: initialMethod,
-      allowOverCredit: credit !== null,
-      deliveryKind: deliveryKind || 'mostrador',
-      vehicleId: deliveryKind === 'domicilio' ? vehicleId : undefined,
-      deliveryDate: deliveryKind === 'domicilio' ? deliveryDate : undefined,
-    };
     let res;
     try {
-      res = await convertQuoteAction({ quoteId: quote.id, ...payment });
+      res = await convertQuoteAction({
+        quoteId: quote.id,
+        warehouseId,
+        ...payment.toInput(),
+        allowOverCredit: activeConfirm !== null,
+        ...saleDeliveryInput(delivery),
+      });
     } catch {
       submitting.current = false;
       onPending(false);
       setAlert({
         status: 'error',
-        message:
-          'No se pudo confirmar el resultado. Revisa Ventas antes de volver a registrar la nota.',
+        message: 'No se pudo confirmar el resultado. Revisa Ventas antes de volver a intentarlo.',
       });
       return;
     }
-    if (!res.ok) {
-      onPending(false);
+    if (!res.ok || res.data.status === 'confirm_credit') {
       submitting.current = false;
-      resetConfirm();
-      setErrors(res.fieldErrors ?? {});
-      // `lines` (existencia) no es un campo de este modal: va como alerta general.
-      const inline = [
-        'warehouseId',
-        'paymentMethod',
-        'initialPayment',
-        'initialPaymentMethod',
-        'vehicleId',
-        'deliveryDate',
-      ];
-      const hasInline = Object.keys(res.fieldErrors ?? {}).some((k) => inline.includes(k));
-      setAlert({
-        status: 'error',
-        message: res.error,
-        fieldErrors: hasInline ? res.fieldErrors : undefined,
+      onPending(false);
+    }
+    if (!res.ok) {
+      setCreditConfirm(null);
+      const fieldErrors = res.fieldErrors ?? {};
+      payment.setServerErrors(fieldErrors);
+      setWarehouseError(fieldErrors.warehouseId);
+      setDeliveryErrors({
+        vehicleId: fieldErrors.vehicleId,
+        deliveryDate: fieldErrors.deliveryDate,
+        deliveryAddress: fieldErrors.deliveryAddressId ?? fieldErrors.deliveryZoneId,
       });
+      setAlert({ status: 'error', message: res.error });
       return;
     }
     if (res.data.status === 'confirm_credit') {
-      onPending(false);
-      submitting.current = false;
-      setCredit(res.data);
-      onConfirming(true);
+      setCreditConfirm({ confirm: res.data, key: paymentKey });
       return;
     }
     toast.success(
       res.data.balance > 0
-        ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} a crédito`
-        : `Venta ${res.data.folio} registrada por ${formatCurrency(res.data.total)}`,
+        ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} por cobrar`
+        : `Venta ${res.data.folio} cobrada por ${formatCurrency(res.data.total)}`,
     );
     router.push(`/ventas?ver=${res.data.id}` as Route);
   }
 
   return (
     <form id={FORM_ID} onSubmit={submit} noValidate className="space-y-4">
-      {!warehouses.some((w) => w.kind === 'bodega') && (
+      {bodegas.length === 0 && (
         <p role="alert" className="text-warning-text text-sm">
           No hay bodegas activas. Configura una antes de registrar la venta.
         </p>
       )}
       <StepCard step={1} title="Entrega" hint="Sale de la bodega al vender">
         {bodegas.length > 1 && (
-          <Field label="Bodega" required error={errors.warehouseId}>
+          <Field label="Bodega" required error={warehouseError}>
             <Select value={warehouseId} onValueChange={setWarehouseId}>
-              <SelectTrigger className="bg-bg-base w-full" aria-label="Bodega">
+              <SelectTrigger className="w-full" aria-label="Bodega">
                 <SelectValue placeholder="Elige la bodega" />
               </SelectTrigger>
               <SelectContent>
@@ -283,149 +276,37 @@ function ConvertForm({
             </Select>
           </Field>
         )}
-        <Field label="¿Cómo se entrega?" required error={errors.deliveryKind}>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cómo se entrega">
-            {(
-              [
-                ['mostrador', 'Se la lleva'],
-                ...(vehicles.length > 0 ? [['domicilio', 'A domicilio']] : []),
-              ] as ['mostrador' | 'domicilio', string][]
-            ).map(([value, text]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={deliveryKind === value}
-                onClick={() => setDeliveryKind(value)}
-                className={cn(CHIP, deliveryKind === value ? CHIP_ACTIVE : CHIP_IDLE)}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-        </Field>
-        {deliveryKind === 'domicilio' && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Camioneta" required error={errors.vehicleId}>
-              <Select value={vehicleId} onValueChange={setVehicleId}>
-                <SelectTrigger
-                  className="bg-bg-base w-full"
-                  aria-label="Camioneta"
-                  aria-invalid={Boolean(errors.vehicleId)}
-                >
-                  <SelectValue placeholder="Elige la camioneta" />
-                </SelectTrigger>
-                <SelectContent>
-                  {vehicles.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>
-                      {w.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Fecha de entrega" required error={errors.deliveryDate}>
-              <DatePicker
-                value={deliveryDate}
-                min={todayIso}
-                onChange={setDeliveryDate}
-                aria-label="Fecha de entrega"
-                aria-invalid={Boolean(errors.deliveryDate)}
-                className="bg-bg-base"
-              />
-            </Field>
-          </div>
-        )}
-      </StepCard>
-
-      <StepCard step={2} title="Pago" hint="De contado se cobra completo ahora">
-        <Field
-          label="Forma de pago"
+        <DeliveryFields
+          draft={delivery}
+          onChange={(patch, clear) => {
+            setDelivery((d) => ({ ...d, ...patch }));
+            setDeliveryErrors((e) => ({ ...e, [clear]: undefined }));
+          }}
+          errors={deliveryErrors}
           required
-          error={errors.paymentMethod}
-          hint={
-            quote.proposedPayment
-              ? `Propuesta en la cotización: ${SALE_PAYMENT_METHOD_LABEL[quote.proposedPayment].toLowerCase()}.`
-              : undefined
+          vehicles={vehicles}
+          today={todayIso}
+          customerId={quote.customer.id}
+          zones={zones}
+          canEditAddresses={permissions.has('clientes.editar') || permissions.has('ventas.crear')}
+          initialAddress={
+            initial.address ? { customerId: initial.customerId, address: initial.address } : null
           }
-        >
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Forma de pago">
-            {SALE_PAYMENT_METHODS.map((m) => {
-              const active = method === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setMethod(m);
-                    resetConfirm();
-                  }}
-                  className={cn(CHIP, active ? CHIP_ACTIVE : CHIP_IDLE)}
-                >
-                  {SALE_PAYMENT_METHOD_LABEL[m]}
-                </button>
-              );
-            })}
-          </div>
-        </Field>
-
-        {onCredit && (
-          <>
-            <Field label="Pago inicial" hint="Opcional" error={errors.initialPayment}>
-              <Input
-                value={initialPayment}
-                onChange={(e) => {
-                  setInitialPayment(e.target.value);
-                  resetConfirm();
-                }}
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step="0.01"
-                placeholder="0.00"
-                className="bg-bg-base tabular-nums"
-                aria-invalid={Boolean(errors.initialPayment)}
-              />
-            </Field>
-            {initial > 0 && (
-              <Field label="¿Cómo se recibió?" required error={errors.initialPaymentMethod}>
-                <div
-                  className="flex flex-wrap gap-2"
-                  role="radiogroup"
-                  aria-label="Forma del pago inicial"
-                >
-                  {MONEY_METHODS.map((m) => {
-                    const active = initialMethod === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setInitialMethod(m)}
-                        className={cn(CHIP, active ? CHIP_ACTIVE : CHIP_IDLE)}
-                      >
-                        {MONEY_METHOD_LABEL[m]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Field>
-            )}
-          </>
-        )}
+        />
       </StepCard>
 
-      {credit && (
+      <StepCard step={2} title="Pago" hint="Nada viene marcado de antemano">
+        <SalePaymentFields payment={payment} stacked />
+      </StepCard>
+
+      {activeConfirm && (
         <div
           role="alert"
           className="border-warning/40 bg-warning-subtle text-warning-text flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
           <p className="tabular-nums">
-            {creditConfirmText(credit)} Confirma para registrarla de todos modos.
+            {creditConfirmText(activeConfirm)} Confirma para registrarla de todos modos.
           </p>
         </div>
       )}

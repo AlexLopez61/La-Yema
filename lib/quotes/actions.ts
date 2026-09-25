@@ -11,7 +11,7 @@ import {
 } from '@/lib/actionResult';
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
-import { quoteSchema, type QuoteInput } from '@/lib/quotes/schemas';
+import { quoteDeliveryPayload, quoteSchema, type QuoteInput } from '@/lib/quotes/schemas';
 import { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/types/database';
 
@@ -26,12 +26,17 @@ const FIELD_BY_ERROR: Record<string, string> = {
   invalid_payment_method: 'proposedPayment',
   discount_exceeds_subtotal: 'globalDiscount',
   lines_required: 'lines',
+  vehicle_not_found: 'vehicleId',
+  invalid_delivery_date: 'deliveryDate',
+  address_not_found: 'deliveryAddressId',
+  zone_not_found: 'deliveryZoneId',
+  invalid_address_label: 'saveAddressLabel',
 };
 
 /**
- * Alta o edición de una cotización (RPC `save_quote`). El servidor resuelve
- * el precio de cada línea; un `unitPrice` distinto solo se respeta con
- * `ventas.cambiar_precio`.
+ * Alta o edición de una cotización (RPC `save_quote`) con la entrega que se
+ * capturó en la nota. El servidor resuelve el precio de cada línea; un
+ * `unitPrice` distinto solo se respeta con `ventas.cambiar_precio`.
  */
 export async function saveQuoteAction(
   input: QuoteInput,
@@ -52,9 +57,7 @@ export async function saveQuoteAction(
       valid_until: v.validUntil,
       proposed_payment: v.proposedPayment,
       global_discount: v.globalDiscount,
-      location: v.location ?? null,
-      address: v.address ?? null,
-      delivery_references: v.deliveryReferences ?? null,
+      ...quoteDeliveryPayload(v),
       notes: v.notes ?? null,
       lines: v.lines.map((l) => ({
         presentation_id: l.presentationId,

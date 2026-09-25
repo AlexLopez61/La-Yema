@@ -67,7 +67,7 @@ const ACTION_LABELS: Record<string, string> = {
   'cotizacion.creada': 'Cotización creada',
   'cotizacion.editada': 'Cotización editada',
   'cotizacion.enviada': 'Cotización enviada',
-  'cotizacion.convertida': 'Cotización convertida en venta',
+  'cotizacion.convertida': 'Cotización confirmada como venta',
   'venta.registrada': 'Venta registrada',
   'venta.modificada': 'Venta modificada',
   'venta.cancelada': 'Venta cancelada',

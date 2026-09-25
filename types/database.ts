@@ -1291,7 +1291,11 @@ export type Database = {
           created_at: string
           customer_id: string
           date: string
+          delivery_address_id: string | null
+          delivery_date: string | null
+          delivery_kind: Database["public"]["Enums"]["delivery_kind"] | null
           delivery_references: string | null
+          delivery_zone_id: string | null
           folio: string
           global_discount: number
           id: string
@@ -1308,13 +1312,18 @@ export type Database = {
           updated_at: string
           user_id: string | null
           valid_until: string
+          vehicle_id: string | null
         }
         Insert: {
           address?: string | null
           created_at?: string
           customer_id: string
           date?: string
+          delivery_address_id?: string | null
+          delivery_date?: string | null
+          delivery_kind?: Database["public"]["Enums"]["delivery_kind"] | null
           delivery_references?: string | null
+          delivery_zone_id?: string | null
           folio: string
           global_discount?: number
           id?: string
@@ -1331,13 +1340,18 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           valid_until: string
+          vehicle_id?: string | null
         }
         Update: {
           address?: string | null
           created_at?: string
           customer_id?: string
           date?: string
+          delivery_address_id?: string | null
+          delivery_date?: string | null
+          delivery_kind?: Database["public"]["Enums"]["delivery_kind"] | null
           delivery_references?: string | null
+          delivery_zone_id?: string | null
           folio?: string
           global_discount?: number
           id?: string
@@ -1354,12 +1368,25 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           valid_until?: string
+          vehicle_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "quotes_customer_id_fkey"
             columns: ["customer_id"]
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_delivery_address_id_fkey"
+            columns: ["delivery_address_id"]
+            referencedRelation: "customer_addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_delivery_zone_id_fkey"
+            columns: ["delivery_zone_id"]
+            referencedRelation: "zones"
             referencedColumns: ["id"]
           },
           {
@@ -1378,6 +1405,12 @@ export type Database = {
             foreignKeyName: "quotes_user_id_fkey"
             columns: ["user_id"]
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
         ]
@@ -2205,6 +2238,7 @@ export type Database = {
         Args: { p_sale_id: string; payload?: Json }
         Returns: Json
       }
+      confirm_note: { Args: { payload: Json }; Returns: Json }
       convert_quote_to_sale: {
         Args: { p_payment?: Json; p_quote_id: string; p_warehouse_id: string }
         Returns: Json
@@ -2537,6 +2571,10 @@ export type Database = {
         Returns: string
       }
       save_quote: { Args: { payload: Json }; Returns: Json }
+      save_quote_internal: {
+        Args: { p_log?: boolean; payload: Json }
+        Returns: Json
+      }
       save_role: {
         Args: {
           p_id?: string

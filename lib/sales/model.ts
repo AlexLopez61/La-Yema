@@ -12,6 +12,11 @@ import type { Database } from '@/types/database';
 export type SalePaymentStatus = Database['public']['Enums']['sale_payment_status'];
 export type SaleStatus = Database['public']['Enums']['sale_status'];
 export type DeliveryKind = Database['public']['Enums']['delivery_kind'];
+
+export const DELIVERY_KIND_LABEL: Record<DeliveryKind, string> = {
+  mostrador: 'Se la lleva',
+  domicilio: 'A domicilio',
+};
 export type DeliveryStatus = Database['public']['Enums']['delivery_status'];
 
 export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
@@ -322,6 +327,17 @@ export type CustomerCredit = {
   customerId: string;
   balance: number;
   overdueBalance: number;
+};
+
+/** Crédito del cliente al confirmar una venta (`customer_balances`). */
+export type NoteCustomerCredit = {
+  limit: number;
+  days: number;
+  balance: number;
+  /** Lo que ya debía estar pagado y no lo está. */
+  overdue: number;
+  /** Días del atraso más viejo. */
+  overdueDays: number;
 };
 
 /** Lo que necesita el drawer «Registrar abono». */

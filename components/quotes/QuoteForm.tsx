@@ -1,29 +1,28 @@
 'use client';
 
 /**
- * M7 · Nota compartida para nuevas cotizaciones y ventas; también permite
- * editar y duplicar cotizaciones. Topbar sticky y `SettingsCard`s apiladas.
- * Cotización: Cliente y condiciones · Productos · Entrega · Resumen. Venta
- * directa (sin cotización intermedia): Cliente y entrega · Productos · Pago ·
- * Resumen, y se registra desde la nota, sin checkout aparte. Desviación del
- * molde, igual que Nueva compra: sin tiles de pasos, porque se captura de una
- * pasada.
+ * M7 · La nota: una sola captura para cotizar y vender. Toda venta nace de una
+ * cotización confirmada. Cliente · Productos · Entrega · Pago · Resumen, y en
+ * «Pago» se decide: sin elegir cómo paga se guarda como cotización (no
+ * descuenta inventario ni genera cobros); al elegir Ya pagó · Pago pendiente ·
+ * En fechas se confirma la venta en el mismo paso (`confirm_note`: guarda la
+ * cotización y la convierte en una sola transacción). Con `ventas.crear` pero
+ * sin poder guardar cotizaciones, elegir cómo paga es obligatorio. También
+ * edita (y confirma) una cotización guardada y duplica una (`?desde=`).
+ * Desviación del molde, igual que Nueva compra: sin tiles de pasos, porque se
+ * captura de una pasada.
  *
  * Productos por renglones (`NoteProducts`): buscador con existencia y precio
- * del cliente, columna de existencia y «Ver existencias» (`StockSheet`).
+ * del cliente, columna de existencia y «Ver existencias» (`StockSheet`). Todo
+ * sale de una bodega (las camionetas solo reparten lo vendido); la existencia
+ * es aviso mientras sea cotización y la valida el servidor al confirmar.
  *
  * Cliente: se busca por nombre, negocio, folio o teléfono (como se escriba, o
  * sus últimos 4 dígitos); si no existe, alta rápida sin salir de la nota
  * (`QuickCustomerModal`, con `clientes.crear`). Debajo, su «Último pedido»
- * con «Repetir». A domicilio, la dirección sale de su libreta
- * (`AddressPicker`): la principal llega elegida y una nueva se puede guardar.
- *
- * Venta: sale siempre de una bodega (las camionetas solo reparten lo vendido)
- * y el catálogo dice cuánto hay y cuánto quedará (con `inventario.ver`; si
- * no, valida el servidor). «Entrega» (se la lleva | a domicilio con camioneta,
- * fecha y dirección) y «Pago» (ya pagó | pago pendiente | en fechas) son
- * obligatorios y sin opción preseleccionada, y el botón nombra lo que pasa con
- * el dinero para que una venta no se registre como pagada por descuido.
+ * con «Repetir» y sus cotizaciones abiertas. A domicilio, la dirección sale de
+ * su libreta (`AddressPicker`): la principal llega elegida y una nueva se
+ * puede guardar.
  *
  * Precios: al elegir cliente o cambiar presentación/cantidad se consulta
  * `resolve_prices` (la única fuente del precio) y cada línea muestra de dónde
@@ -36,15 +35,7 @@ import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Controller,
-  useFieldArray,
-  useForm,
-  useWatch,
-  type FieldErrors,
-  type Resolver,
-  type UseFormRegister,
-} from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowLeft,
@@ -52,29 +43,28 @@ import {
   Check,
   ChevronsUpDown,
   FileText,
-  HandCoins,
   TriangleAlert,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
-import { AddressPicker, type DeliveryAddressValue } from '@/components/customers/AddressPicker';
 import { QuickCustomerModal, type QuickCustomer } from '@/components/customers/QuickCustomerModal';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { NoteProducts, type CatalogPrice } from '@/components/quotes/NoteProducts';
 import { PendingCustomerQuotes } from '@/components/quotes/PendingCustomerQuotes';
 import { StockSheet } from '@/components/quotes/StockSheet';
-import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import {
-  plusDays,
-  resolveSchedule,
-  ScheduleEditor,
-  scheduleProblem,
-} from '@/components/sales/ScheduleEditor';
+  deliveryProblems,
+  DeliveryFields,
+  quoteDeliveryInput,
+  type DeliveryDraft,
+  type DeliveryErrors,
+} from '@/components/sales/DeliveryFields';
 import { LastOrderHint } from '@/components/sales/LastOrderHint';
+import { SalePaymentFields, useSalePayment } from '@/components/sales/SalePayment';
+import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
-import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field, SettingsCard } from '@/components/shared/SettingsCard';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -98,25 +88,23 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { PRICE_TIER_LABEL, type PriceTier } from '@/lib/catalogs/catalogs';
 import { customerMatches, formatPhone, looksLikePhone } from '@/lib/customers/phone';
-import {
-  MONEY_METHOD_LABEL,
-  MONEY_METHODS,
-  roundMoney,
-  type MoneyMethod,
-} from '@/lib/finance/money';
 import { documentTotals } from '@/lib/finance/pricing';
-import { formatCurrency } from '@/lib/i18n/formatters';
+import { formatCurrency, todayIsoEnMexico } from '@/lib/i18n/formatters';
+import type { WarehouseRow } from '@/lib/inventory/model';
 import { resolvePricesAction } from '@/lib/pricing/actions';
 import type { PresentationOption } from '@/lib/pricing/model';
 import { saveQuoteAction } from '@/lib/quotes/actions';
-import { EMPTY_QUOTE_LINE, type QuoteFormValues } from '@/lib/quotes/formValues';
-import { SALE_PAYMENT_METHOD_LABEL, SALE_PAYMENT_METHODS } from '@/lib/quotes/model';
+import {
+  EMPTY_QUOTE_LINE,
+  type NoteDeliveryInitial,
+  type QuoteFormValues,
+} from '@/lib/quotes/formValues';
 import { quoteSchema } from '@/lib/quotes/schemas';
-import type { WarehouseRow } from '@/lib/inventory/model';
-import { registerSaleAction } from '@/lib/sales/actions';
-import { creditConfirmText, type CreditConfirm, type ScheduleDraftRow } from '@/lib/sales/model';
-import { saleNoteSchema } from '@/lib/sales/schemas';
+import { confirmNoteAction } from '@/lib/sales/actions';
+import { creditConfirmText, type CreditConfirm, type NoteCustomerCredit } from '@/lib/sales/model';
 import { cn } from '@/lib/utils';
+
+export type { NoteCustomerCredit } from '@/lib/sales/model';
 
 const FORM_ID = 'quote-form';
 const BACK: Route = '/cotizaciones';
@@ -134,34 +122,26 @@ export type QuoteCustomerOption = {
   zoneName: string | null;
 };
 
-/** Crédito del cliente para vender desde la nota (`customer_balances`). */
-export type NoteCustomerCredit = {
-  limit: number;
-  days: number;
-  balance: number;
-  /** Lo que ya debía estar pagado y no lo está. */
-  overdue: number;
-  /** Días del atraso más viejo. */
-  overdueDays: number;
+/** Campos que devuelve el servidor y que viven fuera de react-hook-form. */
+const DELIVERY_FIELD: Record<string, keyof DeliveryErrors> = {
+  deliveryKind: 'deliveryKind',
+  vehicleId: 'vehicleId',
+  deliveryDate: 'deliveryDate',
+  deliveryAddressId: 'deliveryAddress',
+  deliveryZoneId: 'deliveryAddress',
+  saveAddressLabel: 'deliveryAddress',
+  address: 'deliveryAddress',
+  deliveryReferences: 'deliveryAddress',
+  location: 'deliveryAddress',
 };
-
-/** Ya pagó (contado) · pago pendiente (uno, hoy, sin registrar) · en fechas (plan). */
-type SalePayMode = 'contado' | 'pendiente' | 'plazos';
-type SaleFieldErrors = Partial<
-  Record<
-    | 'warehouseId'
-    | 'payMode'
-    | 'paymentMethod'
-    | 'initialPayment'
-    | 'initialPaymentMethod'
-    | 'schedule'
-    | 'deliveryKind'
-    | 'vehicleId'
-    | 'deliveryDate'
-    | 'deliveryAddress',
-    string
-  >
->;
+const FORM_FIELDS = [
+  'customerId',
+  'date',
+  'validUntil',
+  'globalDiscount',
+  'notes',
+  'lines',
+] as const;
 
 export function QuoteForm({
   quote,
@@ -169,11 +149,13 @@ export function QuoteForm({
   presentations,
   canChangePrice,
   initialValues,
+  initialDelivery = null,
+  back = BACK,
   noteOptions,
   zones = [],
   customerTypes = [],
 }: {
-  /** null = alta (o duplicado). */
+  /** null = nota nueva (o duplicado). */
   quote: { id: string; folio: string } | null;
   /** Clientes activos (más el de la cotización que se edita). */
   customers: QuoteCustomerOption[];
@@ -184,27 +166,32 @@ export function QuoteForm({
   presentations: PresentationOption[];
   canChangePrice: boolean;
   initialValues: QuoteFormValues;
-  /** New quotes and direct sales share this note; existing quotes retain their identity. */
-  noteOptions?: {
-    initialMode: 'quote' | 'sale';
+  /** Entrega de la cotización que se edita o duplica. */
+  initialDelivery?: NoteDeliveryInitial | null;
+  back?: Route;
+  noteOptions: {
+    /** Guardar como cotización: `cotizaciones.crear` (nueva) o `.editar` (guardada). */
     canSaveQuote: boolean;
+    /** Confirmar la venta: `ventas.crear`. */
     canSell: boolean;
     canSeeQuotes: boolean;
-    canConvert: boolean;
     canEditQuotes: boolean;
+    /** Almacenes activos. */
     warehouses: WarehouseRow[];
     defaultWarehouseId: string | null;
-    canExceedCredit?: boolean;
+    canExceedCredit: boolean;
     /** customerId → crédito. */
-    credit?: Record<string, NoteCustomerCredit>;
+    credit: Record<string, NoteCustomerCredit>;
     /** productId → almacénId → existencia en unidad base (vacío sin `inventario.ver`). */
-    stock?: Record<string, Record<string, number>>;
+    stock: Record<string, Record<string, number>>;
   };
 }) {
   const router = useRouter();
   const permissions = usePermissions();
+  const { canSaveQuote, canSell, canExceedCredit } = noteOptions;
   const canCreateCustomer = permissions.has('clientes.crear') && customerTypes.length > 0;
   const canEditAddresses = permissions.has('clientes.editar') || permissions.has('ventas.crear');
+  const [today] = React.useState(todayIsoEnMexico);
   const [extraCustomers, setExtraCustomers] = React.useState<QuoteCustomerOption[]>([]);
   const allCustomers = React.useMemo(
     () => [...customers, ...extraCustomers],
@@ -213,30 +200,26 @@ export function QuoteForm({
   const [quickCustomer, setQuickCustomer] = React.useState<{ name: string; phone: string } | null>(
     null,
   );
-  const [deliveryAddress, setDeliveryAddress] = React.useState<DeliveryAddressValue | null>(null);
-  const [mode, setMode] = React.useState(noteOptions?.initialMode ?? 'quote');
-  const isSale = !quote && mode === 'sale';
-  // Venta directa: origen, entrega y pago viven fuera de react-hook-form (no aplican a cotizaciones).
-  const bodegas = (noteOptions?.warehouses ?? []).filter((w) => w.kind === 'bodega');
-  const vehicles = (noteOptions?.warehouses ?? []).filter((w) => w.kind === 'vehiculo');
+  // Origen y entrega viven fuera de react-hook-form.
+  const bodegas = noteOptions.warehouses.filter((w) => w.kind === 'bodega');
+  const vehicles = noteOptions.warehouses.filter((w) => w.kind === 'vehiculo');
   const [warehouseId, setWarehouseId] = React.useState(() => {
-    const mine = bodegas.find((w) => w.id === noteOptions?.defaultWarehouseId);
+    const mine = bodegas.find((w) => w.id === noteOptions.defaultWarehouseId);
     return mine?.id ?? bodegas[0]?.id ?? '';
   });
-  const [deliveryKind, setDeliveryKind] = React.useState<'mostrador' | 'domicilio' | ''>('');
-  const [vehicleId, setVehicleId] = React.useState(() => {
-    const mine = vehicles.find((w) => w.id === noteOptions?.defaultWarehouseId);
-    return mine?.id ?? (vehicles.length === 1 ? vehicles[0]!.id : '');
-  });
-  const [deliveryDate, setDeliveryDate] = React.useState(initialValues.date);
+  const [warehouseError, setWarehouseError] = React.useState<string | undefined>();
+  const [delivery, setDelivery] = React.useState<DeliveryDraft>(() => ({
+    kind: initialDelivery?.kind ?? '',
+    vehicleId:
+      vehicles.find((w) => w.id === initialDelivery?.vehicleId)?.id ??
+      vehicles.find((w) => w.id === noteOptions.defaultWarehouseId)?.id ??
+      (vehicles.length === 1 ? vehicles[0]!.id : ''),
+    date: initialDelivery?.date ?? today,
+    address: null,
+  }));
+  const [deliveryErrors, setDeliveryErrors] = React.useState<DeliveryErrors>({});
   const [catalogPrices, setCatalogPrices] = React.useState<Record<string, CatalogPrice>>({});
   const [stockOpen, setStockOpen] = React.useState(false);
-  const [payMode, setPayMode] = React.useState<SalePayMode | ''>('');
-  const [cashMethod, setCashMethod] = React.useState<MoneyMethod | ''>('');
-  const [initialPayment, setInitialPayment] = React.useState('');
-  const [initialMethod, setInitialMethod] = React.useState<MoneyMethod | ''>('');
-  const [scheduleRows, setScheduleRows] = React.useState<ScheduleDraftRow[]>([]);
-  const [saleErrors, setSaleErrors] = React.useState<SaleFieldErrors>({});
   const [creditConfirm, setCreditConfirm] = React.useState<{
     confirm: CreditConfirm;
     values: QuoteFormValues;
@@ -255,9 +238,7 @@ export function QuoteForm({
     clearErrors,
     formState: { errors },
   } = useForm<QuoteFormValues>({
-    resolver: zodResolver(
-      isSale ? saleNoteSchema : quoteSchema,
-    ) as unknown as Resolver<QuoteFormValues>,
+    resolver: zodResolver(quoteSchema) as unknown as Resolver<QuoteFormValues>,
     defaultValues: initialValues,
   });
   const { append, remove, replace } = useFieldArray({ control, name: 'lines' });
@@ -265,6 +246,7 @@ export function QuoteForm({
   const customerId = useWatch({ control, name: 'customerId' });
   const lines = useWatch({ control, name: 'lines' });
   const globalDiscount = useWatch({ control, name: 'globalDiscount' });
+  const quoteDate = useWatch({ control, name: 'date' });
   const customer = allCustomers.find((c) => c.id === customerId);
 
   // --- Precios automáticos -------------------------------------------------
@@ -372,15 +354,9 @@ export function QuoteForm({
   }
 
   function onCustomerChange(next: QuoteCustomerOption) {
-    const previous = allCustomers.find((c) => c.id === getValues('customerId'));
     setValue('customerId', next.id, { shouldValidate: true });
-    // La entrega se prellena del cliente si el usuario no escribió otra cosa.
-    const address = getValues('address');
-    if (!address || address === (previous?.address ?? '')) setValue('address', next.address ?? '');
-    const location = getValues('location');
-    if (!location || location === (previous?.mapsUrl ?? '')) {
-      setValue('location', next.mapsUrl ?? '');
-    }
+    // La dirección de entrega es del cliente: `AddressPicker` vuelve a elegir.
+    setDelivery((d) => ({ ...d, address: null }));
   }
 
   function onPriceInput(index: number, value: string) {
@@ -401,12 +377,12 @@ export function QuoteForm({
   }));
   const totals = documentTotals(numericLines, Number(globalDiscount));
 
-  // --- Venta: existencia, crédito y dinero en vivo ---------------------------
-  const stock = noteOptions?.stock ?? {};
+  // --- Existencia, crédito y pago en vivo -------------------------------------
+  const stock = noteOptions.stock;
   const hasStockInfo = Object.keys(stock).length > 0;
   const warehouse = bodegas.find((w) => w.id === warehouseId);
   const originStock =
-    isSale && hasStockInfo && warehouse
+    hasStockInfo && warehouse
       ? {
           originName: warehouse.name,
           byProduct: Object.fromEntries(
@@ -415,39 +391,13 @@ export function QuoteForm({
         }
       : null;
 
-  const today = initialValues.date;
-  const credit = customerId ? noteOptions?.credit?.[customerId] : undefined;
-  const canExceedCredit = noteOptions?.canExceedCredit ?? false;
-  // Con atrasos y sin permiso, solo se le vende de contado (regla 12: no se ofrece lo demás).
-  const onlyCash = Boolean(credit && credit.overdue > 0 && !canExceedCredit);
-  const onPlan = payMode === 'plazos';
-  const initial = onPlan ? Math.max(Number(initialPayment) || 0, 0) : 0;
-  const owed =
-    payMode === 'contado' || payMode === '' ? 0 : roundMoney(Math.max(totals.total - initial, 0));
-  const chargedNow = payMode === 'contado' ? totals.total : initial;
-  const creditAvailable = credit ? roundMoney(credit.limit - credit.balance) : 0;
-  const overCredit = isSale && onPlan && credit !== undefined && owed > creditAvailable;
-  const installmentCount = onPlan ? scheduleRows.length + (initial > 0 ? 1 : 0) : 0;
-  const saleLabel = saleSubmitLabel({
-    payMode,
-    cashMethod,
-    total: totals.total,
-    initial,
-    owed,
-    installments: installmentCount,
-  });
-
-  function choosePayMode(next: SalePayMode) {
-    setPayMode(next);
-    setSaleErrors({});
-    if (next === 'plazos' && scheduleRows.length === 0) {
-      setScheduleRows([{ dueDate: plusDays(today, credit?.days || 7), amount: '' }]);
-    }
-  }
+  const credit = customerId ? noteOptions.credit[customerId] : undefined;
+  const payment = useSalePayment({ total: totals.total, today, credit, canExceedCredit });
+  // Elegir cómo paga confirma la venta; sin poder cotizar, siempre se confirma.
+  const confirming = canSell && (payment.payMode !== '' || !canSaveQuote);
 
   /** Envío inválido: lleva al primer campo con error (en el celular queda fuera de pantalla). */
-  function onInvalid() {
-    if (isSale) validateSale();
+  function scrollToError() {
     requestAnimationFrame(() => {
       document
         .querySelector<HTMLElement>(`#${FORM_ID} [aria-invalid="true"]`)
@@ -455,87 +405,65 @@ export function QuoteForm({
     });
   }
 
-  /** Entrega y pago de la venta; devuelve false si falta algo. */
-  function validateSale(): boolean {
-    const next: SaleFieldErrors = {};
-    if (!warehouseId) next.warehouseId = 'No hay una bodega activa de donde vender';
-    if (!deliveryKind) next.deliveryKind = 'Elige si se la lleva o se entrega a domicilio';
-    if (deliveryKind === 'domicilio' && !vehicleId) next.vehicleId = 'Elige la camioneta';
-    if (deliveryKind === 'domicilio' && (!deliveryDate || deliveryDate < today)) {
-      next.deliveryDate = 'La entrega no puede ser antes de hoy';
+  function onInvalid() {
+    if (confirming) {
+      setDeliveryErrors(deliveryProblems(delivery, today, true));
+      payment.validate();
     }
-    if (deliveryKind === 'domicilio' && customerId) {
-      if (!deliveryAddress) {
-        next.deliveryAddress = 'Elige la dirección de entrega';
-      } else if (deliveryAddress.kind === 'new') {
-        if (!deliveryAddress.address.trim() && !deliveryAddress.location.trim()) {
-          next.deliveryAddress = 'Escribe la dirección o pega el link de Maps';
-        } else if (deliveryAddress.saveLabel !== null && !deliveryAddress.saveLabel.trim()) {
-          next.deliveryAddress =
-            'Ponle nombre (Tienda, Bodega…) para guardarla, o desmarca «Guardar en el cliente»';
-        }
-      }
-    }
-    if (!payMode) next.payMode = 'Elige si ya pagó, si queda pendiente o si paga en fechas';
-    if (payMode === 'contado' && !cashMethod) next.paymentMethod = 'Elige cómo se cobra';
-    if (onPlan && initial >= totals.total && totals.total > 0) {
-      next.initialPayment = 'Si paga todo hoy, elige «Ya pagó»';
-    }
-    if (onPlan && initial > 0 && !initialMethod) {
-      next.initialPaymentMethod = 'Elige cómo se recibió';
-    }
-    if (onPlan && !next.initialPayment) {
-      const problem = scheduleProblem(scheduleRows, owed, today);
-      if (problem) next.schedule = problem;
-    }
-    setSaleErrors(next);
-    return Object.keys(next).length === 0;
+    scrollToError();
   }
 
-  async function submitSale(values: QuoteFormValues, allowOverCredit = false) {
-    if (!noteOptions?.canSell || !payMode) return;
-    setPending(true);
-    setAlert({ status: 'success' });
+  function changeDelivery(patch: Partial<DeliveryDraft>, clear: keyof DeliveryErrors) {
+    setDelivery((d) => ({ ...d, ...patch }));
+    setDeliveryErrors((e) => ({ ...e, [clear]: undefined }));
+  }
+
+  /** Reparte los errores del servidor entre el formulario, la entrega y el pago. */
+  function showServerErrors(fieldErrors: Record<string, string> = {}) {
+    for (const field of FORM_FIELDS) {
+      if (fieldErrors[field]) setError(field, { message: fieldErrors[field] });
+    }
+    const next: DeliveryErrors = {};
+    for (const [field, key] of Object.entries(DELIVERY_FIELD)) {
+      if (fieldErrors[field] && !next[key]) next[key] = fieldErrors[field];
+    }
+    setDeliveryErrors(next);
+    setWarehouseError(fieldErrors.warehouseId);
+    payment.setServerErrors(fieldErrors);
+  }
+
+  /** La nota en el formato de `saveQuoteAction` / `confirmNoteAction`. */
+  function noteInput(values: QuoteFormValues) {
     // `values` ya pasó por Zod (sin los campos auxiliares): los manuales salen del estado vivo.
     const live = getValues('lines');
+    return {
+      id: quote?.id ?? null,
+      customerId: values.customerId,
+      date: values.date,
+      validUntil: values.validUntil,
+      proposedPayment: values.proposedPayment,
+      globalDiscount: values.globalDiscount,
+      notes: values.notes,
+      ...quoteDeliveryInput(delivery),
+      lines: values.lines.map((l, index) => ({
+        presentationId: l.presentationId,
+        qty: l.qty,
+        lineDiscountPct: l.lineDiscountPct,
+        unitPrice: live[index]?.manual ? live[index]!.unitPrice : undefined,
+      })),
+    };
+  }
+
+  async function submitConfirm(values: QuoteFormValues, allowOverCredit = false) {
+    setPending(true);
+    setAlert({ status: 'success' });
     let res;
     try {
-      res = await registerSaleAction({
-        customerId: values.customerId,
+      res = await confirmNoteAction({
+        ...noteInput(values),
         warehouseId,
-        paymentMethod: payMode === 'contado' ? (cashMethod as MoneyMethod) : 'credito',
-        initialPayment: onPlan ? initialPayment : '',
-        initialPaymentMethod: onPlan ? initialMethod : '',
-        pendingPayment: payMode === 'pendiente',
-        schedule: onPlan
-          ? [
-              ...(initial > 0 ? [{ dueDate: today, amount: initial }] : []),
-              ...resolveSchedule(scheduleRows, owed),
-            ]
-          : undefined,
+        ...payment.toInput(),
         allowOverCredit,
-        deliveryKind: deliveryKind || 'mostrador',
-        vehicleId: deliveryKind === 'domicilio' ? vehicleId : undefined,
-        deliveryDate: deliveryKind === 'domicilio' ? deliveryDate : undefined,
-        ...(deliveryKind === 'domicilio' && deliveryAddress
-          ? deliveryAddress.kind === 'saved'
-            ? { deliveryAddressId: deliveryAddress.address.id }
-            : {
-                deliveryAddress: deliveryAddress.address,
-                deliveryReferences: deliveryAddress.references,
-                deliveryLocation: deliveryAddress.location,
-                deliveryZoneId: deliveryAddress.zoneId || undefined,
-                saveAddressLabel: deliveryAddress.saveLabel ?? undefined,
-              }
-          : {}),
-        globalDiscount: values.globalDiscount,
-        notes: values.notes,
-        lines: values.lines.map((line, index) => ({
-          presentationId: line.presentationId,
-          qty: line.qty,
-          lineDiscountPct: line.lineDiscountPct,
-          unitPrice: live[index]?.manual ? live[index]!.unitPrice : undefined,
-        })),
       });
     } catch {
       setPending(false);
@@ -543,26 +471,16 @@ export function QuoteForm({
       setAlert({
         status: 'error',
         message:
-          'No se pudo confirmar el resultado. Revisa Ventas antes de volver a registrar la nota.',
+          'No se pudo confirmar el resultado. Revisa Ventas antes de volver a confirmar la nota.',
       });
       return;
     }
     if (!res.ok) {
       setPending(false);
       setCreditConfirm(null);
-      const fieldErrors = res.fieldErrors ?? {};
-      setSaleErrors({
-        warehouseId: fieldErrors.warehouseId,
-        // El rechazo por límite de crédito llega en `paymentMethod`: va junto a Contado | Crédito.
-        payMode: fieldErrors.paymentMethod,
-        initialPayment: fieldErrors.initialPayment,
-        initialPaymentMethod: fieldErrors.initialPaymentMethod,
-        schedule: fieldErrors.schedule,
-        vehicleId: fieldErrors.vehicleId,
-        deliveryDate: fieldErrors.deliveryDate,
-        deliveryAddress: fieldErrors.deliveryAddressId ?? fieldErrors.deliveryZoneId,
-      });
+      showServerErrors(res.fieldErrors);
       setAlert({ status: 'error', message: res.error });
+      scrollToError();
       return;
     }
     if (res.data.status === 'confirm_credit') {
@@ -578,46 +496,15 @@ export function QuoteForm({
     router.push(`/ventas?ver=${res.data.id}` as Route);
   }
 
-  async function submit(values: QuoteFormValues) {
-    if (pending) return;
-    if (isSale) {
-      if (!validateSale()) {
-        onInvalid();
-        return;
-      }
-      await submitSale(values);
-      return;
-    }
-    if (noteOptions && !noteOptions.canSaveQuote) return;
+  async function submitQuote(values: QuoteFormValues) {
     setPending(true);
     setAlert({ status: 'success' });
-    // `values` ya pasó por Zod (sin los campos auxiliares): los manuales salen del estado vivo.
-    const live = getValues('lines');
-    const res = await saveQuoteAction({
-      id: quote?.id ?? null,
-      customerId: values.customerId,
-      date: values.date,
-      validUntil: values.validUntil,
-      proposedPayment: values.proposedPayment,
-      globalDiscount: values.globalDiscount,
-      location: values.location,
-      address: values.address,
-      deliveryReferences: values.deliveryReferences,
-      notes: values.notes,
-      lines: values.lines.map((l, index) => ({
-        presentationId: l.presentationId,
-        qty: l.qty,
-        lineDiscountPct: l.lineDiscountPct,
-        unitPrice: live[index]?.manual ? live[index]!.unitPrice : undefined,
-      })),
-    });
-
+    const res = await saveQuoteAction(noteInput(values));
     if (!res.ok) {
       setPending(false);
-      for (const [field, message] of Object.entries(res.fieldErrors ?? {})) {
-        setError(field as Parameters<typeof setError>[0], { message });
-      }
+      showServerErrors(res.fieldErrors);
       setAlert({ status: 'error', message: res.error, fieldErrors: res.fieldErrors });
+      scrollToError();
       return;
     }
     toast.success(
@@ -628,9 +515,24 @@ export function QuoteForm({
     router.push(`/cotizaciones?ver=${res.data.id}` as Route);
   }
 
-  const title = quote ? `Editar ${quote.folio}` : noteOptions ? 'Nueva nota' : 'Nueva cotización';
-  const back: Route = noteOptions?.initialMode === 'sale' ? '/ventas' : BACK;
-  const submitLabel = isSale ? saleLabel.long : quote ? 'Guardar cambios' : 'Guardar cotización';
+  async function submit(values: QuoteFormValues) {
+    if (pending) return;
+    const problems = deliveryProblems(delivery, today, confirming);
+    const payOk = confirming ? payment.validate() : true;
+    const noOrigin = confirming && !warehouseId;
+    setDeliveryErrors(problems);
+    setWarehouseError(noOrigin ? 'No hay una bodega activa de donde vender' : undefined);
+    if (Object.keys(problems).length > 0 || !payOk || noOrigin) {
+      scrollToError();
+      return;
+    }
+    if (confirming) await submitConfirm(values);
+    else if (canSaveQuote) await submitQuote(values);
+  }
+
+  const title = quote ? `Editar ${quote.folio}` : 'Nueva nota';
+  const quoteLabel = quote ? 'Guardar cambios' : 'Guardar cotización';
+  const submitLabel = confirming ? payment.label.long : quoteLabel;
 
   if (customers.length === 0 || presentations.length === 0) {
     const missing =
@@ -666,15 +568,39 @@ export function QuoteForm({
     );
   }
 
-  const chosen = new Set((lines ?? []).map((l) => l.presentationId).filter(Boolean));
   const linesError = errors.lines?.root?.message ?? errors.lines?.message;
+  const validityField = (
+    <Field
+      label="Válida hasta"
+      htmlFor="quote-valid-until"
+      required
+      error={errors.validUntil?.message}
+      className="sm:max-w-60"
+    >
+      <Controller
+        control={control}
+        name="validUntil"
+        render={({ field }) => (
+          <DatePicker
+            id="quote-valid-until"
+            ref={field.ref}
+            value={field.value}
+            min={quoteDate}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            aria-invalid={Boolean(errors.validUntil)}
+          />
+        )}
+      />
+    </Field>
+  );
 
   return (
     <>
       <Topbar
         title={title}
         back={back}
-        submitLabel={isSale ? saleLabel.short : submitLabel}
+        submitLabel={confirming ? payment.label.short : quoteLabel}
         pending={pending || resolving}
         canSubmit
       />
@@ -686,50 +612,8 @@ export function QuoteForm({
           className="space-y-6"
           noValidate
         >
-          {noteOptions && !quote && (
-            <SettingsCard
-              title="Una nota, de cotización a venta"
-              description="Captura una vez. Puedes cambiar de opción sin perder el cliente ni los productos."
-            >
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de nota">
-                {noteOptions.canSaveQuote && (
-                  <Button
-                    type="button"
-                    variant={isSale ? 'outline' : 'default'}
-                    aria-pressed={!isSale}
-                    disabled={pending}
-                    onClick={() => {
-                      setMode('quote');
-                      clearErrors();
-                    }}
-                  >
-                    Cotización
-                  </Button>
-                )}
-                {noteOptions.canSell && (
-                  <Button
-                    type="button"
-                    variant={isSale ? 'default' : 'outline'}
-                    aria-pressed={isSale}
-                    disabled={pending}
-                    onClick={() => {
-                      setMode('sale');
-                      clearErrors();
-                    }}
-                  >
-                    Venta
-                  </Button>
-                )}
-              </div>
-              <p className="text-text-secondary text-sm">
-                {isSale
-                  ? 'Descuenta inventario de la bodega al registrarla y lleva la fecha de hoy.'
-                  : 'Guárdala para que el cliente decida. No descuenta inventario ni genera cobros hasta confirmar la venta.'}
-              </p>
-            </SettingsCard>
-          )}
           <SettingsCard
-            title={isSale ? 'Cliente' : 'Cliente y condiciones'}
+            title="Cliente"
             description="El cliente define los precios: especial vigente, mayoreo por tipo o por cantidad, o general."
           >
             <Field label="Cliente" required error={errors.customerId?.message}>
@@ -756,7 +640,7 @@ export function QuoteForm({
                 onRepeat={repeatOrder}
               />
             )}
-            {isSale && credit && credit.overdue > 0 && (
+            {canSell && credit && credit.overdue > 0 && (
               <div
                 role="alert"
                 className="border-warning/40 bg-warning-subtle text-warning-text flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm"
@@ -771,105 +655,38 @@ export function QuoteForm({
                 </p>
               </div>
             )}
-            {noteOptions?.canSeeQuotes && customerId && !quote && (
+            {noteOptions.canSeeQuotes && customerId && !quote && (
               <PendingCustomerQuotes
                 key={`pending-quotes:${customerId}`}
                 customerId={customerId}
                 warehouses={noteOptions.warehouses}
                 defaultWarehouseId={noteOptions.defaultWarehouseId}
-                canConvert={noteOptions.canConvert}
+                canSell={canSell}
                 canEdit={noteOptions.canEditQuotes}
+                credit={credit}
+                canExceedCredit={canExceedCredit}
+                zones={zones}
               />
-            )}
-            {!isSale && (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Fecha" htmlFor="quote-date" required error={errors.date?.message}>
-                    <Controller
-                      control={control}
-                      name="date"
-                      render={({ field }) => (
-                        <DatePicker
-                          id="quote-date"
-                          ref={field.ref}
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          aria-invalid={Boolean(errors.date)}
-                        />
-                      )}
-                    />
-                  </Field>
-                  <Field
-                    label="Válida hasta"
-                    htmlFor="quote-valid-until"
-                    required
-                    error={errors.validUntil?.message}
-                  >
-                    <Controller
-                      control={control}
-                      name="validUntil"
-                      render={({ field }) => (
-                        <DatePicker
-                          id="quote-valid-until"
-                          ref={field.ref}
-                          value={field.value}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          aria-invalid={Boolean(errors.validUntil)}
-                        />
-                      )}
-                    />
-                  </Field>
-                </div>
-                <Field
-                  label="Forma de pago propuesta"
-                  hint="Opcional; se define al convertirla en venta."
-                  error={errors.proposedPayment?.message}
-                >
-                  <Controller
-                    control={control}
-                    name="proposedPayment"
-                    render={({ field }) => (
-                      <div className="flex flex-wrap gap-2" role="group" aria-label="Forma de pago">
-                        {SALE_PAYMENT_METHODS.map((m) => {
-                          const active = field.value === m;
-                          return (
-                            <button
-                              key={m}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => field.onChange(active ? '' : m)}
-                              className={cn(
-                                'focus-visible:border-ring/50 focus-visible:shadow-focus h-9 rounded-md border px-3 text-sm transition-colors outline-none',
-                                active ? CHIP_ACTIVE : CHIP_IDLE,
-                              )}
-                            >
-                              {SALE_PAYMENT_METHOD_LABEL[m]}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  />
-                </Field>
-              </>
             )}
           </SettingsCard>
 
           <SettingsCard
             title="Productos"
             description={
-              isSale
-                ? warehouse
-                  ? `Sale de ${warehouse.name}. El precio lo ponen el cliente y la cantidad.`
-                  : 'No hay una bodega activa de donde vender.'
-                : 'El precio lo ponen el cliente y la cantidad.'
+              warehouse
+                ? `Sale de ${warehouse.name}. El precio lo ponen el cliente y la cantidad.`
+                : canSell
+                  ? 'No hay una bodega activa de donde vender.'
+                  : 'El precio lo ponen el cliente y la cantidad.'
             }
             footer={
               linesError ? (
                 <span className="text-destructive" role="alert">
                   {linesError}
+                </span>
+              ) : warehouseError ? (
+                <span className="text-destructive" role="alert">
+                  {warehouseError}
                 </span>
               ) : resolving ? (
                 'Calculando precios…'
@@ -878,10 +695,16 @@ export function QuoteForm({
               )
             }
             footerAction={
-              originStock || (isSale && bodegas.length > 1) ? (
+              originStock || bodegas.length > 1 ? (
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  {isSale && bodegas.length > 1 && (
-                    <Select value={warehouseId} onValueChange={setWarehouseId}>
+                  {bodegas.length > 1 && (
+                    <Select
+                      value={warehouseId}
+                      onValueChange={(v) => {
+                        setWarehouseId(v);
+                        setWarehouseError(undefined);
+                      }}
+                    >
                       <SelectTrigger className="h-8 w-44" aria-label="Bodega de origen">
                         <SelectValue placeholder="Bodega" />
                       </SelectTrigger>
@@ -926,291 +749,71 @@ export function QuoteForm({
             />
           </SettingsCard>
 
-          {isSale ? (
+          <SettingsCard
+            title="Entrega"
+            badge={confirming ? undefined : 'Opcional'}
+            description="Todo sale de la bodega al vender; la camioneta solo reparte lo vendido."
+          >
+            <DeliveryFields
+              draft={delivery}
+              onChange={changeDelivery}
+              errors={deliveryErrors}
+              required={confirming}
+              vehicles={vehicles}
+              today={today}
+              customerId={customerId}
+              zones={zones}
+              canEditAddresses={canEditAddresses}
+              initialAddress={
+                initialDelivery?.address
+                  ? { customerId: initialDelivery.customerId, address: initialDelivery.address }
+                  : null
+              }
+            />
+          </SettingsCard>
+
+          {canSell ? (
             <SettingsCard
-              title="Entrega"
-              description="Todo sale de la bodega al vender; la camioneta solo reparte lo vendido."
+              title="Pago"
+              description={
+                canSaveQuote
+                  ? 'Elige cómo paga para confirmar la venta. Si todavía no decide, no elijas nada y se guarda como cotización.'
+                  : 'Elige cómo paga el cliente: nada viene marcado de antemano.'
+              }
+              footerAction={
+                canSaveQuote && payment.payMode ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={pending}
+                    onClick={payment.clear}
+                  >
+                    Mejor guardarla como cotización
+                  </Button>
+                ) : undefined
+              }
             >
-              <Field label="¿Cómo se entrega?" required error={saleErrors.deliveryKind}>
-                <div
-                  className="grid gap-2 sm:grid-cols-2"
-                  role="radiogroup"
-                  aria-label="Cómo se entrega"
-                  aria-invalid={Boolean(saleErrors.deliveryKind)}
-                >
-                  <PayModeOption
-                    active={deliveryKind === 'mostrador'}
-                    invalid={Boolean(saleErrors.deliveryKind)}
-                    title="Se la lleva"
-                    description="Queda entregada al registrar la venta."
-                    onSelect={() => {
-                      setDeliveryKind('mostrador');
-                      setSaleErrors((e) => ({ ...e, deliveryKind: undefined }));
-                    }}
-                  />
-                  {vehicles.length > 0 && (
-                    <PayModeOption
-                      active={deliveryKind === 'domicilio'}
-                      invalid={Boolean(saleErrors.deliveryKind)}
-                      title="A domicilio"
-                      description="Va en la hoja de carga de una camioneta."
-                      onSelect={() => {
-                        setDeliveryKind('domicilio');
-                        setSaleErrors((e) => ({ ...e, deliveryKind: undefined }));
-                      }}
-                    />
-                  )}
-                </div>
-                {vehicles.length === 0 && (
-                  <p className="text-text-secondary mt-1.5 text-xs">
-                    Para entregar a domicilio, da de alta una camioneta en Configuración ›
-                    Catálogos.
+              <SalePaymentFields payment={payment} required={!canSaveQuote} />
+              {canSaveQuote && !payment.payMode && (
+                <div className="space-y-3 rounded-lg border px-3.5 py-3">
+                  <p className="text-text-secondary flex items-start gap-2.5 text-sm">
+                    <FileText className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+                    <span>
+                      Sin elegir, se guarda como cotización: no descuenta inventario ni genera
+                      cobros, y la puedes compartir por link o PDF.
+                    </span>
                   </p>
-                )}
-              </Field>
-              {deliveryKind === 'domicilio' && (
-                <>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Camioneta" required error={saleErrors.vehicleId}>
-                      <Select
-                        value={vehicleId}
-                        onValueChange={(v) => {
-                          setVehicleId(v);
-                          setSaleErrors((e) => ({ ...e, vehicleId: undefined }));
-                        }}
-                      >
-                        <SelectTrigger
-                          className="w-full"
-                          aria-label="Camioneta"
-                          aria-invalid={Boolean(saleErrors.vehicleId)}
-                        >
-                          <SelectValue placeholder="Elige la camioneta" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {vehicles.map((w) => (
-                            <SelectItem key={w.id} value={w.id}>
-                              {w.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field
-                      label="Fecha de entrega"
-                      htmlFor="sale-delivery-date"
-                      required
-                      error={saleErrors.deliveryDate}
-                    >
-                      <DatePicker
-                        id="sale-delivery-date"
-                        value={deliveryDate}
-                        min={today}
-                        onChange={(next) => {
-                          setDeliveryDate(next);
-                          setSaleErrors((x) => ({ ...x, deliveryDate: undefined }));
-                        }}
-                        aria-invalid={Boolean(saleErrors.deliveryDate)}
-                      />
-                    </Field>
-                  </div>
-                  {customerId ? (
-                    <AddressPicker
-                      key={customerId}
-                      customerId={customerId}
-                      zones={zones}
-                      value={deliveryAddress}
-                      error={saleErrors.deliveryAddress}
-                      canEdit={canEditAddresses}
-                      onChange={(v) => {
-                        setDeliveryAddress(v);
-                        setSaleErrors((e) => ({ ...e, deliveryAddress: undefined }));
-                      }}
-                    />
-                  ) : (
-                    <p className="text-text-secondary text-sm">
-                      Elige primero al cliente para ver sus direcciones.
-                    </p>
-                  )}
-                </>
+                  {validityField}
+                </div>
               )}
             </SettingsCard>
           ) : (
             <SettingsCard
-              title="Entrega"
-              badge="Opcional"
-              description="Se prellena con los datos del cliente y sale impresa en la cotización."
+              title="Vigencia"
+              description="Se guarda como cotización para que el cliente decida; no descuenta inventario ni genera cobros."
             >
-              <DeliveryAddressFields register={register} errors={errors} />
-            </SettingsCard>
-          )}
-
-          {isSale && (
-            <SettingsCard
-              title="Pago"
-              description="Elige siempre cómo paga el cliente: nada viene marcado de antemano."
-            >
-              <Field label="¿Cómo paga?" required error={saleErrors.payMode}>
-                <div
-                  className="grid gap-2 sm:grid-cols-3"
-                  role="radiogroup"
-                  aria-label="Cómo paga"
-                  aria-invalid={Boolean(saleErrors.payMode)}
-                >
-                  <PayModeOption
-                    active={payMode === 'contado'}
-                    invalid={Boolean(saleErrors.payMode)}
-                    title="Ya pagó"
-                    description="Se cobra completo hoy."
-                    onSelect={() => choosePayMode('contado')}
-                  />
-                  {!onlyCash && (
-                    <>
-                      <PayModeOption
-                        active={payMode === 'pendiente'}
-                        invalid={Boolean(saleErrors.payMode)}
-                        title="Pago pendiente"
-                        description="Un solo pago hoy que aún no se registra."
-                        onSelect={() => choosePayMode('pendiente')}
-                      />
-                      <PayModeOption
-                        active={onPlan}
-                        invalid={Boolean(saleErrors.payMode)}
-                        title="En fechas"
-                        description={
-                          credit
-                            ? `Uno o varios pagos · ${credit.days} ${credit.days === 1 ? 'día' : 'días'} de crédito.`
-                            : 'Uno o varios pagos en fechas.'
-                        }
-                        onSelect={() => choosePayMode('plazos')}
-                      />
-                    </>
-                  )}
-                </div>
-                {onlyCash && (
-                  <p className="text-text-secondary mt-1.5 text-xs">
-                    Tiene pagos atrasados: por ahora solo se le vende pagando completo.
-                  </p>
-                )}
-              </Field>
-
-              {payMode === 'contado' && (
-                <Field label="¿Cómo se cobra?" required error={saleErrors.paymentMethod}>
-                  <MethodChips
-                    label="Cómo se cobra"
-                    value={cashMethod}
-                    invalid={Boolean(saleErrors.paymentMethod)}
-                    onChange={(m) => {
-                      setCashMethod(m);
-                      setSaleErrors((e) => ({ ...e, paymentMethod: undefined }));
-                    }}
-                  />
-                </Field>
-              )}
-
-              {payMode === 'pendiente' && (
-                <p className="text-text-secondary flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm">
-                  <HandCoins className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-                  <span>
-                    Queda en cuentas por cobrar como pago pendiente por{' '}
-                    <span className="text-text-primary font-medium tabular-nums">
-                      {formatCurrency(totals.total)}
-                    </span>{' '}
-                    con fecha de hoy. Regístralo cuando llegue el dinero; desde mañana aparece
-                    atrasado.
-                  </span>
-                </p>
-              )}
-
-              {onPlan && (
-                <>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field
-                      label="Pago de hoy"
-                      htmlFor="sale-initial-payment"
-                      hint="Opcional"
-                      error={saleErrors.initialPayment}
-                    >
-                      <Input
-                        id="sale-initial-payment"
-                        value={initialPayment}
-                        onChange={(e) => {
-                          setInitialPayment(e.target.value);
-                          setSaleErrors((x) => ({ ...x, initialPayment: undefined }));
-                        }}
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="0.01"
-                        placeholder="0.00"
-                        aria-invalid={Boolean(saleErrors.initialPayment)}
-                        className="tabular-nums"
-                      />
-                    </Field>
-                    {initial > 0 && (
-                      <Field
-                        label="¿Cómo se recibió?"
-                        required
-                        error={saleErrors.initialPaymentMethod}
-                      >
-                        <MethodChips
-                          label="Cómo se recibió el pago de hoy"
-                          value={initialMethod}
-                          invalid={Boolean(saleErrors.initialPaymentMethod)}
-                          onChange={(m) => {
-                            setInitialMethod(m);
-                            setSaleErrors((e) => ({ ...e, initialPaymentMethod: undefined }));
-                          }}
-                        />
-                      </Field>
-                    )}
-                  </div>
-                  <Field label={initial > 0 ? 'Fechas para el resto' : 'Fechas de pago'} required>
-                    <ScheduleEditor
-                      rows={scheduleRows}
-                      amount={owed}
-                      startDate={today}
-                      creditDays={credit?.days ?? 0}
-                      error={saleErrors.schedule}
-                      onChange={(rows) => {
-                        setScheduleRows(rows);
-                        setSaleErrors((e) => ({ ...e, schedule: undefined }));
-                      }}
-                    />
-                  </Field>
-                  {credit && (
-                    <div
-                      role={overCredit ? 'alert' : undefined}
-                      className={cn(
-                        'flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm',
-                        overCredit
-                          ? 'border-warning/40 bg-warning-subtle text-warning-text'
-                          : 'text-muted-foreground',
-                      )}
-                    >
-                      {overCredit ? (
-                        <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-                      ) : (
-                        <HandCoins className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-                      )}
-                      <p className="tabular-nums">
-                        {overCredit && (
-                          <>
-                            {credit.limit <= 0
-                              ? 'Este cliente no tiene crédito autorizado. '
-                              : `Rebasa el límite de crédito por ${formatCurrency(roundMoney(owed - Math.max(creditAvailable, 0)))}. `}
-                            {canExceedCredit
-                              ? 'Podrás continuar después de confirmarlo. '
-                              : 'Cobra más hoy, déjalo como pago pendiente o pide que la autorice alguien con permiso. '}
-                          </>
-                        )}
-                        Límite {formatCurrency(credit.limit)} · debe{' '}
-                        {formatCurrency(credit.balance)} · disponible{' '}
-                        {formatCurrency(Math.max(creditAvailable, 0))}
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
+              {validityField}
             </SettingsCard>
           )}
 
@@ -1218,8 +821,8 @@ export function QuoteForm({
             title="Resumen"
             description="Descuento global en pesos y observaciones que verá el cliente."
             footer={
-              isSale
-                ? 'Revisa cuánto se cobra hoy y cuánto queda por cobrar antes de registrar.'
+              confirming
+                ? 'Al confirmar se descuenta de la bodega: revisa cuánto se cobra hoy y cuánto queda por cobrar.'
                 : 'El total se guarda en la base y es el mismo en pantalla, PDF y página pública.'
             }
           >
@@ -1282,18 +885,18 @@ export function QuoteForm({
                     {formatCurrency(totals.total)}
                   </dd>
                 </div>
-                {isSale && payMode && (
+                {confirming && payment.payMode && (
                   <>
                     <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                       <dt className="text-muted-foreground">Se cobra hoy</dt>
                       <dd className="text-foreground font-medium tabular-nums">
-                        {formatCurrency(chargedNow)}
+                        {formatCurrency(payment.chargedNow)}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                       <dt className="text-muted-foreground">Queda por cobrar</dt>
                       <dd className="text-foreground font-medium tabular-nums">
-                        {formatCurrency(owed)}
+                        {formatCurrency(payment.owed)}
                       </dd>
                     </div>
                   </>
@@ -1305,7 +908,7 @@ export function QuoteForm({
           <ActionErrorAlert state={alert} />
           <div className="flex justify-end">
             <Button type="submit" disabled={pending || resolving}>
-              {pending ? (isSale ? 'Registrando…' : 'Guardando…') : submitLabel}
+              {pending ? (confirming ? 'Registrando…' : 'Guardando…') : submitLabel}
             </Button>
           </div>
         </form>
@@ -1352,7 +955,7 @@ export function QuoteForm({
           if (!o && !pending) setCreditConfirm(null);
         }}
         onConfirm={async () => {
-          if (creditConfirm) await submitSale(creditConfirm.values, true);
+          if (creditConfirm) await submitConfirm(creditConfirm.values, true);
         }}
       />
     </>
@@ -1524,157 +1127,5 @@ function CustomerCombobox({
         </Command>
       </PopoverContent>
     </Popover>
-  );
-}
-
-/**
- * Texto del botón de la venta: nombra lo que pasa con el dinero. `short` va
- * en la topbar, `long` en el botón al pie del formulario.
- */
-function saleSubmitLabel(v: {
-  payMode: SalePayMode | '';
-  cashMethod: MoneyMethod | '';
-  total: number;
-  initial: number;
-  owed: number;
-  installments: number;
-}): { short: string; long: string } {
-  if (v.payMode === 'contado') {
-    const how = v.cashMethod ? ` en ${MONEY_METHOD_LABEL[v.cashMethod].toLowerCase()}` : '';
-    const short = `Cobrar ${formatCurrency(v.total)}`;
-    return { short, long: `${short}${how}` };
-  }
-  if (v.payMode === 'pendiente') {
-    return {
-      short: 'Dejar pago pendiente',
-      long: `Registrar con pago pendiente · ${formatCurrency(v.total)}`,
-    };
-  }
-  if (v.payMode === 'plazos') {
-    const pagos = `${v.installments} ${v.installments === 1 ? 'pago' : 'pagos'}`;
-    if (v.initial > 0) {
-      return {
-        short: `Vender en ${pagos}`,
-        long: `Recibir ${formatCurrency(v.initial)} y dejar ${formatCurrency(v.owed)} por cobrar`,
-      };
-    }
-    return { short: `Vender en ${pagos}`, long: `Vender en ${pagos} · ${formatCurrency(v.total)}` };
-  }
-  return { short: 'Registrar venta', long: 'Registrar venta' };
-}
-
-function PayModeOption({
-  active,
-  invalid,
-  title,
-  description,
-  onSelect,
-}: {
-  active: boolean;
-  invalid: boolean;
-  title: string;
-  description: string;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onSelect}
-      className={cn(
-        'focus-visible:border-ring/50 focus-visible:shadow-focus flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors duration-150 outline-none',
-        active ? CHIP_ACTIVE : CHIP_IDLE,
-        invalid && !active && 'border-destructive/50',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-          active ? 'border-foreground' : 'border-border-strong',
-        )}
-      >
-        {active && <span className="bg-foreground size-2 rounded-full" />}
-      </span>
-      <span className="min-w-0">
-        <span className="text-foreground block text-sm font-medium">{title}</span>
-        <span className="text-muted-foreground block text-xs font-normal">{description}</span>
-      </span>
-    </button>
-  );
-}
-
-function MethodChips({
-  label,
-  value,
-  invalid,
-  onChange,
-}: {
-  label: string;
-  value: MoneyMethod | '';
-  invalid: boolean;
-  onChange: (method: MoneyMethod) => void;
-}) {
-  return (
-    <div
-      className="flex flex-wrap gap-2"
-      role="radiogroup"
-      aria-label={label}
-      aria-invalid={invalid}
-    >
-      {MONEY_METHODS.map((m) => {
-        const active = value === m;
-        return (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(m)}
-            className={cn(
-              'focus-visible:border-ring/50 focus-visible:shadow-focus h-9 cursor-pointer rounded-md border px-3 text-sm transition-colors outline-none',
-              active ? CHIP_ACTIVE : CHIP_IDLE,
-            )}
-          >
-            {MONEY_METHOD_LABEL[m]}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Dirección, referencias y ubicación: impresas en la cotización o para el repartidor. */
-function DeliveryAddressFields({
-  register,
-  errors,
-}: {
-  register: UseFormRegister<QuoteFormValues>;
-  errors: FieldErrors<QuoteFormValues>;
-}) {
-  return (
-    <>
-      <Field label="Dirección" error={errors.address?.message}>
-        <Input {...register('address')} placeholder="Calle, número, colonia" />
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Referencias" error={errors.deliveryReferences?.message}>
-          <Input
-            {...register('deliveryReferences')}
-            placeholder="Ej. Portón negro, junto a la farmacia"
-          />
-        </Field>
-        <Field label="Ubicación (link de Google Maps)" error={errors.location?.message}>
-          <Input
-            {...register('location')}
-            type="url"
-            inputMode="url"
-            placeholder="https://maps.app.goo.gl/…"
-            aria-invalid={Boolean(errors.location)}
-          />
-        </Field>
-      </div>
-    </>
   );
 }

@@ -54,10 +54,10 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_discount: 'El descuento no es válido.',
   discount_exceeds_subtotal: 'El descuento global no puede ser mayor que el subtotal.',
   quote_not_found: 'La cotización no existe.',
-  quote_converted: 'Esta cotización ya se convirtió en venta y no se puede editar.',
+  quote_converted: 'Esta cotización ya se confirmó como venta y no se puede cambiar.',
   not_implemented: 'Esta función todavía no está disponible.',
   quote_expired:
-    'Esta cotización ya venció. Duplícala para cotizar con los precios de hoy y conviértela después.',
+    'Esta cotización ya venció. Edítala o duplícala para confirmarla con los precios de hoy.',
   sale_not_found: 'La venta no existe.',
   sale_cancelled: 'Esta venta está cancelada.',
   sale_already_paid: 'Esta venta ya está pagada.',

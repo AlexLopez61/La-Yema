@@ -16,8 +16,10 @@ import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import { unitLabel } from '@/lib/products/model';
 import type { CreditConfirm, CreditReason, CustomerHistory } from '@/lib/sales/model';
 import { getCustomerHistory } from '@/lib/sales/queries';
+import { quoteDeliveryPayload } from '@/lib/quotes/schemas';
 import {
   cancelSaleSchema,
+  confirmNoteSchema,
   convertQuoteSchema,
   paymentSchema,
   rescheduleSchema,
@@ -25,6 +27,7 @@ import {
   saleSchema,
   updateSaleSchema,
   type CancelSaleInput,
+  type ConfirmNoteInput,
   type ConvertQuoteInput,
   type PaymentInput,
   type RescheduleInput,
@@ -59,6 +62,8 @@ const FIELD_BY_ERROR: Record<string, string> = {
   warehouse_not_sellable: 'warehouseId',
   address_not_found: 'deliveryAddressId',
   zone_not_found: 'deliveryZoneId',
+  invalid_address_label: 'saveAddressLabel',
+  invalid_valid_until: 'validUntil',
   schedule_date_invalid: 'schedule',
   schedule_total_mismatch: 'schedule',
   reschedule_reason_required: 'reason',
@@ -292,11 +297,65 @@ export async function registerSaleAction(input: SaleInput): Promise<ActionResult
   return ok(outcomeFrom(data));
 }
 
-/** Convierte una cotización vigente en venta con sus precios (RPC `convert_quote_to_sale`). */
+/**
+ * Confirma la nota como venta (RPC `confirm_note`): guarda la cotización con
+ * los precios de hoy y la convierte en la misma transacción, así un crédito
+ * por confirmar o la falta de existencia no dejan una cotización a medias.
+ */
+export async function confirmNoteAction(
+  input: ConfirmNoteInput,
+): Promise<ActionResult<SaleOutcome>> {
+  const auth = await requirePermission('ventas.crear');
+  if (!auth.ok) return auth;
+
+  const parsed = confirmNoteSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+  const onCredit = v.paymentMethod === 'credito';
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('confirm_note', {
+    payload: {
+      id: v.id ?? null,
+      customer_id: v.customerId,
+      date: v.date,
+      valid_until: v.validUntil,
+      proposed_payment: v.proposedPayment,
+      global_discount: v.globalDiscount,
+      ...quoteDeliveryPayload(v),
+      notes: v.notes ?? null,
+      lines: v.lines.map((l) => ({
+        presentation_id: l.presentationId,
+        qty: l.qty,
+        unit_price: l.unitPrice ?? null,
+        line_discount_pct: l.lineDiscountPct,
+      })),
+      warehouse_id: v.warehouseId,
+      payment_method: v.paymentMethod,
+      initial_payment: onCredit ? v.initialPayment : 0,
+      initial_payment_method: onCredit && v.initialPayment > 0 ? v.initialPaymentMethod : null,
+      pending_payment: onCredit && (v.pendingPayment ?? false),
+      schedule: schedulePayload(v),
+      allow_over_credit: v.allowOverCredit ?? false,
+    } as Json,
+  });
+  if (error) {
+    if (error.message === 'credit_limit_confirm') return ok(confirmOutcome(error));
+    return saleFailure(supabase, error, v.warehouseId);
+  }
+
+  revalidateSales();
+  return ok(outcomeFrom(data));
+}
+
+/**
+ * Confirma una cotización guardada como venta, con los precios cotizados
+ * (RPC `convert_quote_to_sale`). Confirmar es vender: pide `ventas.crear`.
+ */
 export async function convertQuoteAction(
   input: ConvertQuoteInput,
 ): Promise<ActionResult<SaleOutcome>> {
-  const auth = await requirePermission('cotizaciones.convertir');
+  const auth = await requirePermission('ventas.crear');
   if (!auth.ok) return auth;
 
   const parsed = convertQuoteSchema.safeParse(input);
