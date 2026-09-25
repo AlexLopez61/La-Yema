@@ -207,8 +207,7 @@ export function orderPill(o: OrderRow): OrderPill {
     case 'cerrado':
       return { label: 'Cerrado', tone: 'success' };
     default:
-      // Neutro: el color de la fila lo ponen la entrega y el cobro (atrasos, lo de hoy).
-      return { label: 'Confirmado', tone: 'neutral' };
+      return { label: 'Confirmado', tone: 'info' };
   }
 }
 
