@@ -29,6 +29,7 @@ import {
 } from '@/components/shared/DetailPanel';
 import { FilterCombobox, FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { MonthPicker } from '@/components/shared/MonthPicker';
+import { StatusPill } from '@/components/shared/StatusPill';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,15 +61,7 @@ const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_116px]';
 const NEW_SALE: Route = '/ventas/nueva';
 const FILTER_KEYS = ['estado', 'cliente', 'pago', 'zona', 'desde', 'hasta', 'preset', 'q'] as const;
 
-const DOT: Record<'success' | 'info' | 'warning' | 'danger' | 'neutral', [string, string]> = {
-  success: ['bg-success-dot', 'text-success-text'],
-  info: ['bg-info', 'text-info-text'],
-  warning: ['bg-warning', 'text-warning-text'],
-  danger: ['bg-danger', 'text-danger-text'],
-  neutral: ['bg-text-tertiary', 'text-text-tertiary'],
-};
-
-function SaleStatusDot({ sale, today }: { sale: SaleRow; today: string }) {
+function SaleStatusPill({ sale, today }: { sale: SaleRow; today: string }) {
   const cancelled = sale.status === 'cancelada';
   const overdue = !cancelled && sale.balance > 0 && planProgress(sale, today).overdueAmount > 0;
   const tone = cancelled
@@ -76,10 +69,8 @@ function SaleStatusDot({ sale, today }: { sale: SaleRow; today: string }) {
     : overdue
       ? 'danger'
       : SALE_PAYMENT_STATUS_TONE[sale.paymentStatus];
-  const [dot, text] = DOT[tone];
   return (
-    <span className={cn('inline-flex items-center gap-1.5 text-xs', text)}>
-      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', dot)} />
+    <StatusPill tone={tone}>
       {cancelled
         ? 'Cancelada'
         : overdue
@@ -87,7 +78,7 @@ function SaleStatusDot({ sale, today }: { sale: SaleRow; today: string }) {
           : sale.pendingPayment && sale.balance > 0
             ? 'Pago pendiente'
             : SALE_PAYMENT_STATUS_LABEL[sale.paymentStatus]}
-    </span>
+    </StatusPill>
   );
 }
 
@@ -245,6 +236,7 @@ export function SalesView({
   return (
     <PageContainer>
       <HybridSplit
+        listClassName="shadow-md"
         open={open}
         panelKey={selected?.id ?? null}
         list={
@@ -493,7 +485,7 @@ export function SalesView({
                       {s.zone?.name ?? '—'}
                     </span>
                     <span className={secondaryMd}>
-                      <SaleStatusDot sale={s} today={today} />
+                      <SaleStatusPill sale={s} today={today} />
                     </span>
                     <span className="text-right">
                       <span

@@ -51,6 +51,7 @@ export function HybridSplit({
   panel,
   containerName = 'detail',
   className,
+  listClassName,
   wide = false,
 }: {
   open: boolean;
@@ -61,6 +62,8 @@ export function HybridSplit({
   /** Nombre del @container del panel (queries `@2xl/<name>`). */
   containerName?: string;
   className?: string;
+  /** Clases extra de la tarjeta de la lista (p. ej. la sombra de Ventas y Cotizaciones). */
+  listClassName?: string;
   /**
    * Panel ANCHO (molde del split de Órdenes de trabajo): la lista se comprime
    * a `clamp(300px, 36cqw, 420px)` y el panel toma el resto. Para fichas
@@ -87,6 +90,7 @@ export function HybridSplit({
           className={cn(
             DETAIL_CARD_CLASS,
             'min-w-0 flex-col overflow-hidden transition-[width,opacity,visibility] duration-300 ease-out motion-reduce:transition-none lg:flex lg:shrink-0',
+            listClassName,
             open
               ? wide
                 ? 'hidden lg:w-[clamp(300px,36cqw,420px)]'

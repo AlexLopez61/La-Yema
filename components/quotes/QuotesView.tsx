@@ -28,6 +28,7 @@ import {
   tableRowClass,
 } from '@/components/shared/DetailPanel';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
+import { StatusPill } from '@/components/shared/StatusPill';
 import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
@@ -70,21 +71,8 @@ const GRID_FULL =
   'grid-cols-[minmax(0,1fr)_116px] md:grid-cols-[minmax(0,1.6fr)_104px_112px_116px] xl:grid-cols-[minmax(0,1.6fr)_104px_104px_112px_116px]';
 const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_116px]';
 
-const DOT_CLASS: Record<'neutral' | 'info' | 'success' | 'warning', [string, string]> = {
-  neutral: ['bg-text-tertiary', 'text-text-secondary'],
-  info: ['bg-info', 'text-info-text'],
-  success: ['bg-success-dot', 'text-success-text'],
-  warning: ['bg-warning', 'text-warning-text'],
-};
-
-function StatusDot({ status }: { status: QuoteStatus }) {
-  const [dot, text] = DOT_CLASS[QUOTE_STATUS_TONE[status]];
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 text-xs', text)}>
-      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', dot)} />
-      {QUOTE_STATUS_LABEL[status]}
-    </span>
-  );
+function QuoteStatusPill({ status }: { status: QuoteStatus }) {
+  return <StatusPill tone={QUOTE_STATUS_TONE[status]}>{QUOTE_STATUS_LABEL[status]}</StatusPill>;
 }
 
 const NEW_QUOTE: Route = '/cotizaciones/nueva';
@@ -238,6 +226,7 @@ export function QuotesView({
       </div>
 
       <HybridSplit
+        listClassName="shadow-md"
         open={open}
         panelKey={selected?.id ?? null}
         list={
@@ -325,7 +314,7 @@ export function QuotesView({
                       {formatDate(c.validUntil)}
                     </span>
                     <span className={secondaryMd}>
-                      <StatusDot status={c.status} />
+                      <QuoteStatusPill status={c.status} />
                     </span>
                     <span className="text-text-primary text-right text-sm font-medium tabular-nums">
                       {formatCurrency(c.total)}
