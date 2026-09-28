@@ -20,13 +20,10 @@ import {
   CircleCheck,
   HandCoins,
   PackageMinus,
-  Plus,
   Receipt,
-  ShoppingBag,
   ShoppingCart,
   TrendingDown,
   TrendingUp,
-  UserPlus,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -44,51 +41,19 @@ import {
 } from '@/components/shared/DetailCard';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/formatters';
-import type { PermissionKey } from '@/lib/permissions';
+import { quickActionsFor } from '@/lib/navigation';
 import { unitLabel } from '@/lib/products/model';
 import { SALE_PAYMENT_METHOD_LABEL } from '@/lib/quotes/model';
 import type { DashboardSummary } from '@/lib/reports/model';
 import { SALE_PAYMENT_STATUS_LABEL, SALE_PAYMENT_STATUS_TONE } from '@/lib/sales/model';
 import { cn } from '@/lib/utils';
 
-type QuickAction = {
-  href: Route;
-  label: string;
-  icon: LucideIcon;
-  /** Basta uno. */
-  permission: PermissionKey | PermissionKey[];
-};
-
-/** Ancho fijo: el alto lo marca el contenido, no se estiran a la columna. */
-const KPI_TILE_CLASS = 'w-64 max-w-full';
-
-const QUICK_ACTIONS: QuickAction[] = [
-  {
-    href: '/ventas/nueva' as Route,
-    label: 'Nueva nota',
-    icon: Plus,
-    permission: ['ventas.crear', 'cotizaciones.crear'],
-  },
-  {
-    href: '/clientes?nuevo=1' as Route,
-    label: 'Registrar cliente',
-    icon: UserPlus,
-    permission: 'clientes.crear',
-  },
-  {
-    href: '/cuentas-por-cobrar' as Route,
-    label: 'Registrar pago',
-    icon: HandCoins,
-    permission: 'cobranza.registrar_abono',
-  },
-  {
-    href: '/compras/nueva' as Route,
-    label: 'Registrar compra',
-    icon: ShoppingBag,
-    permission: 'compras.registrar',
-  },
-  { href: '/caja' as Route, label: 'Corte de caja', icon: Wallet, permission: 'caja.corte' },
-];
+/**
+ * En escritorio el alto lo marca el contenido y el tile no se estira a la
+ * columna; en celular van en rejilla de dos, así los seis caben en tres filas
+ * en vez de en una columna de 900 px.
+ */
+const KPI_TILE_CLASS = 'max-w-full md:w-64';
 
 type Pending = {
   key: string;
@@ -107,9 +72,9 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
   const router = useRouter();
   const permissions = usePermissions();
   const { sales, finance, inventory, cash } = summary;
-  const actions = QUICK_ACTIONS.filter((a) =>
-    (Array.isArray(a.permission) ? a.permission : [a.permission]).some((k) => permissions.has(k)),
-  );
+  // En celular estas mismas acciones son la hoja del «+» de `MobileTabBar`:
+  // aquí la fila se esconde para no duplicar la primaria (y el azul).
+  const actions = quickActionsFor(permissions);
   // La primaria es la primera acción disponible (normalmente «Nueva nota»).
   const hasBlocks = Boolean(sales || finance || inventory || cash);
 
@@ -167,7 +132,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
   return (
     <div className="grid gap-4">
       {actions.length > 0 && (
-        <nav aria-label="Accesos rápidos" className="flex flex-wrap items-center gap-2">
+        <nav aria-label="Accesos rápidos" className="hidden flex-wrap items-center gap-2 md:flex">
           {actions.map((a, i) => (
             <Button key={a.href} size="sm" variant={i === 0 ? 'default' : 'outline'} asChild>
               <Link href={a.href}>
@@ -191,7 +156,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
         </section>
       ) : (
         <>
-          <div className="flex flex-wrap gap-4">
+          <div className="grid grid-cols-2 gap-3 md:flex md:flex-wrap md:gap-4">
             {sales && (
               <>
                 <KpiTile
@@ -270,6 +235,44 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
+            {(finance || inventory || cash) && (
+              <DetailCard>
+                <DetailCardHeader
+                  title="Por cerrar"
+                  subtitle={
+                    pending.length === 0
+                      ? 'Nada pendiente por ahora'
+                      : count(pending.length, 'pendiente', 'pendientes')
+                  }
+                />
+                {pending.length === 0 ? (
+                  <div className="text-text-tertiary flex items-center gap-2.5 p-5 text-sm">
+                    <IconCircle icon={CircleCheck} tone="success" />
+                    {allClear}
+                  </div>
+                ) : (
+                  <DenseList className="pb-1">
+                    {pending.map((p) => (
+                      <DenseRow
+                        key={p.key}
+                        lead={<IconCircle icon={p.icon} tone={p.tone} />}
+                        title={p.title}
+                        sub={p.sub}
+                        href={p.href}
+                        right={
+                          p.right && (
+                            <span className="text-danger-text text-sm font-medium tabular-nums">
+                              {p.right}
+                            </span>
+                          )
+                        }
+                      />
+                    ))}
+                  </DenseList>
+                )}
+              </DetailCard>
+            )}
+
             {finance && (
               <DetailCard>
                 <DetailCardHeader
@@ -318,44 +321,6 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
               </DetailCard>
             )}
 
-            {(finance || inventory || cash) && (
-              <DetailCard>
-                <DetailCardHeader
-                  title="Por cerrar"
-                  subtitle={
-                    pending.length === 0
-                      ? 'Nada pendiente por ahora'
-                      : count(pending.length, 'pendiente', 'pendientes')
-                  }
-                />
-                {pending.length === 0 ? (
-                  <div className="text-text-tertiary flex items-center gap-2.5 p-5 text-sm">
-                    <IconCircle icon={CircleCheck} tone="success" />
-                    {allClear}
-                  </div>
-                ) : (
-                  <DenseList className="pb-1">
-                    {pending.map((p) => (
-                      <DenseRow
-                        key={p.key}
-                        lead={<IconCircle icon={p.icon} tone={p.tone} />}
-                        title={p.title}
-                        sub={p.sub}
-                        href={p.href}
-                        right={
-                          p.right && (
-                            <span className="text-danger-text text-sm font-medium tabular-nums">
-                              {p.right}
-                            </span>
-                          )
-                        }
-                      />
-                    ))}
-                  </DenseList>
-                )}
-              </DetailCard>
-            )}
-
             {sales && (
               <DetailCard className={cn(cardsAbove !== 1 && 'lg:col-span-2')}>
                 <DetailCardHeader
@@ -388,11 +353,19 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                           title={s.customer}
                           sub={
                             <>
-                              <span className="font-mono">{s.folio}</span> · {formatDate(s.date)} ·{' '}
-                              {SALE_PAYMENT_METHOD_LABEL[s.paymentMethod].toLowerCase()} ·{' '}
-                              {cancelled
-                                ? 'cancelada'
-                                : SALE_PAYMENT_STATUS_LABEL[s.paymentStatus].toLowerCase()}
+                              <span className="font-mono">{s.folio}</span> · {formatDate(s.date)}
+                              {/* En celular el renglón no alcanza para la forma de pago y el
+                                  estado: se cortaban con puntos suspensivos. Solo sobrevive
+                                  «cancelada», que cambia cómo se lee la fila. */}
+                              {cancelled && <span className="md:hidden"> · cancelada</span>}
+                              <span className="hidden md:inline">
+                                {' · '}
+                                {SALE_PAYMENT_METHOD_LABEL[s.paymentMethod].toLowerCase()}
+                                {' · '}
+                                {cancelled
+                                  ? 'cancelada'
+                                  : SALE_PAYMENT_STATUS_LABEL[s.paymentStatus].toLowerCase()}
+                              </span>
                             </>
                           }
                           href={

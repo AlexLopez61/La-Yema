@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 
 import { PermissionsProvider } from '@/components/providers/PermissionsProvider';
 import { AppSidebar } from '@/components/shell/AppSidebar';
+import { MobileBarProvider, MobileTabBar } from '@/components/shell/MobileTabBar';
 import { ModuleTransition } from '@/components/shell/ModuleTransition';
 import { SiteHeader } from '@/components/shell/SiteHeader';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
@@ -54,16 +55,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {/* El encabezado es una cápsula de vidrio sticky: el contenido pasa por detrás.
               [scrollbar-gutter:stable] reserva el carril del scrollbar para que el
               ancho útil no cambie entre páginas con y sin scroll. */}
-          <div
-            data-view-scroller
-            className="scrollbar-soft relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
-          >
-            <SiteHeader appName="Inicio" />
-            {/* pt-12 deja libre la altura de la cápsula. */}
-            <div className="pt-12">
-              <ModuleTransition>{children}</ModuleTransition>
+          <MobileBarProvider>
+            <div
+              data-view-scroller
+              className="scrollbar-soft relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+            >
+              <SiteHeader appName="Inicio" />
+              {/* En escritorio pt-12 deja libre la altura de la cápsula del encabezado;
+                  en celular no hay encabezado y el hueco va abajo, el de la barra
+                  inferior (64 px + 8 de aire + el área segura). */}
+              <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-12 md:pb-0">
+                <ModuleTransition>{children}</ModuleTransition>
+              </div>
             </div>
-          </div>
+            {/* Fuera del scroller y de ModuleTransition: se ancla al viewport. */}
+            <MobileTabBar />
+          </MobileBarProvider>
         </SidebarInset>
       </SidebarProvider>
     </PermissionsProvider>

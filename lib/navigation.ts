@@ -11,10 +11,12 @@ import {
   MapPinned,
   Package,
   PackageCheck,
+  Plus,
   Settings,
   ShieldCheck,
   ShoppingBag,
   Truck,
+  UserPlus,
   UserRound,
   Users,
   Wallet,
@@ -74,7 +76,7 @@ export const NAVIGATION: NavGroup[] = [
         href: '/clientes' as Route,
         label: 'Clientes',
         icon: Users,
-        description: 'Directorio con tipo, zona, crédito, precios especiales y adeudos.',
+        description: 'Directorio con tipo, zona, crédito, precios por cliente y adeudos.',
         permission: 'clientes.ver',
       },
       {
@@ -109,9 +111,8 @@ export const NAVIGATION: NavGroup[] = [
         href: '/ubicaciones' as Route,
         label: 'Ubicaciones',
         icon: MapPinned,
-        description: 'Clientes con compras en el mapa, agrupados por colonia o zona.',
+        description: 'Tus clientes en el mapa: quién está ubicado y quién falta.',
         permission: 'clientes.ver',
-        allPermissions: ['ventas.ver'],
       },
       {
         href: '/compras' as Route,
@@ -215,4 +216,82 @@ export function findNavItem(href: string): NavItem | undefined {
     if (hit) return hit;
   }
   return CONFIG_SECTIONS.find((item) => item.href === href);
+}
+
+/**
+ * Acciones de crear. En escritorio son los accesos rápidos del Inicio; en
+ * celular son la hoja que abre el «+» de `MobileTabBar`, que es la única
+ * primaria azul de la pantalla (docs/02-moldes.md M0).
+ */
+export type QuickAction = {
+  href: Route;
+  label: string;
+  icon: LucideIcon;
+  /** Basta uno. */
+  permission: PermissionKey | readonly PermissionKey[];
+  /** Primer segmento de la ruta del módulo dueño de la acción. */
+  module: string;
+};
+
+export const QUICK_ACTIONS: QuickAction[] = [
+  {
+    href: '/ventas/nueva' as Route,
+    label: 'Nueva nota',
+    icon: Plus,
+    permission: ['ventas.crear', 'cotizaciones.crear'],
+    module: 'pedidos',
+  },
+  {
+    href: '/clientes?nuevo=1' as Route,
+    label: 'Registrar cliente',
+    icon: UserPlus,
+    permission: 'clientes.crear',
+    module: 'clientes',
+  },
+  {
+    href: '/cuentas-por-cobrar' as Route,
+    label: 'Registrar pago',
+    icon: HandCoins,
+    permission: 'cobranza.registrar_abono',
+    module: 'cuentas-por-cobrar',
+  },
+  {
+    href: '/compras/nueva' as Route,
+    label: 'Registrar compra',
+    icon: ShoppingBag,
+    permission: 'compras.registrar',
+    module: 'compras',
+  },
+  {
+    href: '/caja' as Route,
+    label: 'Corte de caja',
+    icon: Wallet,
+    permission: 'caja.corte',
+    module: 'caja',
+  },
+];
+
+/**
+ * Acciones de crear que este rol puede usar. La del módulo en pantalla va
+ * primera: en celular encabeza la hoja del «+» y hace de primaria de la vista.
+ */
+export function quickActionsFor(
+  permissions: ReadonlySet<string>,
+  pathname?: string,
+): QuickAction[] {
+  const allowed = QUICK_ACTIONS.filter((action) => {
+    const keys = Array.isArray(action.permission)
+      ? action.permission
+      : [action.permission as PermissionKey];
+    return keys.some((key) => permissions.has(key));
+  });
+  const current = pathname?.split('/').filter(Boolean)[0];
+  if (!current) return allowed;
+  const own = allowed.filter((a) => a.module === current);
+  return own.length ? [...own, ...allowed.filter((a) => a.module !== current)] : allowed;
+}
+
+/** Items visibles en orden plano: los primeros son los destinos de la barra de celular. */
+export function flatNavItems(permissions: ReadonlySet<string>): NavItem[] {
+  return filterNavigation(permissions).flatMap((group) => group.items);
 }

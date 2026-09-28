@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { Route } from 'next';
 import { Egg, type LucideIcon } from 'lucide-react';
 
@@ -15,6 +16,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { filterNavigation } from '@/lib/navigation';
 
@@ -38,6 +40,16 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const groups = React.useMemo(() => filterNavigation(new Set(permissions)), [permissions]);
   const BrandIcon = brand.icon ?? Egg;
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+
+  // En celular el menú es un cajón modal: al cambiar de ruta se cierra solo, si
+  // no se queda encima de la página recién abierta. Vive aquí y no en `NavMain`
+  // porque el contenido del cajón se remonta cada vez que se abre, y ahí el
+  // efecto lo cerraría de inmediato.
+  React.useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
 
   return (
     <Sidebar collapsible="icon" {...props}>

@@ -37,8 +37,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased">
         <ThemeProvider>
           <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
-          {/* En celular los avisos flotan sobre las barras fijas de abajo (nota de venta, Mi ruta). */}
-          <Toaster position="bottom-right" mobileOffset={{ bottom: 84 }} />
+          {/* En celular los avisos flotan sobre las barras fijas de abajo (MobileTabBar, nota de venta, Mi ruta). */}
+          <Toaster position="bottom-right" mobileOffset={{ bottom: 96 }} />
         </ThemeProvider>
       </body>
     </html>

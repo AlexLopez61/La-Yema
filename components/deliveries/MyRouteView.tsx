@@ -41,6 +41,7 @@ import type { StopPermissions } from '@/components/deliveries/StopSheet';
 import { StopList } from '@/components/deliveries/StopList';
 import { useStopFlows } from '@/components/deliveries/useStopFlows';
 import { EmptyState } from '@/components/patterns/EmptyState';
+import { useClaimMobileBar } from '@/components/shell/MobileTabBar';
 import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
 import { DETAIL_CARD_CLASS, Meter } from '@/components/shared/DetailCard';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
@@ -86,6 +87,8 @@ export function MyRouteView({
   routes: DeliveryRoute[];
   permissions: StopPermissions;
 }) {
+  // Mi ruta manda en el borde de abajo: la barra de navegación se retira.
+  useClaimMobileBar();
   const [vehicleParam, setVehicleParam] = useShallowSearchParam('camioneta');
   const [navigating, setNavigating] = React.useState(false);
   const route = routes.find((r) => r.vehicle.id === vehicleParam) ?? routes[0] ?? null;
@@ -274,7 +277,7 @@ function RouteScreen({
           </div>
           {primary && (
             <Button
-              className="hidden sm:inline-flex"
+              className="hidden md:inline-flex"
               disabled={primaryBusy}
               onClick={primary.onClick}
             >
@@ -439,7 +442,7 @@ function RouteScreen({
       </section>
 
       {primary && (
-        <div className="bg-background border-border-subtle fixed inset-x-0 bottom-0 z-20 border-t px-4 py-3 sm:hidden print:hidden">
+        <div className="bg-background border-border-subtle fixed inset-x-0 bottom-0 z-40 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden print:hidden">
           <Button
             className="h-11 w-full text-base"
             disabled={primaryBusy}

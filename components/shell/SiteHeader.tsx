@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { CommandPalette } from '@/components/shell/CommandPalette';
+import { SEARCH_PERMISSIONS } from '@/components/shell/GlobalSearch';
 import { LiquidGlassRefraction } from '@/components/shell/LiquidGlassRefraction';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -40,19 +41,15 @@ function crumbsFromPathname(pathname: string): Crumb[] {
   return crumbs;
 }
 
-/** Con cualquiera de estos permisos la búsqueda global puede devolver algo (la RLS decide qué). */
-const SEARCH_PERMISSIONS = [
-  'clientes.ver',
-  'ventas.ver',
-  'ventas.crear',
-  'cobranza.ver',
-  'cotizaciones.ver',
-] as const;
-
 /**
  * Barra superior mínima de la vista: trigger del sidebar, breadcrumb y la
  * búsqueda global ⌘K (solo para roles que pueden ver clientes o ventas). El
  * selector de tema vive en el menú de usuario (`NavUser`).
+ *
+ * Solo en escritorio (pedido de Alex, 27/09/2026): en celular la pantalla es
+ * el bien escaso y sus tres funciones ya están abajo, en `MobileTabBar` — el
+ * menú lateral en «Más» y la búsqueda en la hoja del «+»—, así que la cápsula
+ * se esconde y la vista empieza pegada arriba.
  *
  * Es una cápsula flotante `sticky` dentro del contenedor de scroll de la vista
  * y el contenido pasa por detrás; el vidrio es CSS (`.liquid-glass` en
@@ -69,7 +66,7 @@ export function SiteHeader({ appName = 'Inicio' }: { appName?: string }) {
   return (
     <header
       ref={headerRef}
-      className="liquid-glass sticky top-2 z-30 mx-2 mt-2 -mb-14 flex h-12 shrink-0 items-center gap-2 rounded-full md:mx-4"
+      className="liquid-glass sticky top-2 z-30 mx-2 mt-2 -mb-14 hidden h-12 shrink-0 items-center gap-2 rounded-full md:mx-4 md:flex"
     >
       <LiquidGlassRefraction targetRef={headerRef} />
       <div className="flex w-full items-center gap-1 px-3 lg:gap-2 lg:px-4">

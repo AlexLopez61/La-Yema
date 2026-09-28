@@ -77,6 +77,9 @@
        hacia el fondo, más claro que el fondo y distinto de él (Alex 24/09). */
     --recessed: #fdfbf9;
     --ink-filter: none; /* imágenes de tinta oscura sobre transparente (firma) */
+    /* Teselado del mapa (Leaflet + OSM): claro de origen; en oscuro se invierte
+       con un filtro, como la firma. Se aplica solo al panel de tiles. */
+    --map-filter: none;
     /* Liquid glass del encabezado de la vista (.liquid-glass, Alex 24/09/2026) */
     --glass-bg: color-mix(in oklab, var(--card) 45%, transparent); /* solo sin refracción */
     --glass-rim: rgba(255, 255, 255, 0.6); /* trazo interior (arriba) */
@@ -158,6 +161,7 @@
     --border-strong: #514c48;
     --recessed: #181512;
     --ink-filter: invert(1);
+    --map-filter: invert(0.9) hue-rotate(180deg) brightness(0.95) saturate(0.55);
     --glass-bg: color-mix(in oklab, var(--card) 45%, transparent);
     --glass-rim: rgba(255, 255, 255, 0.32);
     --glass-rim-soft: rgba(255, 255, 255, 0.14);
@@ -381,10 +385,14 @@
   }
 
   /* Desenfoque antes de refractar, como el shader (refracta una textura ya
-     desenfocada); al revés deja detalle nítido distorsionado bajo las etiquetas. */
+     desenfocada); al revés deja detalle nítido distorsionado bajo las etiquetas.
+     El filtro sale de `--glass-filter`, que `LiquidGlassRefraction` fija en cada
+     elemento con SU id: escribirlo a mano le daba a la barra inferior el mapa
+     del encabezado, que mide distinto. `--glass-blur` sube el desenfoque donde
+     el vidrio se apoya sobre listas densas (la barra inferior de celular). */
   .liquid-glass[data-refract] {
     background-color: transparent;
-    backdrop-filter: blur(3px) url(#liquid-glass-refraction) brightness(1.06);
+    backdrop-filter: blur(var(--glass-blur, 3px)) var(--glass-filter) brightness(1.06);
   }
 
   /* Pastilla activa del selector de vidrio (SegmentedControl `glass`): una

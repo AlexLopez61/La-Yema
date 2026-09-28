@@ -182,6 +182,38 @@ export function IconCircle({
   );
 }
 
+/**
+ * Miniatura de una foto en el lugar del `IconCircle` (productos y sus
+ * presentaciones, 0019): con foto se ve la foto recortada; sin ella, el icono
+ * de siempre, así la columna no cambia de forma.
+ */
+export function ImageCircle({
+  src,
+  alt,
+  icon,
+  tone = 'neutral',
+  className,
+}: {
+  src: string | null;
+  alt: string;
+  icon: LucideIcon;
+  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  className?: string;
+}) {
+  if (!src) return <IconCircle icon={icon} tone={tone} className={className} />;
+  return (
+    <span
+      className={cn(
+        'bg-bg-elevated grid size-8 shrink-0 place-items-center overflow-hidden rounded-full',
+        className,
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} className="size-full object-cover" />
+    </span>
+  );
+}
+
 /** Pill de conteo o dato corto a la derecha de una fila densa. */
 export function RowPill({
   children,
@@ -230,13 +262,15 @@ export function KpiTile({
       </span>
       <span
         className={cn(
-          'text-text-primary mt-1 block text-2xl font-semibold tracking-tight tabular-nums',
+          'text-text-primary mt-1 block text-xl font-semibold tracking-tight tabular-nums md:text-2xl',
           valueClassName,
         )}
       >
         {value}
       </span>
-      {detail && <span className="text-text-tertiary mt-1 block text-xs">{detail}</span>}
+      {detail && (
+        <span className="text-text-tertiary mt-1 line-clamp-2 block text-xs">{detail}</span>
+      )}
     </>
   );
   if (onClick) {
