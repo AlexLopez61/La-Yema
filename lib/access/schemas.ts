@@ -10,7 +10,8 @@ const fullNameSchema = z
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email('Escribe un correo válido'));
 
-const passwordSchema = z
+/** Regla única de contraseña: alta de usuario, reset del admin y recuperación. */
+export const passwordSchema = z
   .string()
   .min(8, 'La contraseña debe tener al menos 8 caracteres')
   .max(72, 'Máximo 72 caracteres');

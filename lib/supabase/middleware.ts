@@ -8,9 +8,19 @@ import { readSupabaseEnv } from './env';
 /**
  * Rutas sin sesión. `/design-system` es la referencia viva del kit; `/c` es la
  * página pública de cotización (por token) y `/api/quotes` su PDF, que valida
- * por sí mismo sesión o token.
+ * por sí mismo sesión o token. `/recuperar` pide el correo de recuperación y
+ * `/auth/callback` canja el enlace: las dos ocurren justamente sin sesión.
+ * `/nueva-contrasena` NO va aquí: llega con la sesión que dejó el enlace.
  */
-const PUBLIC_PREFIXES = ['/login', '/design-system', '/api/health', '/c', '/api/quotes'];
+const PUBLIC_PREFIXES = [
+  '/login',
+  '/recuperar',
+  '/auth',
+  '/design-system',
+  '/api/health',
+  '/c',
+  '/api/quotes',
+];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

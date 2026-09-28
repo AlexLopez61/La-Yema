@@ -2,9 +2,10 @@
 
 /**
  * PasswordField — input de contraseña con mostrar/ocultar y, opcionalmente, un
- * botón "Generar" (contraseña aleatoria fuerte). Controlado: el valor vive en el
- * padre. Se usa en el alta de usuario, el restablecimiento por admin y el cambio
- * de contraseña propio.
+ * botón "Generar" (contraseña aleatoria fuerte). Se usa en el alta de usuario y
+ * el restablecimiento por admin (controlado, con `value` y `onChange`), y en el
+ * login y la contraseña nueva por correo (sin controlar, con `name`: el valor lo
+ * lee el `<form>` que lo envía a una Server Action).
  */
 
 import * as React from 'react';
@@ -39,6 +40,7 @@ function generatePassword(length = 14): string {
 
 export function PasswordField({
   id,
+  name,
   value,
   onChange,
   placeholder = 'Mínimo 8 caracteres',
@@ -46,21 +48,28 @@ export function PasswordField({
   showGenerate = false,
   autoFocus = false,
   autoComplete = 'new-password',
+  required = false,
+  className,
 }: {
   id?: string;
-  value: string;
-  onChange: (value: string) => void;
+  /** Con `name` y sin `value` el campo va sin controlar: lo lee el `<form>`. */
+  name?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   placeholder?: string;
   error?: boolean;
-  /** Muestra el botón "Generar" (sólo en alta/reset por admin). */
+  /** Muestra el botón "Generar" (sólo en alta/reset por admin; pide controlar). */
   showGenerate?: boolean;
   autoFocus?: boolean;
   autoComplete?: string;
+  required?: boolean;
+  className?: string;
 }) {
   const [visible, setVisible] = React.useState(false);
+  const controlled = value !== undefined;
 
   function handleGenerate() {
-    onChange(generatePassword());
+    onChange?.(generatePassword());
     setVisible(true);
   }
 
@@ -69,14 +78,15 @@ export function PasswordField({
       <div className="relative flex-1">
         <Input
           id={id}
+          name={name}
           type={visible ? 'text' : 'password'}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
+          {...(controlled ? { value, onChange: (e) => onChange?.(e.target.value) } : null)}
           placeholder={placeholder}
           autoFocus={autoFocus}
           autoComplete={autoComplete}
+          required={required}
           aria-invalid={error}
-          className={cn('bg-card pr-9 font-mono', !value && 'font-sans')}
+          className={cn('bg-card pr-9', controlled && value ? 'font-mono' : 'font-sans', className)}
         />
         <button
           type="button"
