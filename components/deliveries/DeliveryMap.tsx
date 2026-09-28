@@ -1,19 +1,18 @@
 'use client';
 
 /**
- * Mapa de paradas (Leaflet + OpenStreetMap, como Ubicaciones). Pines con el
- * número de la parada y el color de su estado; con `route` une las paradas
- * en su orden. Se carga con `next/dynamic` (`ssr: false`) desde
- * `DeliveryMapLazy`.
+ * Mapa de paradas sobre el lienzo compartido (`components/map/MapCanvas`, el
+ * mismo de Ubicaciones): pines con el número de la parada y el color de su
+ * estado; con `route` une las paradas en su orden. Se carga con `next/dynamic`
+ * (`ssr: false`) desde `DeliveryMapLazy`.
  */
 
 import * as React from 'react';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 
+import { fitToPoints, MapCanvas } from '@/components/map/MapCanvas';
 import type { DeliveryStatus } from '@/lib/deliveries/model';
 import type { Coordinates } from '@/lib/locations/model';
-import { cn } from '@/lib/utils';
 
 export type MapStop = {
   id: string;
@@ -70,35 +69,17 @@ export default function DeliveryMap({
   fitKey = '',
   className,
 }: DeliveryMapProps) {
-  const container = React.useRef<HTMLDivElement>(null);
   const map = React.useRef<L.Map | null>(null);
   const layer = React.useRef<L.LayerGroup | null>(null);
   const onSelectRef = React.useRef(onSelect);
-  const [tileError, setTileError] = React.useState(false);
   React.useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
 
-  React.useEffect(() => {
-    if (!container.current) return;
-    const instance = L.map(container.current, { scrollWheelZoom: false }).setView(
-      [23.6345, -102.5528],
-      5,
-    );
+  const onReady = React.useCallback((instance: L.Map) => {
     map.current = instance;
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
-    }).addTo(instance);
-    tiles.on('tileerror', () => setTileError(true));
-    tiles.on('tileload', () => setTileError(false));
     layer.current = L.layerGroup().addTo(instance);
-    const resize = new ResizeObserver(() => instance.invalidateSize());
-    resize.observe(container.current);
     return () => {
-      resize.disconnect();
-      instance.remove();
       map.current = null;
       layer.current = null;
     };
@@ -144,17 +125,15 @@ export default function DeliveryMap({
   }, [stops, selectedId, route, me]);
 
   // Encuadra todas las paradas cuando cambia el conjunto (no al seleccionar).
+  const pointsRef = React.useRef<Coordinates[]>([]);
   React.useEffect(() => {
-    const points = stops.map((s) => [s.point.lat, s.point.lng] as L.LatLngTuple);
-    if (me) points.push([me.lat, me.lng]);
-    if (points.length === 1) map.current?.setView(points[0]!, 15, { animate: false });
-    else if (points.length > 1)
-      map.current?.fitBounds(L.latLngBounds(points), {
-        padding: [36, 36],
-        maxZoom: 16,
-        animate: false,
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    pointsRef.current = [...stops.map((s) => s.point), ...(me ? [me] : [])];
+  }, [stops, me]);
+  const refit = React.useCallback((instance: L.Map) => {
+    fitToPoints(instance, pointsRef.current, { padding: 36 });
+  }, []);
+  React.useEffect(() => {
+    if (map.current) fitToPoints(map.current, pointsRef.current, { padding: 36 });
   }, [fitKey]);
 
   React.useEffect(() => {
@@ -166,20 +145,11 @@ export default function DeliveryMap({
   }, [selectedId, stops]);
 
   return (
-    <div className={cn('relative isolate', className)}>
-      <div
-        ref={container}
-        aria-label="Mapa de las entregas. Selecciona un punto para ver la parada."
-        className="bg-bg-elevated size-full min-h-[280px]"
-      />
-      {tileError && (
-        <p
-          role="status"
-          className="bg-bg-surface text-text-secondary absolute top-3 right-3 left-14 z-[500] rounded-lg p-3 text-xs shadow-lg"
-        >
-          No se pudo cargar parte del mapa. Revisa tu conexión; la lista sigue funcionando.
-        </p>
-      )}
-    </div>
+    <MapCanvas
+      ariaLabel="Mapa de las entregas. Selecciona un punto para ver la parada."
+      className={className}
+      onFirstSize={refit}
+      onReady={onReady}
+    />
   );
 }

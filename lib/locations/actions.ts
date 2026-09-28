@@ -1,73 +1,140 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { fail, ok, fieldErrorsFromZod, INVALID_DATA_MESSAGE } from '@/lib/actionResult';
-import { requirePermission } from '@/lib/auth/requirePermission';
-import { rpcErrorMessage } from '@/lib/auth/errors';
-import { logActivity } from '@/lib/activity/log';
-import { createClient } from '@/lib/supabase/server';
-import { locationSchema, type LocationInput } from '@/lib/locations/schemas';
-import { pointToMapsUrl, parseMapCoordinates } from '@/lib/locations/model';
 
-export async function saveCustomerLocationAction(input: LocationInput) {
-  for (const permission of ['clientes.ver', 'clientes.editar', 'ventas.ver'] as const) {
-    const auth = await requirePermission(permission);
-    if (!auth.ok) return auth;
-  }
-  const parsed = locationSchema.safeParse(input);
-  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
-  const value = parsed.data;
-  const supabase = await createClient();
-  const { data: current, error: currentError } = await supabase
-    .from('customers')
-    .select('id, zone_id')
-    .eq('id', value.customerId)
-    .maybeSingle();
-  if (currentError) return fail(rpcErrorMessage(currentError));
-  if (!current) return fail('El cliente no existe o no tienes permiso para editarlo.');
-  const { data: sale, error: saleError } = await supabase
-    .from('sales')
-    .select('id')
-    .eq('customer_id', value.customerId)
-    .eq('status', 'activa')
-    .limit(1)
-    .maybeSingle();
-  if (saleError) return fail(rpcErrorMessage(saleError));
-  if (!sale) return fail('Este cliente todavía no tiene una venta activa.');
-  if (value.zoneId && value.zoneId !== current.zone_id) {
-    const { data: zone, error } = await supabase
-      .from('zones')
-      .select('id')
-      .eq('id', value.zoneId)
-      .eq('is_active', true)
-      .maybeSingle();
-    if (error) return fail(rpcErrorMessage(error));
-    if (!zone) return fail('Selecciona una colonia o zona activa.');
-  }
-  const { data, error } = await supabase
-    .from('customers')
-    .update({
-      address: value.address || null,
-      zone_id: value.zoneId,
-      ...(value.coordinates !== undefined
-        ? { maps_url: value.coordinates ? pointToMapsUrl(value.coordinates) : null }
-        : {}),
-    })
-    .eq('id', value.customerId)
-    .select('id, name, address, zone_id, maps_url')
-    .maybeSingle();
-  if (error) return fail(rpcErrorMessage(error));
-  if (!data) return fail('No se pudo guardar la ubicación del cliente.');
-  await logActivity(supabase, 'cliente.editado', 'customer', data.id, {
-    name: data.name,
-    section: 'ubicacion',
-  });
-  for (const path of ['/ubicaciones', '/clientes', '/ventas/nueva', '/cotizaciones/nueva'])
+import {
+  fail,
+  fieldErrorsFromZod,
+  INVALID_DATA_MESSAGE,
+  ok,
+  type ActionResult,
+} from '@/lib/actionResult';
+import { rpcErrorMessage } from '@/lib/auth/errors';
+import { requireAnyPermission } from '@/lib/auth/requirePermission';
+import {
+  pointToMapsUrl,
+  type Coordinates,
+  type LocationSource,
+  type PlaceResult,
+} from '@/lib/locations/model';
+import { resolveMapLink, searchPlaces } from '@/lib/locations/resolve';
+import {
+  addressPointSchema,
+  mapLinkSchema,
+  placeQuerySchema,
+  type AddressPointInput,
+} from '@/lib/locations/schemas';
+import { createClient } from '@/lib/supabase/server';
+import type { Json } from '@/types/database';
+
+const WRITE = ['clientes.editar', 'ventas.crear'] as const;
+
+function revalidateLocations() {
+  for (const path of ['/ubicaciones', '/clientes', '/entregas', '/ventas/nueva'])
     revalidatePath(path);
-  return ok({
-    address: data.address,
-    zoneId: data.zone_id,
-    mapsUrl: data.maps_url,
-    coordinates: parseMapCoordinates(data.maps_url),
+}
+
+export type SavedPoint = {
+  id: string;
+  isDefault: boolean;
+  location: string | null;
+  point: Coordinates | null;
+  source: LocationSource | null;
+  zoneId: string | null;
+};
+
+/**
+ * Guarda la ubicación de una dirección por el único camino que escribe
+ * direcciones (`save_customer_address`): la app manda el link canónico y el
+ * trigger de la 0018 deriva lat/lng. `location_source` deja registrado CÓMO se
+ * ubicó, para poder decir «verificada en una entrega».
+ */
+export async function saveAddressPointAction(
+  input: AddressPointInput,
+): Promise<ActionResult<SavedPoint>> {
+  const auth = await requireAnyPermission(WRITE);
+  if (!auth.ok) return auth;
+
+  const parsed = addressPointSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('save_customer_address', {
+    payload: {
+      id: v.addressId ?? null,
+      customer_id: v.customerId,
+      label: v.label,
+      address: v.address ?? null,
+      references: v.references ?? null,
+      location: v.point ? pointToMapsUrl(v.point) : null,
+      location_source: v.source,
+      zone_id: v.zoneId ?? null,
+      is_default: v.isDefault ?? false,
+    } as Json,
   });
+  if (error) {
+    const message = rpcErrorMessage(error);
+    // Sin punto y sin calle no hay dirección que guardar: el aviso va al campo.
+    return error.message === 'address_required'
+      ? fail(message, { address: message })
+      : fail(message);
+  }
+
+  const raw = (data ?? {}) as {
+    id?: string;
+    is_default?: boolean;
+    location?: string | null;
+    lat?: number | string | null;
+    lng?: number | string | null;
+    located_source?: string | null;
+    zone_id?: string | null;
+  };
+  const lat = raw.lat === null || raw.lat === undefined ? null : Number(raw.lat);
+  const lng = raw.lng === null || raw.lng === undefined ? null : Number(raw.lng);
+  revalidateLocations();
+  return ok({
+    id: String(raw.id ?? ''),
+    isDefault: Boolean(raw.is_default),
+    location: raw.location ?? null,
+    point: lat !== null && lng !== null ? { lat, lng } : null,
+    source: (raw.located_source as LocationSource | null) ?? null,
+    zoneId: raw.zone_id ?? null,
+  });
+}
+
+/**
+ * Convierte en punto lo que pegó el usuario. Un link corto de Maps solo se
+ * puede resolver desde el servidor (el navegador no puede por CORS).
+ */
+export async function resolveMapLinkAction(
+  value: string,
+): Promise<ActionResult<{ point: Coordinates }>> {
+  const auth = await requireAnyPermission(WRITE);
+  if (!auth.ok) return auth;
+
+  const parsed = mapLinkSchema.safeParse(value);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? INVALID_DATA_MESSAGE);
+
+  const result = await resolveMapLink(parsed.data);
+  return result.ok ? ok({ point: result.point }) : fail(result.reason);
+}
+
+/** Busca una dirección escrita con Nominatim (OpenStreetMap). */
+export async function searchPlacesAction(
+  query: string,
+): Promise<ActionResult<{ results: PlaceResult[] }>> {
+  const auth = await requireAnyPermission(WRITE);
+  if (!auth.ok) return auth;
+
+  const parsed = placeQuerySchema.safeParse(query);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? INVALID_DATA_MESSAGE);
+
+  try {
+    return ok({ results: await searchPlaces(parsed.data) });
+  } catch {
+    return fail(
+      'El buscador de direcciones no respondió. Inténtalo de nuevo o marca el punto en el mapa.',
+    );
+  }
 }
