@@ -12,69 +12,98 @@ import {
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
 import type { PriceSource } from '@/lib/finance/pricing';
-import { customerPriceSchema, type CustomerPriceInput } from '@/lib/pricing/schemas';
+import {
+  adjustPricesSchema,
+  customerPricesSchema,
+  type AdjustPricesInput,
+  type CustomerPricesInput,
+} from '@/lib/pricing/schemas';
 import { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/types/database';
 
 const CUSTOMERS_PATH = '/clientes';
 
-/** Alta o edición de un precio especial (RPC `save_customer_price`). */
-export async function saveCustomerPriceAction(
-  input: CustomerPriceInput,
-): Promise<ActionResult<{ id: string }>> {
+/**
+ * Precios de un cliente (RPC `save_customer_prices`): los de su ficha o los
+ * que se marcaron «Guardar para este cliente» en la nota. Solo manda los que
+ * cambian; `price` null lo regresa al precio de lista.
+ */
+export async function saveCustomerPricesAction(
+  input: CustomerPricesInput,
+): Promise<ActionResult<{ changed: number }>> {
   const auth = await requirePermission('precios.editar');
   if (!auth.ok) return auth;
 
-  const parsed = customerPriceSchema.safeParse(input);
+  const parsed = customerPricesSchema.safeParse(input);
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
   const v = parsed.data;
+  if (v.prices.length === 0) return ok({ changed: 0 });
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('save_customer_price', {
+  const { data, error } = await supabase.rpc('save_customer_prices', {
     p_customer_id: v.customerId,
-    p_presentation_id: v.presentationId,
-    p_price: v.price,
-    p_starts_at: v.startsAt ?? undefined,
-    p_ends_at: v.endsAt ?? undefined,
-    p_notes: v.notes,
-    p_id: v.id ?? undefined,
-  });
-  if (error) {
-    const message = rpcErrorMessage(error);
-    if (error.message === 'invalid_price') return fail(message, { price: message });
-    if (error.message === 'invalid_range') return fail(message, { endsAt: message });
-    return fail(message);
-  }
-
-  revalidatePath(CUSTOMERS_PATH);
-  return ok({ id: data });
-}
-
-/** Desactiva o reactiva un precio especial (RPC `set_customer_price_active`). */
-export async function setCustomerPriceActiveAction(
-  id: string,
-  active: boolean,
-): Promise<ActionResult<void>> {
-  const auth = await requirePermission('precios.editar');
-  if (!auth.ok) return auth;
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc('set_customer_price_active', {
-    p_id: id,
-    p_active: active,
+    p_prices: v.prices.map((p) => ({ presentation_id: p.presentationId, price: p.price })) as Json,
   });
   if (error) return fail(rpcErrorMessage(error));
 
   revalidatePath(CUSTOMERS_PATH);
-  return ok(undefined);
+  return ok({ changed: Number(data ?? 0) });
+}
+
+/**
+ * «Ajustar precios» (RPC `adjust_prices`): costo y lista de las presentaciones
+ * y el precio nuevo de cada cliente elegido, en una transacción. Cambiar costo
+ * o lista pide además `productos.editar` (lo valida la RPC).
+ */
+export async function adjustPricesAction(
+  input: AdjustPricesInput,
+): Promise<ActionResult<{ costs: number; listPrices: number; customerPrices: number }>> {
+  const auth = await requirePermission('precios.editar');
+  if (!auth.ok) return auth;
+
+  const parsed = adjustPricesSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('adjust_prices', {
+    payload: {
+      product_id: v.productId,
+      mode: v.mode,
+      presentations: v.presentations.map((p) => ({
+        presentation_id: p.presentationId,
+        cost: p.cost,
+        list_price: p.listPrice,
+      })),
+      prices: v.prices.map((p) => ({
+        customer_id: p.customerId,
+        presentation_id: p.presentationId,
+        price: p.price,
+      })),
+    } as Json,
+  });
+  if (error) return fail(rpcErrorMessage(error));
+
+  const result =
+    data && typeof data === 'object' && !Array.isArray(data)
+      ? data
+      : ({} as Record<string, Json | undefined>);
+  revalidatePath(CUSTOMERS_PATH);
+  revalidatePath('/inventario');
+  revalidatePath('/precios/ajustar');
+  return ok({
+    costs: Number(result.costs ?? 0),
+    listPrices: Number(result.list_prices ?? 0),
+    customerPrices: Number(result.customer_prices ?? 0),
+  });
 }
 
 export type ResolvedPrice = { presentationId: string; price: number; source: PriceSource };
 
 /**
  * Precio automático de cada línea para un cliente (RPC `resolve_prices`, que
- * aplica `resolve_price`: la única fuente del precio). Lo usa el formulario de
- * cotización para el total en vivo; al guardar, el servidor vuelve a resolver.
+ * aplica `resolve_price`: la única fuente del precio). Lo usa la nota para el
+ * total en vivo; al guardar, el servidor vuelve a resolver.
  */
 export async function resolvePricesAction(
   customerId: string | null,

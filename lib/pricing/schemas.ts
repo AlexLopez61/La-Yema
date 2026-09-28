@@ -1,38 +1,41 @@
 import { z } from 'zod';
 
-import { optionalText, positiveNumber } from '@/lib/forms';
-import { isValidIsoDate } from '@/lib/utils/dateWindow';
+const price = z.coerce
+  .number({ message: 'Escribe un precio' })
+  .gt(0, 'El precio debe ser mayor que cero')
+  .max(99_999_999, 'El precio es demasiado grande');
 
-const optionalDate = z.preprocess(
+const optionalAmount = z.preprocess(
   (v) => (v === '' || v === undefined ? null : v),
-  z
-    .string()
-    .refine((v) => isValidIsoDate(v), 'Elige una fecha válida')
+  z.coerce
+    .number({ message: 'Escribe un número' })
+    .min(0, 'No puede ser negativo')
+    .max(99_999_999, 'Es demasiado grande')
     .nullable(),
 );
 
-const fields = {
-  presentationId: z.uuid('Elige una presentación'),
-  price: positiveNumber('Precio especial'),
-  startsAt: optionalDate,
-  endsAt: optionalDate,
-  notes: optionalText(300, 'Observaciones'),
-};
+/** Precios de un cliente desde su ficha; `price` null = vuelve al precio de lista. */
+export const customerPricesSchema = z.object({
+  customerId: z.uuid(),
+  prices: z
+    .array(z.object({ presentationId: z.uuid(), price: price.nullable() }))
+    .max(500, 'Demasiados precios en un solo guardado'),
+});
+export type CustomerPricesInput = z.input<typeof customerPricesSchema>;
 
-const rangeIssue = {
-  path: ['endsAt'],
-  message: 'El vencimiento no puede ser anterior al inicio',
-};
-
-function validRange(v: { startsAt: string | null; endsAt: string | null }): boolean {
-  return !v.startsAt || !v.endsAt || v.endsAt >= v.startsAt;
-}
-
-/** Lo que captura el drawer (el cliente y el id los pone quien lo abre). */
-export const customerPriceFormSchema = z.object(fields).refine(validRange, rangeIssue);
-
-export const customerPriceSchema = z
-  .object({ id: z.uuid().nullable().optional(), customerId: z.uuid(), ...fields })
-  .refine(validRange, rangeIssue);
-
-export type CustomerPriceInput = z.input<typeof customerPriceSchema>;
+/** «Ajustar precios» de un producto: costo, lista y precios de los clientes elegidos. */
+export const adjustPricesSchema = z.object({
+  productId: z.uuid(),
+  mode: z.enum(['monto', 'porcentaje']),
+  presentations: z.array(
+    z.object({
+      presentationId: z.uuid(),
+      cost: optionalAmount,
+      listPrice: optionalAmount,
+    }),
+  ),
+  prices: z
+    .array(z.object({ customerId: z.uuid(), presentationId: z.uuid(), price }))
+    .max(5000, 'Demasiados precios en un solo ajuste'),
+});
+export type AdjustPricesInput = z.input<typeof adjustPricesSchema>;

@@ -17,9 +17,10 @@ import type { Database } from '@/types/database';
 export type PriceSource = Database['public']['Enums']['price_source'];
 
 export const PRICE_SOURCE_LABEL: Record<PriceSource, string> = {
-  especial: 'Precio especial',
+  especial: 'Precio del cliente',
+  // Solo en documentos de antes de la 0017 (el mayoreo desapareció).
   mayoreo: 'Mayoreo',
-  general: 'General',
+  general: 'Precio de lista',
   manual: 'Manual',
 };
 
