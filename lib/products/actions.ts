@@ -12,49 +12,107 @@ import {
 import { logActivity } from '@/lib/activity/log';
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
+import { PRODUCT_BUCKET } from '@/lib/products/model';
 import {
   createProductSchema,
   savePresentationSchema,
   updateProductSchema,
-  type CreateProductInput,
-  type SavePresentationInput,
-  type UpdateProductInput,
 } from '@/lib/products/schemas';
+import { removeImage, uploadImage } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/types/database';
 
 const PATH = '/inventario';
 
-/** Alta de producto con su presentación inicial (RPC `create_product`). */
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Campo de texto del FormData (los formularios mandan siempre strings). */
+function text(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === 'string' ? value : '';
+}
+
+/**
+ * Sube la foto que venga en `key`. La carpeta usa el id cuando ya existe y un
+ * uuid cuando el renglón todavía no nace; en la base solo se guarda la ruta.
+ */
+function uploadProductImage(
+  supabase: Supabase,
+  formData: FormData,
+  key: string,
+  kind: 'producto' | 'presentacion',
+  id: string | null,
+) {
+  return uploadImage(supabase, formData.get(key), {
+    bucket: PRODUCT_BUCKET,
+    folder: `${kind}/${id ?? crypto.randomUUID()}`,
+    name: 'imagen',
+  });
+}
+
+/**
+ * Alta de producto con su presentación inicial (RPC `create_product`).
+ * FormData: los campos del formulario y, opcionales, las imágenes `image`
+ * (del producto) y `presentation.image`.
+ */
 export async function createProductAction(
-  input: CreateProductInput,
+  formData: FormData,
 ): Promise<ActionResult<{ id: string }>> {
   const auth = await requirePermission('productos.crear');
   if (!auth.ok) return auth;
 
-  const parsed = createProductSchema.safeParse(input);
+  const parsed = createProductSchema.safeParse({
+    name: text(formData, 'name'),
+    baseUnit: text(formData, 'baseUnit'),
+    minStock: text(formData, 'minStock'),
+    notes: text(formData, 'notes'),
+    presentation: {
+      name: text(formData, 'presentation.name'),
+      factor: text(formData, 'presentation.factor'),
+      purchasePrice: text(formData, 'presentation.purchasePrice'),
+      generalPrice: text(formData, 'presentation.generalPrice'),
+      isDefault: true,
+    },
+  });
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
   const { name, baseUnit, minStock, notes, presentation } = parsed.data;
 
   const supabase = await createClient();
+  const image = await uploadProductImage(supabase, formData, 'image', 'producto', null);
+  if (!image.ok) return image;
+  const presImage = await uploadProductImage(
+    supabase,
+    formData,
+    'presentation.image',
+    'presentacion',
+    null,
+  );
+  if (!presImage.ok) {
+    await removeImage(supabase, PRODUCT_BUCKET, image.data);
+    return presImage;
+  }
+
   const { data, error } = await supabase.rpc('create_product', {
     p_name: name,
     p_base_unit: baseUnit,
     p_min_stock: minStock,
     p_notes: notes ?? undefined,
+    p_image_path: image.data ?? undefined,
     p_presentations: [
       {
         name: presentation.name,
         factor: presentation.factor,
         purchase_price: presentation.purchasePrice,
         general_price: presentation.generalPrice,
-        wholesale_price: presentation.wholesalePrice,
-        wholesale_min_qty: presentation.wholesaleMinQty ?? null,
         is_default: true,
+        image_path: presImage.data,
       },
     ] as Json,
   });
   if (error) {
+    // Las fotos ya subidas no le sirven a nadie si el producto no nació.
+    await removeImage(supabase, PRODUCT_BUCKET, image.data);
+    await removeImage(supabase, PRODUCT_BUCKET, presImage.data);
     const message = rpcErrorMessage(error);
     if (error.message === 'product_name_taken') return fail(message, { name: message });
     return fail(message);
@@ -64,30 +122,63 @@ export async function createProductAction(
   return ok({ id: data });
 }
 
-/** Edita los datos base del producto (tabla; RLS + trigger de permisos). */
-export async function updateProductAction(input: UpdateProductInput): Promise<ActionResult<void>> {
+/**
+ * Edita los datos base del producto (tabla; RLS + trigger de permisos).
+ * FormData: los campos del formulario, la imagen `image` si cambió y
+ * `removeImage=1` para quitarla.
+ */
+export async function updateProductAction(formData: FormData): Promise<ActionResult<void>> {
   const auth = await requirePermission('productos.editar');
   if (!auth.ok) return auth;
 
-  const parsed = updateProductSchema.safeParse(input);
+  const parsed = updateProductSchema.safeParse({
+    id: text(formData, 'id'),
+    name: text(formData, 'name'),
+    baseUnit: text(formData, 'baseUnit'),
+    minStock: text(formData, 'minStock'),
+    notes: text(formData, 'notes'),
+  });
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
   const { id, name, baseUnit, minStock, notes } = parsed.data;
 
   const supabase = await createClient();
+  const image = await uploadProductImage(supabase, formData, 'image', 'producto', id);
+  if (!image.ok) return image;
+  // Sin foto nueva ni «quitar», la columna ni se toca.
+  const changesImage = Boolean(image.data) || formData.get('removeImage') === '1';
+  let previous: string | null = null;
+  if (changesImage) {
+    const { data: current } = await supabase
+      .from('products')
+      .select('image_path')
+      .eq('id', id)
+      .maybeSingle();
+    previous = current?.image_path ?? null;
+  }
+
   const { data, error } = await supabase
     .from('products')
-    .update({ name, base_unit: baseUnit, min_stock: minStock, notes: notes ?? null })
+    .update({
+      name,
+      base_unit: baseUnit,
+      min_stock: minStock,
+      notes: notes ?? null,
+      ...(changesImage ? { image_path: image.data } : {}),
+    })
     .eq('id', id)
     .select('id');
-  if (error) {
+  if (error || !data || data.length === 0) {
+    await removeImage(supabase, PRODUCT_BUCKET, image.data);
+    if (!error) return fail('El producto no existe o no tienes permiso para editarlo.');
     const message =
       error.code === '23505'
         ? rpcErrorMessage({ message: 'product_name_taken' })
         : rpcErrorMessage(error);
     return error.code === '23505' ? fail(message, { name: message }) : fail(message);
   }
-  if (!data || data.length === 0)
-    return fail('El producto no existe o no tienes permiso para editarlo.');
+  if (changesImage && previous && previous !== image.data) {
+    await removeImage(supabase, PRODUCT_BUCKET, previous);
+  }
 
   await logActivity(supabase, 'producto.editado', 'product', id, { name });
   revalidatePath(PATH);
@@ -125,18 +216,44 @@ export async function setProductActiveAction(
   return ok(undefined);
 }
 
-/** Alta o edición de una presentación (RPC `save_presentation`). */
+/**
+ * Alta o edición de una presentación (RPC `save_presentation`). FormData: los
+ * campos del modal, la imagen `image` si cambió y `removeImage=1` para
+ * quitarla (entonces vuelve a mostrarse con la foto del producto).
+ */
 export async function savePresentationAction(
-  input: SavePresentationInput,
+  formData: FormData,
 ): Promise<ActionResult<{ id: string }>> {
   const auth = await requireAnyPermission(['productos.editar']);
   if (!auth.ok) return auth;
 
-  const parsed = savePresentationSchema.safeParse(input);
+  const id = text(formData, 'id');
+  const parsed = savePresentationSchema.safeParse({
+    productId: text(formData, 'productId'),
+    id: id || null,
+    name: text(formData, 'name'),
+    factor: text(formData, 'factor'),
+    purchasePrice: text(formData, 'purchasePrice'),
+    generalPrice: text(formData, 'generalPrice'),
+    isDefault: text(formData, 'isDefault') === 'true',
+  });
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
   const p = parsed.data;
 
   const supabase = await createClient();
+  const image = await uploadProductImage(supabase, formData, 'image', 'presentacion', p.id ?? null);
+  if (!image.ok) return image;
+  const setImage = Boolean(image.data) || formData.get('removeImage') === '1';
+  let previous: string | null = null;
+  if (setImage && p.id) {
+    const { data: current } = await supabase
+      .from('product_presentations')
+      .select('image_path')
+      .eq('id', p.id)
+      .maybeSingle();
+    previous = current?.image_path ?? null;
+  }
+
   const { data, error } = await supabase.rpc('save_presentation', {
     p_product_id: p.productId,
     p_id: p.id ?? undefined,
@@ -144,15 +261,19 @@ export async function savePresentationAction(
     p_factor: p.factor,
     p_purchase_price: p.purchasePrice,
     p_general_price: p.generalPrice,
-    p_wholesale_price: p.wholesalePrice,
-    p_wholesale_min_qty: p.wholesaleMinQty ?? undefined,
     p_is_default: p.isDefault ?? false,
+    p_image_path: image.data ?? undefined,
+    p_set_image: setImage,
   });
   if (error) {
+    await removeImage(supabase, PRODUCT_BUCKET, image.data);
     const message = rpcErrorMessage(error);
     if (error.message === 'presentation_name_taken') return fail(message, { name: message });
     if (error.message === 'default_required') return fail(message, { isDefault: message });
     return fail(message);
+  }
+  if (setImage && previous && previous !== image.data) {
+    await removeImage(supabase, PRODUCT_BUCKET, previous);
   }
 
   revalidatePath(PATH);

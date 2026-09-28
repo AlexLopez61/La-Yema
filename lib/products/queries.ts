@@ -1,10 +1,11 @@
 import 'server-only';
 
-import type { PresentationRow, ProductRow } from '@/lib/products/model';
+import { PRODUCT_BUCKET, type PresentationRow, type ProductRow } from '@/lib/products/model';
+import { signedImageUrls } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 
 export type { PresentationRow, ProductRow } from '@/lib/products/model';
-export { defaultPresentation } from '@/lib/products/model';
+export { defaultPresentation, presentationImage } from '@/lib/products/model';
 
 /** Productos con sus presentaciones (RLS: `productos.ver`). */
 export async function listProducts(): Promise<ProductRow[]> {
@@ -12,10 +13,17 @@ export async function listProducts(): Promise<ProductRow[]> {
   const { data, error } = await supabase
     .from('products')
     .select(
-      'id, folio, name, base_unit, min_stock, notes, is_active, created_at, updated_at, product_presentations ( id, name, factor, purchase_price, general_price, wholesale_price, wholesale_min_qty, is_default, is_active )',
+      'id, folio, name, base_unit, min_stock, notes, is_active, created_at, updated_at, image_path, product_presentations ( id, name, factor, purchase_price, general_price, is_default, is_active, image_path )',
     )
     .order('name', { ascending: true });
   if (error) throw new Error(`products: ${error.message}`);
+
+  // Las fotos viven en un bucket privado: una sola tanda de URLs firmadas.
+  const urls = await signedImageUrls(PRODUCT_BUCKET, [
+    ...(data ?? []).map((p) => p.image_path),
+    ...(data ?? []).flatMap((p) => (p.product_presentations ?? []).map((x) => x.image_path)),
+  ]);
+  const url = (path: string | null) => (path ? (urls.get(path) ?? null) : null);
 
   return (data ?? []).map((p) => ({
     id: p.id,
@@ -27,6 +35,7 @@ export async function listProducts(): Promise<ProductRow[]> {
     isActive: p.is_active,
     createdAt: p.created_at,
     updatedAt: p.updated_at,
+    imageUrl: url(p.image_path),
     presentations: (p.product_presentations ?? [])
       .map((x) => ({
         id: x.id,
@@ -34,10 +43,9 @@ export async function listProducts(): Promise<ProductRow[]> {
         factor: Number(x.factor),
         purchasePrice: Number(x.purchase_price),
         generalPrice: Number(x.general_price),
-        wholesalePrice: Number(x.wholesale_price),
-        wholesaleMinQty: x.wholesale_min_qty === null ? null : Number(x.wholesale_min_qty),
         isDefault: x.is_default,
         isActive: x.is_active,
+        imageUrl: url(x.image_path),
       }))
       .sort(
         (a, b) =>

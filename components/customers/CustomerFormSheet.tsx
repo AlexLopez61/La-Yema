@@ -2,22 +2,21 @@
 
 /**
  * M6 · Alta y edición de cliente en drawer (`Sheet sm:max-w-xl`): cards
- * Identidad · Contacto · Ubicación · Condiciones · Observaciones, footer fijo
- * con la única primaria. react-hook-form + Zod (`customerSchema`).
+ * Identidad (con la foto del cliente, opcional) · Contacto · Ubicación ·
+ * Condiciones · Observaciones, footer fijo con la única primaria.
+ * react-hook-form + Zod (`customerSchema`); la foto viaja en el FormData.
  */
 
 import * as React from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { HandCoins, MapPin, NotebookPen, Phone } from 'lucide-react';
+import { HandCoins, MapPin, NotebookPen, Phone, Store } from 'lucide-react';
 import { toast } from 'sonner';
 
 import type { ActionResult } from '@/lib/actionResult';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
+import { ImageField, useImageField } from '@/components/shared/ImageField';
 import {
-  CHIP_ACTIVE,
-  CHIP_CLASS,
-  CHIP_IDLE,
   CONTROL_CLASS,
   Field,
   FormCard,
@@ -42,7 +41,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
-import { PRICE_TIER_LABEL, type CatalogItem } from '@/lib/catalogs/catalogs';
+import type { CatalogItem } from '@/lib/catalogs/catalogs';
 import { createCustomerAction, updateCustomerAction } from '@/lib/customers/actions';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { customerSchema } from '@/lib/customers/schemas';
@@ -141,6 +140,7 @@ function CustomerForm({
   onSaved: (id: string) => void;
 }) {
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
+  const image = useImageField(customer?.imageUrl ?? null);
   const {
     register,
     control,
@@ -168,15 +168,21 @@ function CustomerForm({
   });
 
   async function submit(values: FormValues) {
+    if (image.compressing) return;
     onPending(true);
     setAlert({ status: 'success' });
-    const payload = { ...values, zoneId: values.zoneId || null };
+
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(values)) formData.set(key, value ?? '');
+    image.appendTo(formData);
+
     let res: ActionResult<{ id: string }>;
     if (customer) {
-      const r = await updateCustomerAction({ id: customer.id, ...payload });
+      formData.set('id', customer.id);
+      const r = await updateCustomerAction(formData);
       res = r.ok ? { ok: true, data: { id: customer.id } } : r;
     } else {
-      res = await createCustomerAction(payload);
+      res = await createCustomerAction(formData);
     }
     onPending(false);
 
@@ -199,6 +205,13 @@ function CustomerForm({
       noValidate
     >
       <FormCard>
+        <ImageField
+          field={image}
+          icon={Store}
+          alt="Foto del cliente"
+          label="Foto del cliente"
+          hint="Opcional: logotipo o fachada del negocio. Se ve en la lista, en su ficha y al hacer una nota."
+        />
         <Field label="Nombre" required error={errors.name?.message}>
           <Input
             {...register('name')}
@@ -222,32 +235,22 @@ function CustomerForm({
             control={control}
             name="customerTypeId"
             render={({ field }) => (
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de cliente">
-                {customerTypes.map((t) => {
-                  const active = field.value === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => field.onChange(t.id)}
-                      className={cn(
-                        CHIP_CLASS,
-                        'inline-flex items-center gap-2 outline-none',
-                        active ? CHIP_ACTIVE : CHIP_IDLE,
-                      )}
-                    >
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger
+                  className={cn(SELECT_CLASS, 'bg-bg-base')}
+                  aria-label="Tipo de cliente"
+                  aria-invalid={Boolean(errors.customerTypeId)}
+                >
+                  <SelectValue placeholder="Elige un tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {customerTypes.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
                       {t.name}
-                      {t.defaultPriceTier && (
-                        <span className="text-text-tertiary text-xs">
-                          {PRICE_TIER_LABEL[t.defaultPriceTier].toLowerCase()}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
           />
         </Field>

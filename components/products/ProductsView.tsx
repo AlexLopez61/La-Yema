@@ -1,14 +1,15 @@
 'use client';
 
 /**
- * Productos (tab de Inventario) · toolbar M1 (buscador con F, Activos ·
- * Inactivos · Todos, primaria «Nuevo producto» con `productos.crear`) + M2
- * lista + ficha en panel (`?ver=`) con la lista densa de presentaciones.
+ * Productos (tab de Inventario) · M2 lista + ficha en panel (`?ver=`) con la
+ * lista densa de presentaciones. El encabezado de la tabla es el `TableToolbar`
+ * compartido: buscador con F, Activos · Inactivos · Todos y la primaria «Nuevo
+ * producto» con `productos.crear`.
  */
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Egg, Package, PackageX, Plus, Search, SearchX } from 'lucide-react';
+import { Egg, Package, PackageX, Plus, SearchX } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
@@ -23,7 +24,7 @@ import {
 } from '@/components/shared/ActiveFilter';
 import { ActiveStatusDot } from '@/components/shared/ActiveStatusDot';
 import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
-import { IconCircle } from '@/components/shared/DetailCard';
+import { ImageCircle } from '@/components/shared/DetailCard';
 import {
   HybridSplit,
   TABLE_HEAD_CLASS,
@@ -31,12 +32,11 @@ import {
   tableRowClass,
 } from '@/components/shared/DetailPanel';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
-import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import { formatCurrency } from '@/lib/i18n/formatters';
+import type { PendingCostChange } from '@/lib/pricing/model';
 import { setProductActiveAction } from '@/lib/products/actions';
 import { defaultPresentation, type PresentationRow, type ProductRow } from '@/lib/products/model';
 import { cn } from '@/lib/utils';
@@ -45,12 +45,20 @@ const GRID_FULL =
   'grid-cols-[minmax(0,1fr)_112px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_150px_112px]';
 const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_112px]';
 
-export function ProductsView({ products }: { products: ProductRow[] }) {
+export function ProductsView({
+  products,
+  pendingCosts = [],
+}: {
+  products: ProductRow[];
+  /** Cambios de costo sin trasladar (vacío sin `precios.editar`). */
+  pendingCosts?: PendingCostChange[];
+}) {
   const router = useRouter();
   const permissions = usePermissions();
   const canCreate = permissions.has('productos.crear');
   const canEdit = permissions.has('productos.editar');
   const canDeactivate = permissions.has('productos.desactivar');
+  const canAdjustPrices = permissions.has('precios.editar');
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
@@ -68,8 +76,6 @@ export function ProductsView({ products }: { products: ProductRow[] }) {
   } | null>(null);
   const [deactivateTarget, setDeactivateTarget] = React.useState<ProductRow | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const searchRef = React.useRef<HTMLInputElement>(null);
-  useSearchShortcut(searchRef);
 
   const needle = query.trim().toLowerCase();
   const base = products.filter((p) => {
@@ -111,53 +117,42 @@ export function ProductsView({ products }: { products: ProductRow[] }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search
-            aria-hidden
-            className="text-text-tertiary pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <Input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQ(e.target.value, { replace: true })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Buscar producto, presentación o folio…"
-            aria-label="Buscar productos"
-            className="bg-bg-surface h-8 pr-9 pl-8"
-          />
-          <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-        </div>
-        <ActiveFilter
-          vista={vista}
-          counts={counts}
-          onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
-        />
-        {canCreate && (
-          <Button
-            size="sm"
-            className="ml-auto"
-            onClick={() => setSheet({ open: true, product: null })}
-          >
-            <Plus className="size-3.5" strokeWidth={1.5} />
-            Nuevo producto
-          </Button>
-        )}
-      </div>
-
       <HybridSplit
+        onClose={() => setVer(null)}
         open={open}
         panelKey={selected?.id ?? null}
         wide
         list={
           <>
+            <TableToolbar
+              title="Productos"
+              action={
+                canCreate ? (
+                  <Button size="sm" onClick={() => setSheet({ open: true, product: null })}>
+                    <Plus className="size-3.5" strokeWidth={1.5} />
+                    Nuevo producto
+                  </Button>
+                ) : undefined
+              }
+              search={{
+                value: query,
+                onChange: (v) => setQ(v, { replace: true }),
+                placeholder: 'Buscar producto, presentación o folio…',
+                ariaLabel: 'Buscar productos',
+              }}
+              views={
+                <ActiveFilter
+                  vista={vista}
+                  counts={counts}
+                  onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
+                />
+              }
+            />
+
             <div className={cn(TABLE_HEAD_CLASS, grid)}>
               <span className="h-5 leading-5">Producto</span>
               <span className={cn('h-5 leading-5', secondary)}>Presentaciones</span>
-              <span className={cn('h-5 text-right leading-5', secondary)}>Precio general</span>
+              <span className={cn('h-5 text-right leading-5', secondary)}>Precio de lista</span>
               <span className="h-5 leading-5">Estado</span>
             </div>
 
@@ -209,7 +204,12 @@ export function ProductsView({ products }: { products: ProductRow[] }) {
                   >
                     {isSelected && <SelectedStripe />}
                     <span className="flex h-10 min-w-0 items-center gap-3">
-                      <IconCircle icon={Egg} tone={p.isActive ? 'warning' : 'neutral'} />
+                      <ImageCircle
+                        src={p.imageUrl}
+                        alt={`Foto de ${p.name}`}
+                        icon={Egg}
+                        tone={p.isActive ? 'warning' : 'neutral'}
+                      />
                       <span className="min-w-0">
                         <span className="text-text-primary block truncate text-sm font-medium">
                           {p.name}
@@ -217,6 +217,9 @@ export function ProductsView({ products }: { products: ProductRow[] }) {
                         <span className="text-text-tertiary block truncate text-xs">
                           <span className="font-mono">{p.folio}</span> · unidad: {p.baseUnit}
                           {def && ` · ${def.name} por defecto`}
+                          {canAdjustPrices && pendingCosts.some((c) => c.productId === p.id) && (
+                            <span className="text-warning-text"> · cambió el costo</span>
+                          )}
                         </span>
                       </span>
                     </span>
@@ -255,6 +258,8 @@ export function ProductsView({ products }: { products: ProductRow[] }) {
               product={selected}
               canEdit={canEdit}
               canDeactivate={canDeactivate}
+              canAdjustPrices={canAdjustPrices}
+              pendingCosts={pendingCosts.filter((c) => c.productId === selected.id)}
               busy={busyId === selected.id}
               onClose={() => setVer(null)}
               onEdit={() => setSheet({ open: true, product: selected })}

@@ -1,11 +1,6 @@
 import { z } from 'zod';
 
-import {
-  nonNegativeNumber,
-  optionalPositiveNumber,
-  optionalText,
-  positiveNumber,
-} from '@/lib/forms';
+import { nonNegativeNumber, optionalText, positiveNumber } from '@/lib/forms';
 
 const productName = z
   .string()
@@ -27,10 +22,8 @@ export const presentationSchema = z.object({
     .min(1, 'Escribe el nombre de la presentación')
     .max(40, 'Máximo 40 caracteres'),
   factor: positiveNumber('Factor'),
-  purchasePrice: nonNegativeNumber('Precio de compra'),
-  generalPrice: nonNegativeNumber('Precio general'),
-  wholesalePrice: nonNegativeNumber('Precio de mayoreo'),
-  wholesaleMinQty: optionalPositiveNumber('Cantidad mínima de mayoreo'),
+  purchasePrice: nonNegativeNumber('Costo'),
+  generalPrice: nonNegativeNumber('Precio de lista'),
   isDefault: z.boolean().default(false),
 });
 export type PresentationInput = z.input<typeof presentationSchema>;

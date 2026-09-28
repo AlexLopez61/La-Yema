@@ -1,6 +1,7 @@
 import 'server-only';
 
-import type { PriceTier } from '@/lib/catalogs/catalogs';
+import { CUSTOMER_BUCKET } from '@/lib/customers/model';
+import { signedImageUrls } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 
 export type CustomerRow = {
@@ -14,7 +15,6 @@ export type CustomerRow = {
   rfc: string | null;
   customerTypeId: string;
   customerTypeName: string;
-  priceTier: PriceTier;
   zoneId: string | null;
   zoneName: string | null;
   branch: string | null;
@@ -25,6 +25,8 @@ export type CustomerRow = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  /** URL firmada de su foto; null = sin foto. */
+  imageUrl: string | null;
 };
 
 /** Clientes con tipo y zona (RLS: `clientes.ver`). */
@@ -33,10 +35,16 @@ export async function listCustomers(): Promise<CustomerRow[]> {
   const { data, error } = await supabase
     .from('customers')
     .select(
-      'id, folio, name, business_name, phone, email, address, rfc, customer_type_id, zone_id, branch, credit_limit, credit_days, maps_url, notes, is_active, created_at, updated_at, customer_types ( name, default_price_tier ), zones ( name )',
+      'id, folio, name, business_name, phone, email, address, rfc, customer_type_id, zone_id, branch, credit_limit, credit_days, maps_url, notes, is_active, created_at, updated_at, image_path, customer_types ( name ), zones ( name )',
     )
     .order('name', { ascending: true });
   if (error) throw new Error(`customers: ${error.message}`);
+
+  // Las fotos viven en un bucket privado: una sola tanda de URLs firmadas.
+  const urls = await signedImageUrls(
+    CUSTOMER_BUCKET,
+    (data ?? []).map((c) => c.image_path),
+  );
 
   return (data ?? []).map((c) => ({
     id: c.id,
@@ -49,7 +57,6 @@ export async function listCustomers(): Promise<CustomerRow[]> {
     rfc: c.rfc,
     customerTypeId: c.customer_type_id,
     customerTypeName: c.customer_types?.name ?? '—',
-    priceTier: c.customer_types?.default_price_tier ?? 'general',
     zoneId: c.zone_id,
     zoneName: c.zones?.name ?? null,
     branch: c.branch,
@@ -60,5 +67,6 @@ export async function listCustomers(): Promise<CustomerRow[]> {
     isActive: c.is_active,
     createdAt: c.created_at,
     updatedAt: c.updated_at,
+    imageUrl: c.image_path ? (urls.get(c.image_path) ?? null) : null,
   }));
 }

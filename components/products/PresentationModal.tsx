@@ -2,8 +2,9 @@
 
 /**
  * M8 · Alta y edición de una presentación: `NajaModal` md con dos `StepCard`
- * (Presentación · Precios) e inputs recesados. Marcarla como predeterminada
- * desmarca la anterior (RPC `save_presentation`).
+ * (Presentación · Precios) e inputs recesados. Lleva su propia foto (opcional:
+ * sin ella se muestra la del producto) y marcarla como predeterminada desmarca
+ * la anterior (RPC `save_presentation`).
  */
 
 import * as React from 'react';
@@ -13,6 +14,7 @@ import { Boxes } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
+import { ImageField, useImageField } from '@/components/shared/ImageField';
 import { Field, StepCard } from '@/components/shared/StepCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,8 +31,6 @@ type FormValues = {
   factor: string;
   purchasePrice: string;
   generalPrice: string;
-  wholesalePrice: string;
-  wholesaleMinQty: string;
   isDefault: boolean;
 };
 
@@ -102,6 +102,7 @@ function PresentationForm({
   onSaved: () => void;
 }) {
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
+  const image = useImageField(presentation?.imageUrl ?? null);
   const {
     register,
     control,
@@ -115,20 +116,26 @@ function PresentationForm({
       factor: presentation ? String(presentation.factor) : '',
       purchasePrice: presentation ? String(presentation.purchasePrice) : '0',
       generalPrice: presentation ? String(presentation.generalPrice) : '0',
-      wholesalePrice: presentation ? String(presentation.wholesalePrice) : '0',
-      wholesaleMinQty: presentation?.wholesaleMinQty ? String(presentation.wholesaleMinQty) : '',
       isDefault: presentation?.isDefault ?? product.presentations.length === 0,
     },
   });
 
   async function submit(values: FormValues) {
+    if (image.compressing) return;
     onPending(true);
     setAlert({ status: 'success' });
-    const res = await savePresentationAction({
-      productId: product.id,
-      id: presentation?.id ?? null,
-      ...values,
-    });
+
+    const formData = new FormData();
+    formData.set('productId', product.id);
+    if (presentation) formData.set('id', presentation.id);
+    formData.set('name', values.name);
+    formData.set('factor', values.factor);
+    formData.set('purchasePrice', values.purchasePrice);
+    formData.set('generalPrice', values.generalPrice);
+    formData.set('isDefault', String(values.isDefault));
+    image.appendTo(formData);
+
+    const res = await savePresentationAction(formData);
     onPending(false);
     if (!res.ok) {
       for (const [field, message] of Object.entries(res.fieldErrors ?? {})) {
@@ -143,7 +150,15 @@ function PresentationForm({
 
   return (
     <form id={FORM_ID} onSubmit={handleSubmit(submit)} noValidate className="space-y-4">
-      <StepCard step={1} title="Presentación" hint="Nombre y cuántas unidades base trae">
+      <StepCard step={1} title="Presentación" hint="Nombre, foto y cuántas unidades base trae">
+        <ImageField
+          field={image}
+          icon={Boxes}
+          alt={`Foto de ${product.name}`}
+          label="Foto"
+          hint="Opcional. Sin foto propia se usa la del producto."
+          size="md"
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nombre" required error={errors.name?.message}>
             <Input
@@ -173,9 +188,13 @@ function PresentationForm({
         </div>
       </StepCard>
 
-      <StepCard step={2} title="Precios" hint="Por presentación, en pesos">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Compra" error={errors.purchasePrice?.message}>
+      <StepCard
+        step={2}
+        title="Precios"
+        hint="Por presentación, en pesos. Cada cliente puede tener el suyo."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Costo" error={errors.purchasePrice?.message}>
             <Input
               {...register('purchasePrice')}
               type="number"
@@ -186,7 +205,7 @@ function PresentationForm({
               aria-invalid={Boolean(errors.purchasePrice)}
             />
           </Field>
-          <Field label="General" error={errors.generalPrice?.message}>
+          <Field label="Precio de lista" error={errors.generalPrice?.message}>
             <Input
               {...register('generalPrice')}
               type="number"
@@ -197,34 +216,7 @@ function PresentationForm({
               aria-invalid={Boolean(errors.generalPrice)}
             />
           </Field>
-          <Field label="Mayoreo" error={errors.wholesalePrice?.message}>
-            <Input
-              {...register('wholesalePrice')}
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
-              className="bg-bg-base tabular-nums"
-              aria-invalid={Boolean(errors.wholesalePrice)}
-            />
-          </Field>
         </div>
-        <Field
-          label="Cantidad mínima para mayoreo"
-          hint="Opcional: desde cuántas presentaciones aplica el mayoreo"
-          error={errors.wholesaleMinQty?.message}
-        >
-          <Input
-            {...register('wholesaleMinQty')}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            placeholder="Ej. 10"
-            className="bg-bg-base w-40 tabular-nums"
-            aria-invalid={Boolean(errors.wholesaleMinQty)}
-          />
-        </Field>
         <Field
           label="Predeterminada"
           hint="Es la que se propone al vender y cotizar"

@@ -1,20 +1,23 @@
 'use client';
 
 /**
- * M6 · Alta y edición de producto en drawer (`Sheet sm:max-w-xl`). En alta
- * incluye la presentación inicial (queda como predeterminada); las demás se
- * agregan desde la ficha. En edición solo los datos base.
+ * M6 · Alta y edición de producto en drawer (`Sheet sm:max-w-xl`). Abre con la
+ * foto del producto (`ImageField`, opcional, se puede cambiar o quitar). En
+ * alta incluye la presentación inicial con su propia foto (queda como
+ * predeterminada); las demás se agregan desde la ficha. En edición, los datos
+ * base y la foto.
  */
 
 import * as React from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Boxes, NotebookPen } from 'lucide-react';
+import { Boxes, NotebookPen, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
 import type { ActionResult } from '@/lib/actionResult';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { CONTROL_CLASS, Field, FormCard, TEXTAREA_CLASS } from '@/components/shared/FormPrimitives';
+import { ImageField, useImageField } from '@/components/shared/ImageField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -43,8 +46,6 @@ type FormValues = {
     factor: string;
     purchasePrice: string;
     generalPrice: string;
-    wholesalePrice: string;
-    wholesaleMinQty: string;
     isDefault: boolean;
   };
 };
@@ -116,6 +117,8 @@ function ProductForm({
 }) {
   const isEdit = product !== null;
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
+  const image = useImageField(product?.imageUrl ?? null);
+  const presentationImage = useImageField(null);
   const {
     register,
     handleSubmit,
@@ -135,28 +138,35 @@ function ProductForm({
         factor: '',
         purchasePrice: '0',
         generalPrice: '0',
-        wholesalePrice: '0',
-        wholesaleMinQty: '',
         isDefault: true,
       },
     },
   });
 
   async function submit(values: FormValues) {
+    if (image.compressing || presentationImage.compressing) return;
     onPending(true);
     setAlert({ status: 'success' });
+
+    const formData = new FormData();
+    formData.set('name', values.name);
+    formData.set('baseUnit', values.baseUnit);
+    formData.set('minStock', values.minStock);
+    formData.set('notes', values.notes);
+    image.appendTo(formData);
+
     let res: ActionResult<{ id: string }>;
     if (product) {
-      const r = await updateProductAction({
-        id: product.id,
-        name: values.name,
-        baseUnit: values.baseUnit,
-        minStock: values.minStock,
-        notes: values.notes,
-      });
+      formData.set('id', product.id);
+      const r = await updateProductAction(formData);
       res = r.ok ? { ok: true, data: { id: product.id } } : r;
     } else {
-      res = await createProductAction(values);
+      formData.set('presentation.name', values.presentation.name);
+      formData.set('presentation.factor', values.presentation.factor);
+      formData.set('presentation.purchasePrice', values.presentation.purchasePrice);
+      formData.set('presentation.generalPrice', values.presentation.generalPrice);
+      presentationImage.appendTo(formData, 'presentation.image');
+      res = await createProductAction(formData);
     }
     onPending(false);
 
@@ -181,6 +191,13 @@ function ProductForm({
       noValidate
     >
       <FormCard>
+        <ImageField
+          field={image}
+          icon={Package}
+          alt="Foto del producto"
+          label="Foto del producto"
+          hint="Opcional. Se ve en la lista, en la ficha y al capturar una nota."
+        />
         <Field label="Nombre" required error={errors.name?.message}>
           <Input
             {...register('name')}
@@ -229,6 +246,14 @@ function ProductForm({
           title="Presentación inicial"
           hint="Queda como predeterminada; después puedes agregar más desde la ficha"
         >
+          <ImageField
+            field={presentationImage}
+            icon={Boxes}
+            alt="Foto de la presentación"
+            label="Foto de la presentación"
+            hint="Opcional. Sin foto propia se muestra la del producto."
+            size="md"
+          />
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Nombre" required error={p?.name?.message}>
               <Input
@@ -256,8 +281,8 @@ function ProductForm({
               />
             </Field>
           </div>
-          <div className="grid gap-5 sm:grid-cols-3">
-            <Field label="Precio de compra" error={p?.purchasePrice?.message}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Costo" hint="Lo actualizan las compras" error={p?.purchasePrice?.message}>
               <Input
                 {...register('presentation.purchasePrice')}
                 type="number"
@@ -268,7 +293,11 @@ function ProductForm({
                 aria-invalid={Boolean(p?.purchasePrice)}
               />
             </Field>
-            <Field label="Precio general" error={p?.generalPrice?.message}>
+            <Field
+              label="Precio de lista"
+              hint="Lo paga quien no tiene precio propio"
+              error={p?.generalPrice?.message}
+            >
               <Input
                 {...register('presentation.generalPrice')}
                 type="number"
@@ -279,34 +308,7 @@ function ProductForm({
                 aria-invalid={Boolean(p?.generalPrice)}
               />
             </Field>
-            <Field label="Precio de mayoreo" error={p?.wholesalePrice?.message}>
-              <Input
-                {...register('presentation.wholesalePrice')}
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step="0.01"
-                className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums')}
-                aria-invalid={Boolean(p?.wholesalePrice)}
-              />
-            </Field>
           </div>
-          <Field
-            label="Cantidad mínima para mayoreo"
-            hint="Opcional: a partir de cuántas presentaciones aplica el precio de mayoreo"
-            error={p?.wholesaleMinQty?.message}
-          >
-            <Input
-              {...register('presentation.wholesaleMinQty')}
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="any"
-              placeholder="Ej. 10"
-              className={cn(CONTROL_CLASS, 'bg-bg-base w-40 tabular-nums')}
-              aria-invalid={Boolean(p?.wholesaleMinQty)}
-            />
-          </Field>
         </FormCard>
       )}
 

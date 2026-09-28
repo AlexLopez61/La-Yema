@@ -2,17 +2,31 @@
 
 /**
  * M3 · Ficha de producto en panel: hero con folio y unidad base, tile del
- * precio general de la presentación por defecto, lista densa de
- * presentaciones (`DenseList`) con menú por fila, y observaciones.
- * Primaria «Editar | ⌄» con `productos.editar` (Nueva presentación detrás
- * del chevron); Desactivar / Reactivar con `productos.desactivar`.
+ * precio de lista de la presentación por defecto (con costo y ganancia),
+ * lista densa de presentaciones (`DenseList`) con menú por fila, y
+ * observaciones. Primaria «Editar | ⌄» con `productos.editar` (Nueva
+ * presentación detrás del chevron); «Ajustar precios» con `precios.editar`,
+ * que además avisa cuando el costo cambió y los precios no se han movido;
+ * Desactivar / Reactivar con `productos.desactivar`.
  */
 
 import * as React from 'react';
-import { Egg, MoreHorizontal, PackageCheck, PackageX, Pencil, Plus, Star } from 'lucide-react';
+import type { Route } from 'next';
+import Link from 'next/link';
+import {
+  Egg,
+  MoreHorizontal,
+  PackageCheck,
+  PackageX,
+  Pencil,
+  Plus,
+  Scale,
+  Star,
+  TriangleAlert,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
-import { DenseList, DenseRow, IconCircle, RowPill } from '@/components/shared/DetailCard';
+import { DenseList, DenseRow, ImageCircle, RowPill } from '@/components/shared/DetailCard';
 import {
   DetailPanelFrame,
   PanelFoot,
@@ -35,9 +49,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/formatters';
+import { COST_SOURCE_LABEL, profitOf, type PendingCostChange } from '@/lib/pricing/model';
 import { savePresentationAction, setPresentationActiveAction } from '@/lib/products/actions';
 import {
   defaultPresentation,
+  presentationImage,
   unitLabel,
   type PresentationRow,
   type ProductRow,
@@ -48,6 +64,8 @@ export function ProductDetailPanel({
   product,
   canEdit,
   canDeactivate,
+  canAdjustPrices,
+  pendingCosts,
   busy,
   onClose,
   onEdit,
@@ -60,6 +78,10 @@ export function ProductDetailPanel({
   product: ProductRow;
   canEdit: boolean;
   canDeactivate: boolean;
+  /** `precios.editar`: «Ajustar precios» y el aviso de costo por trasladar. */
+  canAdjustPrices: boolean;
+  /** Cambios de costo de este producto que no se han trasladado a los precios. */
+  pendingCosts: PendingCostChange[];
   busy: boolean;
   onClose: () => void;
   onEdit: () => void;
@@ -72,6 +94,7 @@ export function ProductDetailPanel({
   const headingId = React.useId();
   const [rowBusy, setRowBusy] = React.useState<string | null>(null);
   const def = defaultPresentation(product);
+  const adjustHref = `/precios/ajustar?producto=${product.id}` as Route;
 
   const menu: React.ReactNode[] = [];
   if (canEdit) {
@@ -79,6 +102,16 @@ export function ProductDetailPanel({
       <DropdownMenuItem key="add" onSelect={onAddPresentation}>
         <Plus />
         Nueva presentación
+      </DropdownMenuItem>,
+    );
+  }
+  if (canAdjustPrices && product.isActive) {
+    menu.push(
+      <DropdownMenuItem key="adjust" asChild>
+        <Link href={adjustHref}>
+          <Scale />
+          Ajustar precios
+        </Link>
       </DropdownMenuItem>,
     );
   }
@@ -101,17 +134,16 @@ export function ProductDetailPanel({
 
   async function makeDefault(p: PresentationRow) {
     setRowBusy(p.id);
-    const res = await savePresentationAction({
-      productId: product.id,
-      id: p.id,
-      name: p.name,
-      factor: p.factor,
-      purchasePrice: p.purchasePrice,
-      generalPrice: p.generalPrice,
-      wholesalePrice: p.wholesalePrice,
-      wholesaleMinQty: p.wholesaleMinQty ?? undefined,
-      isDefault: true,
-    });
+    // Sin campos de imagen: la RPC deja la foto como está.
+    const formData = new FormData();
+    formData.set('productId', product.id);
+    formData.set('id', p.id);
+    formData.set('name', p.name);
+    formData.set('factor', String(p.factor));
+    formData.set('purchasePrice', String(p.purchasePrice));
+    formData.set('generalPrice', String(p.generalPrice));
+    formData.set('isDefault', 'true');
+    const res = await savePresentationAction(formData);
     setRowBusy(null);
     if (!res.ok) {
       toast.error(res.error);
@@ -154,7 +186,15 @@ export function ProductDetailPanel({
       <PanelHero>
         <PanelHeroHead
           headingId={headingId}
-          lead={<IconCircle icon={Egg} tone={product.isActive ? 'warning' : 'neutral'} />}
+          lead={
+            <ImageCircle
+              src={product.imageUrl}
+              alt={`Foto de ${product.name}`}
+              icon={Egg}
+              tone={product.isActive ? 'warning' : 'neutral'}
+              className="size-10"
+            />
+          }
           title={product.name}
           subtitle={
             <>
@@ -174,15 +214,25 @@ export function ProductDetailPanel({
           }
         />
         <div className="grid gap-4 p-4 @2xl/detail:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-          <PanelTile
-            label={def ? `Precio general · ${def.name}` : 'Precio general'}
-            value={def ? formatCurrency(def.generalPrice) : '—'}
-            sub={
-              def
-                ? `Mayoreo ${formatCurrency(def.wholesalePrice)}${def.wholesaleMinQty ? ` desde ${formatNumber(def.wholesaleMinQty)}` : ''} · compra ${formatCurrency(def.purchasePrice)}`
-                : 'Sin presentación predeterminada'
-            }
-          />
+          <div className="space-y-3">
+            {product.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={product.imageUrl}
+                alt={`Foto de ${product.name}`}
+                className="bg-bg-elevated h-32 w-full rounded-xl object-cover"
+              />
+            )}
+            <PanelTile
+              label={def ? `Precio de lista · ${def.name}` : 'Precio de lista'}
+              value={def ? formatCurrency(def.generalPrice) : '—'}
+              sub={
+                def
+                  ? costLine(def.generalPrice, def.purchasePrice)
+                  : 'Sin presentación predeterminada'
+              }
+            />
+          </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @3xl/detail:grid-cols-3">
             <PanelField label="Presentaciones">
               <span className="tabular-nums">
@@ -209,6 +259,29 @@ export function ProductDetailPanel({
             </PanelField>
           </dl>
         </div>
+        {canAdjustPrices && pendingCosts.length > 0 && (
+          <div className="px-4 pb-4">
+            <div
+              role="status"
+              className="border-warning/40 bg-warning-subtle text-warning-text flex flex-wrap items-start gap-x-3 gap-y-2 rounded-md border px-3 py-2.5 text-sm"
+            >
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+              <div className="min-w-0 flex-1 space-y-0.5">
+                {pendingCosts.map((c) => (
+                  <p key={c.presentationId} className="tabular-nums">
+                    El costo de {c.presentationName} {c.toCost > c.fromCost ? 'subió' : 'bajó'} de{' '}
+                    {formatCurrency(c.fromCost)} a {formatCurrency(c.toCost)} por{' '}
+                    {COST_SOURCE_LABEL[c.source]}.
+                  </p>
+                ))}
+                <p className="text-xs">Tus precios todavía no se mueven.</p>
+              </div>
+              <Button variant="outline" size="sm" asChild className="shrink-0">
+                <Link href={adjustHref}>Ajustar precios</Link>
+              </Button>
+            </div>
+          </div>
+        )}
         <PanelFoot>
           <span>Alta el</span>
           <span className="text-text-secondary tabular-nums">{formatDate(product.createdAt)}</span>
@@ -232,7 +305,9 @@ export function ProductDetailPanel({
               key={p.id}
               className={cn('px-4', !p.isActive && 'opacity-60')}
               lead={
-                <IconCircle
+                <ImageCircle
+                  src={presentationImage(product, p)}
+                  alt={`Foto de ${p.name}`}
                   icon={p.isDefault ? Star : Egg}
                   tone={p.isDefault ? 'warning' : 'neutral'}
                 />
@@ -252,9 +327,8 @@ export function ProductDetailPanel({
               }
               sub={
                 <>
-                  = {formatNumber(p.factor)} {unitLabel(product.baseUnit, p.factor)} · compra{' '}
-                  {formatCurrency(p.purchasePrice)} · mayoreo {formatCurrency(p.wholesalePrice)}
-                  {p.wholesaleMinQty ? ` desde ${formatNumber(p.wholesaleMinQty)}` : ''}
+                  = {formatNumber(p.factor)} {unitLabel(product.baseUnit, p.factor)} ·{' '}
+                  {costLine(p.generalPrice, p.purchasePrice)}
                 </>
               }
               right={
@@ -321,4 +395,11 @@ export function ProductDetailPanel({
       </PanelSubCard>
     </DetailPanelFrame>
   );
+}
+
+/** «costo $700 · gana $150»; sin costo capturado lo dice. */
+function costLine(price: number, cost: number): string {
+  const profit = profitOf(price, cost);
+  if (profit === null) return 'sin costo capturado';
+  return `costo ${formatCurrency(cost)} · ${profit < 0 ? 'pierde' : 'gana'} ${formatCurrency(Math.abs(profit))}`;
 }

@@ -21,7 +21,10 @@ export function formatPhone(value: string | null | undefined): string {
 
 /** Minúsculas y sin acentos, para buscar por nombre. */
 export function searchable(value: string | null | undefined): string {
-  return (value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  return (value ?? '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 }
 
 /** Lo escrito parece un teléfono: tres o más dígitos y nada más que dígitos y separadores. */
