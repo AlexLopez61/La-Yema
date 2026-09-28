@@ -4,7 +4,8 @@
  * M3 · Ficha de cliente en panel con tabs Datos · Precios · Historial ·
  * Adeudos. Historial (ventas, cotizaciones, pagos) y Adeudos (cuentas por
  * cobrar con saldo) se cargan al abrir la tab. Precios solo con
- * `precios.ver`: precios especiales por estado, alta y edición en drawer con
+ * `precios.ver`: el precio propio de cada presentación con su ganancia (lo
+ * demás lo paga a lista); «Editar precios» abre el drawer con
  * `precios.editar`. Primaria «Editar | ⌄» solo con `clientes.editar`;
  * «Nueva nota» con `ventas.crear` o `cotizaciones.crear`; Desactivar /
  * Reactivar detrás del chevron solo con `clientes.desactivar`.
@@ -13,7 +14,7 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import { ExternalLink, Pencil, Plus, Receipt, Tag, UserRoundCheck, UserRoundX } from 'lucide-react';
+import { ExternalLink, Pencil, Receipt, Tag, UserRoundCheck, UserRoundX } from 'lucide-react';
 
 import { CustomerAddressesTab } from '@/components/customers/CustomerAddressesTab';
 import {
@@ -38,32 +39,16 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PRICE_TIER_LABEL } from '@/lib/catalogs/catalogs';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
-import { CUSTOMER_PRICE_STATUS_LABEL, type CustomerPriceRow } from '@/lib/pricing/model';
+import { profitOf, type CustomerPrice, type PresentationOption } from '@/lib/pricing/model';
 
 type PanelTab = 'datos' | 'direcciones' | 'precios' | 'historial' | 'adeudos';
-
-const PRICE_TONE = {
-  vigente: 'success',
-  programado: 'info',
-  vencido: 'neutral',
-  inactivo: 'neutral',
-} as const;
-
-function validity(price: CustomerPriceRow): string {
-  if (price.startsAt && price.endsAt) {
-    return `del ${formatDate(price.startsAt)} al ${formatDate(price.endsAt)}`;
-  }
-  if (price.startsAt) return `desde el ${formatDate(price.startsAt)}`;
-  if (price.endsAt) return `hasta el ${formatDate(price.endsAt)}`;
-  return 'sin vencimiento';
-}
 
 export function CustomerDetailPanel({
   customer,
   prices,
+  presentations,
   canSeePrices,
   canEditPrices,
   canQuote,
@@ -78,7 +63,7 @@ export function CustomerDetailPanel({
   onEdit,
   onDeactivate,
   onReactivate,
-  onEditPrice,
+  onEditPrices,
   zones,
   onAddressesChanged,
 }: {
@@ -87,8 +72,10 @@ export function CustomerDetailPanel({
   zones: { id: string; name: string }[];
   /** La dirección principal cambió: se vuelve a leer el cliente. */
   onAddressesChanged: () => void;
-  /** Precios especiales de este cliente, vigentes primero. */
-  prices: CustomerPriceRow[];
+  /** Precios propios de este cliente. */
+  prices: CustomerPrice[];
+  /** Presentaciones activas (lista y costo de cada una). */
+  presentations: PresentationOption[];
   canSeePrices: boolean;
   canEditPrices: boolean;
   canQuote: boolean;
@@ -103,8 +90,7 @@ export function CustomerDetailPanel({
   onEdit: () => void;
   onDeactivate: () => void;
   onReactivate: () => void;
-  /** null = alta de precio especial. */
-  onEditPrice: (price: CustomerPriceRow | null) => void;
+  onEditPrices: () => void;
 }) {
   const headingId = React.useId();
   const [tab, setTab] = React.useState<PanelTab>('datos');
@@ -151,6 +137,13 @@ export function CustomerDetailPanel({
   }
 
   const hasCredit = customer.creditLimit > 0 || customer.creditDays > 0;
+  const byPresentation = new Map(presentations.map((p) => [p.id, p]));
+  const own = prices
+    .flatMap((price) => {
+      const presentation = byPresentation.get(price.presentationId);
+      return presentation ? [{ price: price.price, presentation }] : [];
+    })
+    .sort((a, b) => a.presentation.label.localeCompare(b.presentation.label, 'es'));
 
   return (
     <DetailPanelFrame
@@ -173,7 +166,14 @@ export function CustomerDetailPanel({
       <PanelHero>
         <PanelHeroHead
           headingId={headingId}
-          lead={<Avatar name={customer.name} size={32} square={Boolean(customer.businessName)} />}
+          lead={
+            <Avatar
+              name={customer.name}
+              src={customer.imageUrl ?? undefined}
+              size={40}
+              square={Boolean(customer.businessName)}
+            />
+          }
           title={customer.name}
           subtitle={
             <>
@@ -205,16 +205,26 @@ export function CustomerDetailPanel({
 
           <TabsContent value="datos">
             <div className="grid gap-4 p-4 @2xl/detail:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-              <PanelTile
-                label="Límite de crédito"
-                value={hasCredit ? formatCurrency(customer.creditLimit) : 'Sin crédito'}
-                valueClassName={hasCredit ? undefined : 'text-text-tertiary text-2xl'}
-                sub={
-                  hasCredit
-                    ? `${customer.creditDays} ${customer.creditDays === 1 ? 'día' : 'días'} de crédito · tarifa ${PRICE_TIER_LABEL[customer.priceTier].toLowerCase()}`
-                    : `Vende de contado · tarifa ${PRICE_TIER_LABEL[customer.priceTier].toLowerCase()}`
-                }
-              />
+              <div className="space-y-3">
+                {customer.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={customer.imageUrl}
+                    alt={`Foto de ${customer.name}`}
+                    className="bg-bg-elevated h-32 w-full rounded-xl object-cover"
+                  />
+                )}
+                <PanelTile
+                  label="Límite de crédito"
+                  value={hasCredit ? formatCurrency(customer.creditLimit) : 'Sin crédito'}
+                  valueClassName={hasCredit ? undefined : 'text-text-tertiary text-2xl'}
+                  sub={
+                    hasCredit
+                      ? `${customer.creditDays} ${customer.creditDays === 1 ? 'día' : 'días'} de crédito`
+                      : 'Vende de contado'
+                  }
+                />
+              </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @3xl/detail:grid-cols-3">
                 <PanelField label="Teléfono">
                   {customer.phone ? (
@@ -263,57 +273,59 @@ export function CustomerDetailPanel({
           <TabsContent value="precios">
             <div className="flex items-center justify-between gap-3 px-4 pt-4">
               <p className="text-text-secondary text-sm">
-                Tarifa por defecto:{' '}
-                <span className="text-text-primary font-medium">
-                  {PRICE_TIER_LABEL[customer.priceTier]}
-                </span>
+                {own.length === 0
+                  ? 'Paga precio de lista en todo'
+                  : `${own.length} ${own.length === 1 ? 'precio propio' : 'precios propios'} · lo demás a precio de lista`}
               </p>
               {canEditPrices && (
                 <button
                   type="button"
-                  onClick={() => onEditPrice(null)}
+                  onClick={onEditPrices}
                   className="text-text-secondary hover:text-text-primary focus-visible:shadow-focus inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs transition-colors outline-none"
                 >
-                  <Plus className="size-3.5" strokeWidth={1.5} />
-                  Agregar precio especial
+                  <Pencil className="size-3.5" strokeWidth={1.5} />
+                  Editar precios
                 </button>
               )}
             </div>
-            {prices.length === 0 ? (
+            {own.length === 0 ? (
               <EmptyState
                 className="min-h-[220px]"
-                title="Sin precios especiales"
-                description="Este cliente paga su tarifa por defecto; el mayoreo también aplica por cantidad."
+                title="Sin precios propios"
+                description="Ponle su precio en «Editar precios» o desde la nota al venderle."
               />
             ) : (
               <DenseList className="mt-3">
-                {prices.map((p) => (
-                  <DenseRow
-                    key={p.id}
-                    lead={<IconCircle icon={Tag} tone={PRICE_TONE[p.status]} />}
-                    title={`${p.productName} · ${p.presentationName}`}
-                    sub={
-                      <span className="tabular-nums">
-                        {CUSTOMER_PRICE_STATUS_LABEL[p.status]} · {validity(p)} · normal{' '}
-                        {formatCurrency(p.generalPrice)}
-                      </span>
-                    }
-                    right={
-                      <span
-                        className={
-                          p.status === 'vigente'
-                            ? 'text-text-primary text-sm font-medium tabular-nums'
-                            : 'text-text-tertiary text-sm tabular-nums'
-                        }
-                      >
-                        {formatCurrency(p.price)}
-                      </span>
-                    }
-                    onClick={canEditPrices ? () => onEditPrice(p) : undefined}
-                    ariaLabel={`Editar el precio especial de ${p.productName} · ${p.presentationName}`}
-                    className="px-4"
-                  />
-                ))}
+                {own.map(({ price, presentation: p }) => {
+                  const profit = profitOf(price, p.purchasePrice);
+                  const below = profit !== null && profit < 0;
+                  return (
+                    <DenseRow
+                      key={p.id}
+                      lead={<IconCircle icon={Tag} tone={below ? 'danger' : 'neutral'} />}
+                      title={p.label}
+                      sub={
+                        <span className="tabular-nums">
+                          Lista {formatCurrency(p.generalPrice)}
+                          {profit !== null &&
+                            (below ? (
+                              <span className="text-destructive"> · debajo de tu costo</span>
+                            ) : (
+                              ` · gana ${formatCurrency(profit)}`
+                            ))}
+                        </span>
+                      }
+                      right={
+                        <span className="text-text-primary text-sm font-medium tabular-nums">
+                          {formatCurrency(price)}
+                        </span>
+                      }
+                      onClick={canEditPrices ? onEditPrices : undefined}
+                      ariaLabel={`Editar los precios de ${customer.name}`}
+                      className="px-4"
+                    />
+                  );
+                })}
               </DenseList>
             )}
           </TabsContent>

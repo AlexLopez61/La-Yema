@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: 'Clientes' };
 /**
  * Clientes · M2 lista + ficha en panel (`?ver=`), búsqueda por nombre,
  * negocio, teléfono o folio, filtros de tipo y zona, alta y edición en
- * drawer M6. La tab Precios de la ficha (precios especiales) carga con
- * `precios.ver`; las presentaciones para su drawer, con `precios.editar`.
+ * drawer M6. La tab Precios de la ficha (precio propio de cada presentación,
+ * con su lista y su costo) carga con `precios.ver`.
  */
 export default async function ClientesPage() {
   const profile = await requirePagePermission('clientes.ver');
@@ -22,7 +22,7 @@ export default async function ClientesPage() {
     listCustomers(),
     listCatalogs(),
     profile.permissions.includes('precios.ver') ? listCustomerPrices() : Promise.resolve([]),
-    profile.permissions.includes('precios.editar') ? listProducts() : Promise.resolve([]),
+    profile.permissions.includes('precios.ver') ? listProducts() : Promise.resolve([]),
   ]);
 
   return (

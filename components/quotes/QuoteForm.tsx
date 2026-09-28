@@ -25,10 +25,12 @@
  * puede guardar.
  *
  * Precios: al elegir cliente o cambiar presentación/cantidad se consulta
- * `resolve_prices` (la única fuente del precio) y cada línea muestra de dónde
- * sale (especial · mayoreo · general). El precio solo se edita con
- * `ventas.cambiar_precio` y queda marcado «manual»; al guardar, el servidor
- * vuelve a resolver. Totales en vivo con `lib/finance/pricing`.
+ * `resolve_prices` (la única fuente del precio): el precio del cliente o, si no
+ * tiene, el de lista, que se avisa en la línea. El precio solo se edita con
+ * `ventas.cambiar_precio` y queda marcado «manual»; con `precios.editar` se
+ * puede guardar como precio del cliente, que se graba después de guardar la
+ * nota. Al guardar, el servidor vuelve a resolver. Totales en vivo con
+ * `lib/finance/pricing`.
  */
 
 import * as React from 'react';
@@ -66,6 +68,7 @@ import { SalePaymentFields, useSalePayment } from '@/components/sales/SalePaymen
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
 import { Field, SettingsCard } from '@/components/shared/SettingsCard';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
@@ -86,12 +89,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { PRICE_TIER_LABEL, type PriceTier } from '@/lib/catalogs/catalogs';
 import { customerMatches, formatPhone, looksLikePhone } from '@/lib/customers/phone';
 import { documentTotals } from '@/lib/finance/pricing';
 import { formatCurrency, todayIsoEnMexico } from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
-import { resolvePricesAction } from '@/lib/pricing/actions';
+import { resolvePricesAction, saveCustomerPricesAction } from '@/lib/pricing/actions';
 import type { PresentationOption } from '@/lib/pricing/model';
 import { saveQuoteAction } from '@/lib/quotes/actions';
 import {
@@ -116,10 +118,11 @@ export type QuoteCustomerOption = {
   businessName: string | null;
   phone: string | null;
   typeName: string;
-  priceTier: PriceTier;
   address: string | null;
   mapsUrl: string | null;
   zoneName: string | null;
+  /** URL firmada de su foto (0020); null = iniciales. */
+  imageUrl: string | null;
 };
 
 /** Campos que devuelve el servidor y que viven fuera de react-hook-form. */
@@ -162,7 +165,7 @@ export function QuoteForm({
   /** Zonas activas: direcciones nuevas y alta rápida de cliente. */
   zones?: { id: string; name: string }[];
   /** Tipos de cliente activos para el alta rápida. */
-  customerTypes?: { id: string; name: string; priceTier: PriceTier }[];
+  customerTypes?: { id: string; name: string }[];
   presentations: PresentationOption[];
   canChangePrice: boolean;
   initialValues: QuoteFormValues;
@@ -191,6 +194,7 @@ export function QuoteForm({
   const { canSaveQuote, canSell, canExceedCredit } = noteOptions;
   const canCreateCustomer = permissions.has('clientes.crear') && customerTypes.length > 0;
   const canEditAddresses = permissions.has('clientes.editar') || permissions.has('ventas.crear');
+  const canSavePrice = permissions.has('precios.editar');
   const [today] = React.useState(todayIsoEnMexico);
   const [extraCustomers, setExtraCustomers] = React.useState<QuoteCustomerOption[]>([]);
   const allCustomers = React.useMemo(
@@ -314,6 +318,7 @@ export function QuoteForm({
   function selectPresentation(index: number, presentationId: string) {
     setValue(`lines.${index}.presentationId`, presentationId, { shouldValidate: true });
     setValue(`lines.${index}.manual`, false);
+    setValue(`lines.${index}.savePrice`, false);
     setValue(`lines.${index}.unitPrice`, '');
     setValue(`lines.${index}.autoPrice`, '');
     setValue(`lines.${index}.autoSource`, '');
@@ -343,8 +348,8 @@ export function QuoteForm({
       businessName: null,
       phone: created.phone,
       typeName: created.typeName,
-      priceTier: created.priceTier,
       address: created.address,
+      imageUrl: null,
       mapsUrl: null,
       zoneName: created.zoneName,
     };
@@ -368,6 +373,32 @@ export function QuoteForm({
   function resetPrice(index: number) {
     setValue(`lines.${index}.unitPrice`, getValues(`lines.${index}.autoPrice`));
     setValue(`lines.${index}.manual`, false);
+    setValue(`lines.${index}.savePrice`, false);
+  }
+
+  /**
+   * Los precios manuales marcados «Guardar para este cliente». Va después de
+   * guardar la nota: si falla, la nota ya quedó y solo se avisa.
+   */
+  async function saveMarkedPrices(forCustomerId: string) {
+    if (!canSavePrice || !forCustomerId) return;
+    const marked = getValues('lines').filter(
+      (l) => l.presentationId && l.manual && l.savePrice && Number(l.unitPrice) > 0,
+    );
+    if (marked.length === 0) return;
+    const res = await saveCustomerPricesAction({
+      customerId: forCustomerId,
+      prices: marked.map((l) => ({ presentationId: l.presentationId, price: Number(l.unitPrice) })),
+    });
+    if (!res.ok) {
+      toast.error(`La nota se guardó, pero no el precio del cliente: ${res.error}`);
+    } else if (res.data.changed > 0) {
+      toast.success(
+        res.data.changed === 1
+          ? 'Se guardó 1 precio para este cliente'
+          : `Se guardaron ${res.data.changed} precios para este cliente`,
+      );
+    }
   }
 
   const numericLines = (lines ?? []).map((l) => ({
@@ -493,6 +524,7 @@ export function QuoteForm({
         ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} por cobrar`
         : `Venta ${res.data.folio} cobrada por ${formatCurrency(res.data.total)}`,
     );
+    await saveMarkedPrices(values.customerId);
     router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 
@@ -512,6 +544,7 @@ export function QuoteForm({
         ? `Cotización ${res.data.folio} actualizada`
         : `Cotización ${res.data.folio} guardada por ${formatCurrency(res.data.total)}`,
     );
+    await saveMarkedPrices(values.customerId);
     router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 
@@ -614,7 +647,7 @@ export function QuoteForm({
         >
           <SettingsCard
             title="Cliente"
-            description="El cliente define los precios: especial vigente, mayoreo por tipo o por cantidad, o general."
+            description="Cada cliente tiene su precio; lo que no tenga lo paga a precio de lista."
           >
             <Field label="Cliente" required error={errors.customerId?.message}>
               <CustomerCombobox
@@ -626,7 +659,7 @@ export function QuoteForm({
               />
               {customer && (
                 <p className="text-muted-foreground mt-1.5 text-xs tabular-nums">
-                  {customer.typeName} · tarifa {PRICE_TIER_LABEL[customer.priceTier].toLowerCase()}
+                  {customer.typeName}
                   {customer.phone && ` · ${formatPhone(customer.phone)}`}
                   {customer.zoneName && ` · zona ${customer.zoneName}`}
                 </p>
@@ -674,10 +707,10 @@ export function QuoteForm({
             title="Productos"
             description={
               warehouse
-                ? `Sale de ${warehouse.name}. El precio lo ponen el cliente y la cantidad.`
+                ? `Sale de ${warehouse.name}. El precio es el del cliente o, si no tiene, el de lista.`
                 : canSell
                   ? 'No hay una bodega activa de donde vender.'
-                  : 'El precio lo ponen el cliente y la cantidad.'
+                  : 'El precio es el del cliente o, si no tiene, el de lista.'
             }
             footer={
               linesError ? (
@@ -738,6 +771,8 @@ export function QuoteForm({
               lineErrors={(lines ?? []).map((_, i) => errors.lines?.[i])}
               catalogPrices={catalogPrices}
               canChangePrice={canChangePrice}
+              hasCustomer={Boolean(customerId)}
+              canSavePrice={canSavePrice}
               stock={originStock}
               onSelect={selectPresentation}
               onAddRow={() => append(EMPTY_QUOTE_LINE)}
@@ -746,6 +781,7 @@ export function QuoteForm({
               onPriceInput={onPriceInput}
               onResetPrice={resetPrice}
               onDiscount={(index, value) => setValue(`lines.${index}.lineDiscountPct`, value)}
+              onSavePrice={(index, save) => setValue(`lines.${index}.savePrice`, save)}
             />
           </SettingsCard>
 
@@ -1045,8 +1081,20 @@ function CustomerCombobox({
           aria-invalid={invalid}
           className="h-9 w-full justify-between px-3 font-normal"
         >
-          <span className={cn('truncate', !selected && 'text-text-disabled')}>
-            {selected ? selected.name : 'Busca por nombre o teléfono'}
+          <span
+            className={cn('flex min-w-0 items-center gap-2', !selected && 'text-text-disabled')}
+          >
+            {selected && (
+              <Avatar
+                name={selected.name}
+                src={selected.imageUrl ?? undefined}
+                size={20}
+                square={Boolean(selected.businessName)}
+              />
+            )}
+            <span className="truncate">
+              {selected ? selected.name : 'Busca por nombre o teléfono'}
+            </span>
           </span>
           <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" strokeWidth={1.5} />
         </Button>
@@ -1079,6 +1127,12 @@ function CustomerCombobox({
                     <Check
                       className={cn('size-4', c.id === value ? 'opacity-100' : 'opacity-0')}
                       strokeWidth={1.5}
+                    />
+                    <Avatar
+                      name={c.name}
+                      src={c.imageUrl ?? undefined}
+                      size={28}
+                      square={Boolean(c.businessName)}
                     />
                     <span className="min-w-0">
                       <span className="block truncate">{c.name}</span>

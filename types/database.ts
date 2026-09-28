@@ -21,7 +21,7 @@ export type Database = {
           entity: string
           entity_id: string | null
           id: number
-          metadata: NonNullable<Json>
+          metadata: Json
           user_id: string | null
         }
         Insert: {
@@ -30,7 +30,7 @@ export type Database = {
           entity: string
           entity_id?: string | null
           id?: never
-          metadata?: NonNullable<Json>
+          metadata?: Json
           user_id?: string | null
         }
         Update: {
@@ -39,13 +39,14 @@ export type Database = {
           entity?: string
           entity_id?: string | null
           id?: never
-          metadata?: NonNullable<Json>
+          metadata?: Json
           user_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "activity_log_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -56,24 +57,25 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: NonNullable<Json>
+          value: Json
         }
         Insert: {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value?: NonNullable<Json>
+          value?: Json
         }
         Update: {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: NonNullable<Json>
+          value?: Json
         }
         Relationships: [
           {
             foreignKeyName: "app_settings_updated_by_fkey"
             columns: ["updated_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -104,7 +106,7 @@ export type Database = {
           closed_at?: string
           counted_cash: number
           date: string
-          difference?: never
+          difference?: number | null
           expected_cash: number
           folio: string
           id?: string
@@ -121,7 +123,7 @@ export type Database = {
           closed_at?: string
           counted_cash?: number
           date?: string
-          difference?: never
+          difference?: number | null
           expected_cash?: number
           folio?: string
           id?: string
@@ -135,6 +137,7 @@ export type Database = {
           {
             foreignKeyName: "cash_closings_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -150,6 +153,11 @@ export type Database = {
           is_active: boolean
           is_default: boolean
           label: string
+          lat: number | null
+          lng: number | null
+          located_at: string | null
+          located_by: string | null
+          located_source: string | null
           location: string | null
           updated_at: string
           zone_id: string | null
@@ -163,6 +171,11 @@ export type Database = {
           is_active?: boolean
           is_default?: boolean
           label?: string
+          lat?: number | null
+          lng?: number | null
+          located_at?: string | null
+          located_by?: string | null
+          located_source?: string | null
           location?: string | null
           updated_at?: string
           zone_id?: string | null
@@ -176,6 +189,11 @@ export type Database = {
           is_active?: boolean
           is_default?: boolean
           label?: string
+          lat?: number | null
+          lng?: number | null
+          located_at?: string | null
+          located_by?: string | null
+          located_source?: string | null
           location?: string | null
           updated_at?: string
           zone_id?: string | null
@@ -184,12 +202,21 @@ export type Database = {
           {
             foreignKeyName: "customer_addresses_customer_id_fkey"
             columns: ["customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_located_by_fkey"
+            columns: ["located_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "customer_addresses_zone_id_fkey"
             columns: ["zone_id"]
+            isOneToOne: false
             referencedRelation: "zones"
             referencedColumns: ["id"]
           },
@@ -199,39 +226,27 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string
-          ends_at: string | null
           id: string
-          is_active: boolean
-          notes: string | null
           presentation_id: string
           price: number
-          starts_at: string | null
           updated_at: string
           user_id: string | null
         }
         Insert: {
           created_at?: string
           customer_id: string
-          ends_at?: string | null
           id?: string
-          is_active?: boolean
-          notes?: string | null
           presentation_id: string
           price: number
-          starts_at?: string | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
           created_at?: string
           customer_id?: string
-          ends_at?: string | null
           id?: string
-          is_active?: boolean
-          notes?: string | null
           presentation_id?: string
           price?: number
-          starts_at?: string | null
           updated_at?: string
           user_id?: string | null
         }
@@ -239,18 +254,21 @@ export type Database = {
           {
             foreignKeyName: "customer_prices_customer_id_fkey"
             columns: ["customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "customer_prices_presentation_id_fkey"
             columns: ["presentation_id"]
+            isOneToOne: false
             referencedRelation: "product_presentations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "customer_prices_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -259,7 +277,6 @@ export type Database = {
       customer_types: {
         Row: {
           created_at: string
-          default_price_tier: Database["public"]["Enums"]["price_tier"]
           id: string
           is_active: boolean
           name: string
@@ -267,7 +284,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          default_price_tier?: Database["public"]["Enums"]["price_tier"]
           id?: string
           is_active?: boolean
           name: string
@@ -275,7 +291,6 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          default_price_tier?: Database["public"]["Enums"]["price_tier"]
           id?: string
           is_active?: boolean
           name?: string
@@ -295,6 +310,7 @@ export type Database = {
           email: string | null
           folio: string
           id: string
+          image_path: string | null
           is_active: boolean
           maps_url: string | null
           name: string
@@ -315,6 +331,7 @@ export type Database = {
           email?: string | null
           folio: string
           id?: string
+          image_path?: string | null
           is_active?: boolean
           maps_url?: string | null
           name: string
@@ -335,6 +352,7 @@ export type Database = {
           email?: string | null
           folio?: string
           id?: string
+          image_path?: string | null
           is_active?: boolean
           maps_url?: string | null
           name?: string
@@ -348,12 +366,14 @@ export type Database = {
           {
             foreignKeyName: "customers_customer_type_id_fkey"
             columns: ["customer_type_id"]
+            isOneToOne: false
             referencedRelation: "customer_types"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "customers_zone_id_fkey"
             columns: ["zone_id"]
+            isOneToOne: false
             referencedRelation: "zones"
             referencedColumns: ["id"]
           },
@@ -364,7 +384,7 @@ export type Database = {
           accuracy_m: number | null
           amount: number | null
           created_at: string
-          details: NonNullable<Json>
+          details: Json
           id: string
           kind: string
           lat: number | null
@@ -380,7 +400,7 @@ export type Database = {
           accuracy_m?: number | null
           amount?: number | null
           created_at?: string
-          details?: NonNullable<Json>
+          details?: Json
           id?: string
           kind: string
           lat?: number | null
@@ -396,7 +416,7 @@ export type Database = {
           accuracy_m?: number | null
           amount?: number | null
           created_at?: string
-          details?: NonNullable<Json>
+          details?: Json
           id?: string
           kind?: string
           lat?: number | null
@@ -412,30 +432,35 @@ export type Database = {
           {
             foreignKeyName: "delivery_events_route_id_fkey"
             columns: ["route_id"]
+            isOneToOne: false
             referencedRelation: "delivery_routes"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "delivery_events_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "delivery_events_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "delivery_events_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "delivery_events_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -462,7 +487,7 @@ export type Database = {
         }
         Insert: {
           cash_counted?: number | null
-          cash_difference?: never
+          cash_difference?: number | null
           cash_expected?: number | null
           created_at?: string
           date: string
@@ -480,7 +505,7 @@ export type Database = {
         }
         Update: {
           cash_counted?: number | null
-          cash_difference?: never
+          cash_difference?: number | null
           cash_expected?: number | null
           created_at?: string
           date?: string
@@ -500,18 +525,21 @@ export type Database = {
           {
             foreignKeyName: "delivery_routes_driver_id_fkey"
             columns: ["driver_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "delivery_routes_settled_by_fkey"
             columns: ["settled_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "delivery_routes_vehicle_id_fkey"
             columns: ["vehicle_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
@@ -606,30 +634,35 @@ export type Database = {
           {
             foreignKeyName: "expenses_cash_closing_id_fkey"
             columns: ["cash_closing_id"]
+            isOneToOne: false
             referencedRelation: "cash_closings"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "expenses_category_id_fkey"
             columns: ["category_id"]
+            isOneToOne: false
             referencedRelation: "expense_categories"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "expenses_supplier_id_fkey"
             columns: ["supplier_id"]
+            isOneToOne: false
             referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "expenses_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "expenses_voided_by_fkey"
             columns: ["voided_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -742,24 +775,28 @@ export type Database = {
           {
             foreignKeyName: "incomes_cash_closing_id_fkey"
             columns: ["cash_closing_id"]
+            isOneToOne: false
             referencedRelation: "cash_closings"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "incomes_category_id_fkey"
             columns: ["category_id"]
+            isOneToOne: false
             referencedRelation: "income_categories"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "incomes_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "incomes_voided_by_fkey"
             columns: ["voided_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -809,24 +846,28 @@ export type Database = {
           {
             foreignKeyName: "inventory_movements_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inventory_movements_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "inventory_movements_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inventory_movements_warehouse_id_fkey"
             columns: ["warehouse_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
@@ -891,54 +932,63 @@ export type Database = {
           {
             foreignKeyName: "payments_cash_closing_id_fkey"
             columns: ["cash_closing_id"]
+            isOneToOne: false
             referencedRelation: "cash_closings"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_delivery_route_id_fkey"
             columns: ["delivery_route_id"]
+            isOneToOne: false
             referencedRelation: "delivery_routes"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_expense_id_fkey"
             columns: ["expense_id"]
+            isOneToOne: false
             referencedRelation: "expenses"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_income_id_fkey"
             columns: ["income_id"]
+            isOneToOne: false
             referencedRelation: "incomes"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "payments_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "payments_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_voided_by_fkey"
             columns: ["voided_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -971,59 +1021,106 @@ export type Database = {
         }
         Relationships: []
       }
+      presentation_cost_changes: {
+        Row: {
+          created_at: string
+          id: string
+          new_cost: number
+          old_cost: number
+          pending: boolean
+          presentation_id: string
+          source: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          new_cost: number
+          old_cost: number
+          pending?: boolean
+          presentation_id: string
+          source: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          new_cost?: number
+          old_cost?: number
+          pending?: boolean
+          presentation_id?: string
+          source?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presentation_cost_changes_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presentation_cost_changes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_presentations: {
         Row: {
           created_at: string
           factor: number
           general_price: number
           id: string
+          image_path: string | null
           is_active: boolean
           is_default: boolean
           name: string
           product_id: string
           purchase_price: number
           updated_at: string
-          wholesale_min_qty: number | null
-          wholesale_price: number
         }
         Insert: {
           created_at?: string
           factor: number
           general_price?: number
           id?: string
+          image_path?: string | null
           is_active?: boolean
           is_default?: boolean
           name: string
           product_id: string
           purchase_price?: number
           updated_at?: string
-          wholesale_min_qty?: number | null
-          wholesale_price?: number
         }
         Update: {
           created_at?: string
           factor?: number
           general_price?: number
           id?: string
+          image_path?: string | null
           is_active?: boolean
           is_default?: boolean
           name?: string
           product_id?: string
           purchase_price?: number
           updated_at?: string
-          wholesale_min_qty?: number | null
-          wholesale_price?: number
         }
         Relationships: [
           {
             foreignKeyName: "product_presentations_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "product_presentations_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
           },
@@ -1035,6 +1132,7 @@ export type Database = {
           created_at: string
           folio: string
           id: string
+          image_path: string | null
           is_active: boolean
           min_stock: number
           name: string
@@ -1046,6 +1144,7 @@ export type Database = {
           created_at?: string
           folio: string
           id?: string
+          image_path?: string | null
           is_active?: boolean
           min_stock?: number
           name: string
@@ -1057,6 +1156,7 @@ export type Database = {
           created_at?: string
           folio?: string
           id?: string
+          image_path?: string | null
           is_active?: boolean
           min_stock?: number
           name?: string
@@ -1100,12 +1200,14 @@ export type Database = {
           {
             foreignKeyName: "profiles_default_warehouse_fk"
             columns: ["default_warehouse_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "profiles_role_id_fkey"
             columns: ["role_id"]
+            isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["id"]
           },
@@ -1131,7 +1233,7 @@ export type Database = {
           purchase_id: string
           qty: number
           sort_order?: number
-          subtotal?: never
+          subtotal?: number | null
           unit_price: number
         }
         Update: {
@@ -1142,31 +1244,35 @@ export type Database = {
           purchase_id?: string
           qty?: number
           sort_order?: number
-          subtotal?: never
+          subtotal?: number | null
           unit_price?: number
         }
         Relationships: [
           {
             foreignKeyName: "purchase_lines_presentation_id_fkey"
             columns: ["presentation_id"]
+            isOneToOne: false
             referencedRelation: "product_presentations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "purchase_lines_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "purchase_lines_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "purchase_lines_purchase_id_fkey"
             columns: ["purchase_id"]
+            isOneToOne: false
             referencedRelation: "purchases"
             referencedColumns: ["id"]
           },
@@ -1216,18 +1322,21 @@ export type Database = {
           {
             foreignKeyName: "purchases_supplier_id_fkey"
             columns: ["supplier_id"]
+            isOneToOne: false
             referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "purchases_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "purchases_warehouse_id_fkey"
             columns: ["warehouse_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
@@ -1255,7 +1364,7 @@ export type Database = {
           qty: number
           quote_id: string
           sort_order?: number
-          subtotal?: never
+          subtotal?: number | null
           unit_price: number
         }
         Update: {
@@ -1267,31 +1376,35 @@ export type Database = {
           qty?: number
           quote_id?: string
           sort_order?: number
-          subtotal?: never
+          subtotal?: number | null
           unit_price?: number
         }
         Relationships: [
           {
             foreignKeyName: "quote_lines_presentation_id_fkey"
             columns: ["presentation_id"]
+            isOneToOne: false
             referencedRelation: "product_presentations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quote_lines_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quote_lines_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "quote_lines_quote_id_fkey"
             columns: ["quote_id"]
+            isOneToOne: false
             referencedRelation: "quotes"
             referencedColumns: ["id"]
           },
@@ -1398,54 +1511,63 @@ export type Database = {
           {
             foreignKeyName: "quotes_customer_id_fkey"
             columns: ["customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quotes_delivery_address_id_fkey"
             columns: ["delivery_address_id"]
+            isOneToOne: false
             referencedRelation: "customer_addresses"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quotes_delivery_zone_id_fkey"
             columns: ["delivery_zone_id"]
+            isOneToOne: false
             referencedRelation: "zones"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quotes_lost_by_fkey"
             columns: ["lost_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quotes_sale_fk"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "quotes_sale_fk"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "quotes_sale_fk"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quotes_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "quotes_vehicle_id_fkey"
             columns: ["vehicle_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
@@ -1471,12 +1593,14 @@ export type Database = {
           {
             foreignKeyName: "role_permissions_permission_key_fkey"
             columns: ["permission_key"]
+            isOneToOne: false
             referencedRelation: "permissions"
             referencedColumns: ["key"]
           },
           {
             foreignKeyName: "role_permissions_role_id_fkey"
             columns: ["role_id"]
+            isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["id"]
           },
@@ -1544,18 +1668,21 @@ export type Database = {
           {
             foreignKeyName: "sale_installments_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "sale_installments_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "sale_installments_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
           },
@@ -1585,7 +1712,7 @@ export type Database = {
           qty: number
           sale_id: string
           sort_order?: number
-          subtotal?: never
+          subtotal?: number | null
           unit_price: number
         }
         Update: {
@@ -1598,43 +1725,49 @@ export type Database = {
           qty?: number
           sale_id?: string
           sort_order?: number
-          subtotal?: never
+          subtotal?: number | null
           unit_price?: number
         }
         Relationships: [
           {
             foreignKeyName: "sale_lines_presentation_id_fkey"
             columns: ["presentation_id"]
+            isOneToOne: false
             referencedRelation: "product_presentations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sale_lines_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sale_lines_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "sale_lines_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "sale_lines_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "receivables"
             referencedColumns: ["sale_id"]
           },
           {
             foreignKeyName: "sale_lines_sale_id_fkey"
             columns: ["sale_id"]
+            isOneToOne: false
             referencedRelation: "sales"
             referencedColumns: ["id"]
           },
@@ -1771,54 +1904,63 @@ export type Database = {
           {
             foreignKeyName: "sales_cancelled_by_fkey"
             columns: ["cancelled_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_customer_id_fkey"
             columns: ["customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_delivered_by_fkey"
             columns: ["delivered_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_delivery_address_id_fkey"
             columns: ["delivery_address_id"]
+            isOneToOne: false
             referencedRelation: "customer_addresses"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_quote_id_fkey"
             columns: ["quote_id"]
+            isOneToOne: false
             referencedRelation: "quotes"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_vehicle_id_fkey"
             columns: ["vehicle_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_warehouse_id_fkey"
             columns: ["warehouse_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sales_zone_id_fkey"
             columns: ["zone_id"]
+            isOneToOne: false
             referencedRelation: "zones"
             referencedColumns: ["id"]
           },
@@ -1856,18 +1998,21 @@ export type Database = {
           {
             foreignKeyName: "supplier_price_history_presentation_id_fkey"
             columns: ["presentation_id"]
+            isOneToOne: false
             referencedRelation: "product_presentations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "supplier_price_history_purchase_id_fkey"
             columns: ["purchase_id"]
+            isOneToOne: false
             referencedRelation: "purchases"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "supplier_price_history_supplier_id_fkey"
             columns: ["supplier_id"]
+            isOneToOne: false
             referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
@@ -1893,18 +2038,21 @@ export type Database = {
           {
             foreignKeyName: "supplier_products_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "supplier_products_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "supplier_products_supplier_id_fkey"
             columns: ["supplier_id"]
+            isOneToOne: false
             referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
@@ -2005,6 +2153,7 @@ export type Database = {
           {
             foreignKeyName: "warehouses_driver_id_fkey"
             columns: ["driver_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2046,59 +2195,8 @@ export type Database = {
           {
             foreignKeyName: "sales_customer_id_fkey"
             columns: ["customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      customer_prices_status: {
-        Row: {
-          created_at: string | null
-          customer_id: string | null
-          ends_at: string | null
-          id: string | null
-          is_active: boolean | null
-          notes: string | null
-          presentation_id: string | null
-          price: number | null
-          starts_at: string | null
-          status: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          customer_id?: string | null
-          ends_at?: string | null
-          id?: string | null
-          is_active?: boolean | null
-          notes?: string | null
-          presentation_id?: string | null
-          price?: number | null
-          starts_at?: string | null
-          status?: never
-        }
-        Update: {
-          created_at?: string | null
-          customer_id?: string | null
-          ends_at?: string | null
-          id?: string | null
-          is_active?: boolean | null
-          notes?: string | null
-          presentation_id?: string | null
-          price?: number | null
-          starts_at?: string | null
-          status?: never
-        }
-        Relationships: [
-          {
-            foreignKeyName: "customer_prices_customer_id_fkey"
-            columns: ["customer_id"]
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "customer_prices_presentation_id_fkey"
-            columns: ["presentation_id"]
-            referencedRelation: "product_presentations"
             referencedColumns: ["id"]
           },
         ]
@@ -2164,6 +2262,7 @@ export type Database = {
           {
             foreignKeyName: "sales_customer_id_fkey"
             columns: ["customer_id"]
+            isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
@@ -2179,18 +2278,21 @@ export type Database = {
           {
             foreignKeyName: "inventory_movements_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inventory_movements_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
             referencedRelation: "stock_totals"
             referencedColumns: ["product_id"]
           },
           {
             foreignKeyName: "inventory_movements_warehouse_id_fkey"
             columns: ["warehouse_id"]
+            isOneToOne: false
             referencedRelation: "warehouses"
             referencedColumns: ["id"]
           },
@@ -2216,18 +2318,21 @@ export type Database = {
           {
             foreignKeyName: "supplier_price_history_presentation_id_fkey"
             columns: ["presentation_id"]
+            isOneToOne: false
             referencedRelation: "product_presentations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "supplier_price_history_purchase_id_fkey"
             columns: ["purchase_id"]
+            isOneToOne: false
             referencedRelation: "purchases"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "supplier_price_history_supplier_id_fkey"
             columns: ["supplier_id"]
+            isOneToOne: false
             referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
@@ -2235,6 +2340,7 @@ export type Database = {
       }
     }
     Functions: {
+      adjust_prices: { Args: { payload: Json }; Returns: Json }
       adjust_stock: {
         Args: {
           p_notes?: string
@@ -2277,7 +2383,7 @@ export type Database = {
         Args: { p_date: string; p_driver: string; p_vehicle: string }
         Returns: undefined
       }
-      business_today: { Args: Record<PropertyKey, never>; Returns: string }
+      business_today: { Args: never; Returns: string }
       cancel_sale: {
         Args: {
           p_damaged?: boolean
@@ -2287,12 +2393,12 @@ export type Database = {
         }
         Returns: Json
       }
-      cash_closing_preview: { Args: Record<PropertyKey, never>; Returns: Json }
+      cash_closing_preview: { Args: never; Returns: Json }
       cash_entry_fields: { Args: { payload: Json }; Returns: Json }
-      cash_lock: { Args: Record<PropertyKey, never>; Returns: undefined }
+      cash_lock: { Args: never; Returns: undefined }
       cash_movements: { Args: { p_closing_id?: string }; Returns: Json }
       cash_open_totals: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           card_sales: number
           cash_expenses: number
@@ -2332,6 +2438,7 @@ export type Database = {
       create_product: {
         Args: {
           p_base_unit: string
+          p_image_path?: string
           p_min_stock: number
           p_name: string
           p_notes?: string
@@ -2343,7 +2450,12 @@ export type Database = {
         Args: { p_header: Json; p_lines: Json }
         Returns: Json
       }
-      current_role_level: { Args: Record<PropertyKey, never>; Returns: number }
+      current_role_level: { Args: never; Returns: number }
+      customer_delivery_points: { Args: { p_customer?: string }; Returns: Json }
+      customer_map_metrics: {
+        Args: { p_from?: string; p_to?: string }
+        Returns: Json
+      }
       customer_overdue: {
         Args: { p_customer_id: string; p_except_sale?: string }
         Returns: {
@@ -2351,7 +2463,7 @@ export type Database = {
           days: number
         }[]
       }
-      dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      dashboard_summary: { Args: never; Returns: Json }
       delivery_board: { Args: { p_date: string }; Returns: Json }
       delivery_receipt: { Args: { p_sale_id: string }; Returns: Json }
       delivery_sale_for_update: {
@@ -2405,7 +2517,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      delivery_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      delivery_settings: { Args: never; Returns: Json }
       ensure_delivery_route: {
         Args: { p_date: string; p_vehicle: string }
         Returns: {
@@ -2441,7 +2553,7 @@ export type Database = {
       global_search: { Args: { p_query: string }; Returns: Json }
       has_any_permission: { Args: { p_keys: string[] }; Returns: boolean }
       has_permission: { Args: { p_key: string }; Returns: boolean }
-      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_active_user: { Args: never; Returns: boolean }
       jsonb_number_in: {
         Args: { p_max: number; p_min: number; p_value: Json }
         Returns: number
@@ -2476,7 +2588,7 @@ export type Database = {
         Returns: undefined
       }
       mark_quote_sent: { Args: { p_id: string }; Returns: undefined }
-      my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_permissions: { Args: never; Returns: string[] }
       next_folio: { Args: { p_prefix: string }; Returns: string }
       normalize_schedule: {
         Args: { p_sale_date: string; p_schedule: Json; p_total: number }
@@ -2486,6 +2598,7 @@ export type Database = {
         Args: { p_quote_id?: string; p_sale_id?: string }
         Returns: Json
       }
+      parse_map_point: { Args: { p_text: string }; Returns: Json }
       price_document_lines: {
         Args: { p_customer_id: string; p_lines: Json; p_old_lines?: Json }
         Returns: Json
@@ -2557,7 +2670,17 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
-      report_receivables: { Args: Record<PropertyKey, never>; Returns: Json }
+      report_receivables: { Args: never; Returns: Json }
+      report_sales_by_customer_type: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          customer_type: string
+          customer_type_id: string
+          customers: number
+          sales: number
+          total: number
+        }[]
+      }
       report_sales_by_zone: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -2638,17 +2761,9 @@ export type Database = {
       }
       sale_net_paid: { Args: { p_sale_id: string }; Returns: number }
       save_customer_address: { Args: { payload: Json }; Returns: Json }
-      save_customer_price: {
-        Args: {
-          p_customer_id: string
-          p_ends_at?: string
-          p_id?: string
-          p_notes?: string
-          p_presentation_id: string
-          p_price: number
-          p_starts_at?: string
-        }
-        Returns: string
+      save_customer_prices: {
+        Args: { p_customer_id: string; p_prices: Json }
+        Returns: number
       }
       save_delivery_settings: { Args: { payload: Json }; Returns: Json }
       save_presentation: {
@@ -2656,12 +2771,12 @@ export type Database = {
           p_factor: number
           p_general_price: number
           p_id?: string
+          p_image_path?: string
           p_is_default?: boolean
           p_name: string
           p_product_id: string
           p_purchase_price: number
-          p_wholesale_min_qty?: number
-          p_wholesale_price: number
+          p_set_image?: boolean
         }
         Returns: string
       }
@@ -2680,10 +2795,6 @@ export type Database = {
         Returns: string
       }
       save_vehicle: { Args: { payload: Json }; Returns: string }
-      set_customer_price_active: {
-        Args: { p_active: boolean; p_id: string }
-        Returns: undefined
-      }
       set_delivery_status: {
         Args: { p_sale_id: string; p_status: string; payload?: Json }
         Returns: Json
@@ -2777,7 +2888,6 @@ export type Database = {
       money_method: "efectivo" | "transferencia" | "tarjeta"
       payment_kind: "venta" | "abono" | "devolucion"
       price_source: "especial" | "mayoreo" | "general" | "manual"
-      price_tier: "general" | "mayoreo"
       quote_status:
         | "borrador"
         | "enviada"
@@ -2935,7 +3045,6 @@ export const Constants = {
       money_method: ["efectivo", "transferencia", "tarjeta"],
       payment_kind: ["venta", "abono", "devolucion"],
       price_source: ["especial", "mayoreo", "general", "manual"],
-      price_tier: ["general", "mayoreo"],
       quote_status: ["borrador", "enviada", "convertida", "vencida", "perdida"],
       sale_payment_method: ["efectivo", "transferencia", "tarjeta", "credito"],
       sale_payment_status: ["pagado", "parcial", "pendiente"],

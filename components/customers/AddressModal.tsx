@@ -26,6 +26,8 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { saveCustomerAddressAction } from '@/lib/customers/addressActions';
 import type { CustomerAddress } from '@/lib/customers/addresses';
+import { resolveMapLinkAction } from '@/lib/locations/actions';
+import { formatPoint, parseMapCoordinates, pointToMapsUrl } from '@/lib/locations/model';
 
 const FORM_ID = 'customer-address-form';
 const NO_ZONE = 'sin-zona';
@@ -114,8 +116,44 @@ function AddressForm({
   const [isDefault, setIsDefault] = React.useState(address?.isDefault ?? false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
+  const [linkNote, setLinkNote] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [checking, setChecking] = React.useState(false);
   const switchId = React.useId();
   const submitting = React.useRef(false);
+
+  /**
+   * El link corto que comparte el teléfono no trae coordenadas: se resuelve en
+   * el servidor y se guarda el link canónico, que es lo que el mapa entiende.
+   * Devuelve el texto a guardar.
+   */
+  async function normalizeLink(value: string): Promise<string> {
+    const text = value.trim();
+    if (!text) {
+      setLinkNote(null);
+      return '';
+    }
+    const direct = parseMapCoordinates(text);
+    if (direct) {
+      const canonical = pointToMapsUrl(direct);
+      setLocation(canonical);
+      setLinkNote({ ok: true, text: `Ubicación lista: ${formatPoint(direct)}` });
+      return canonical;
+    }
+    setChecking(true);
+    const result = await resolveMapLinkAction(text);
+    setChecking(false);
+    if (!result.ok) {
+      setLinkNote({
+        ok: false,
+        text: `${result.error} Se guarda el link, pero el cliente no aparecerá en el mapa.`,
+      });
+      return text;
+    }
+    const canonical = pointToMapsUrl(result.data.point);
+    setLocation(canonical);
+    setLinkNote({ ok: true, text: `Ubicación lista: ${formatPoint(result.data.point)}` });
+    return canonical;
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -124,13 +162,14 @@ function AddressForm({
     submitting.current = true;
     onBusy(true);
     setAlert({ status: 'success' });
+    const finalLocation = await normalizeLink(location);
     const res = await saveCustomerAddressAction({
       id: address?.id,
       customerId,
       label,
       address: street,
       references,
-      location,
+      location: finalLocation,
       zoneId,
       isDefault,
     });
@@ -178,17 +217,32 @@ function AddressForm({
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Link de Google Maps" error={errors.location}>
+          <Field
+            label="Link de Google Maps"
+            error={errors.location}
+            hint={checking ? 'Buscando el punto del link…' : undefined}
+          >
             <Input
               value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              type="url"
+              onChange={(e) => {
+                setLocation(e.target.value);
+                setLinkNote(null);
+              }}
+              onBlur={(e) => void normalizeLink(e.target.value)}
               inputMode="url"
-              placeholder="https://maps.app.goo.gl/…"
+              placeholder="https://maps.app.goo.gl/… o 20.5883, -100.3899"
               className="bg-bg-base"
               aria-label="Link de Google Maps"
               aria-invalid={Boolean(errors.location)}
             />
+            {linkNote && (
+              <p
+                className={linkNote.ok ? 'text-success text-sm' : 'text-warning-text text-sm'}
+                role={linkNote.ok ? undefined : 'alert'}
+              >
+                {linkNote.text}
+              </p>
+            )}
           </Field>
           <Field label="Zona" error={errors.zoneId}>
             <Select

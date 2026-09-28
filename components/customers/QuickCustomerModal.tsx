@@ -23,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { PriceTier } from '@/lib/catalogs/catalogs';
 import { createCustomerAction } from '@/lib/customers/actions';
 import { formatPhone, phoneDigits } from '@/lib/customers/phone';
 
@@ -36,7 +35,6 @@ export type QuickCustomer = {
   name: string;
   phone: string | null;
   typeName: string;
-  priceTier: PriceTier;
   address: string | null;
   zoneName: string | null;
 };
@@ -54,7 +52,7 @@ export function QuickCustomerModal({
   initial: { name: string; phone: string } | null;
   /** Para avisar si el teléfono ya es de otro cliente. */
   customers: { id: string; name: string; phone: string | null }[];
-  customerTypes: { id: string; name: string; priceTier: PriceTier }[];
+  customerTypes: { id: string; name: string }[];
   zones: { id: string; name: string }[];
   onOpenChange: (open: boolean) => void;
   onCreated: (customer: QuickCustomer) => void;
@@ -116,13 +114,14 @@ function QuickForm({
 }: {
   initial: { name: string; phone: string };
   customers: { id: string; name: string; phone: string | null }[];
-  customerTypes: { id: string; name: string; priceTier: PriceTier }[];
+  customerTypes: { id: string; name: string }[];
   zones: { id: string; name: string }[];
   onBusy: (busy: boolean) => void;
   onCreated: (customer: QuickCustomer) => void;
   onUseExisting: (customerId: string) => void;
 }) {
-  const general = customerTypes.find((t) => t.priceTier === 'general') ?? customerTypes[0];
+  // «Público en general» (o el que diga «general») es el tipo de un cliente nuevo de mostrador.
+  const general = customerTypes.find((t) => /general/i.test(t.name)) ?? customerTypes[0];
   const [name, setName] = React.useState(initial.name);
   const [phone, setPhone] = React.useState(initial.phone);
   const [typeId, setTypeId] = React.useState(general?.id ?? '');
@@ -143,15 +142,16 @@ function QuickForm({
     submitting.current = true;
     onBusy(true);
     setAlert({ status: 'success' });
-    const res = await createCustomerAction({
-      name,
-      phone,
-      customerTypeId: typeId,
-      zoneId: zoneId || null,
-      address,
-      creditLimit: 0,
-      creditDays: 0,
-    });
+    // Alta rápida: sin foto (se agrega después desde la ficha).
+    const formData = new FormData();
+    formData.set('name', name);
+    formData.set('phone', phone);
+    formData.set('customerTypeId', typeId);
+    formData.set('zoneId', zoneId);
+    formData.set('address', address);
+    formData.set('creditLimit', '0');
+    formData.set('creditDays', '0');
+    const res = await createCustomerAction(formData);
     submitting.current = false;
     onBusy(false);
     if (!res.ok) {
@@ -167,7 +167,6 @@ function QuickForm({
       name: name.trim(),
       phone: phone.trim() || null,
       typeName: type?.name ?? '—',
-      priceTier: type?.priceTier ?? 'general',
       address: address.trim() || null,
       zoneName: zones.find((z) => z.id === zoneId)?.name ?? null,
     });

@@ -18,6 +18,8 @@ export type QuoteLineValues = {
   /** Último precio automático que devolvió `resolve_prices`. */
   autoPrice: string;
   autoSource: PriceSource | '';
+  /** Precio manual que se guarda como precio del cliente al guardar la nota (`precios.editar`). */
+  savePrice?: boolean;
 };
 
 export type QuoteFormValues = {

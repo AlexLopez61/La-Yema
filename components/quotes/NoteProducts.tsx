@@ -8,9 +8,11 @@
  * hay en la bodega y el precio para este cliente; lo que no tiene existencia
  * va al final y no se puede elegir. En una venta, la columna Existencia dice
  * cuántas hay de esa presentación y cuántas quedan después de la nota (sumando
- * los renglones del mismo producto) y se marca si no alcanza. La etiqueta del
- * precio solo aparece cuando no es el general. «Ver existencias» abre todo lo
- * de la bodega en un panel (`StockSheet`).
+ * los renglones del mismo producto) y se marca si no alcanza. Bajo el precio:
+ * «Precio de lista» cuando el cliente no tiene precio propio de esa
+ * presentación, «Debajo de tu costo» si el precio no lo cubre y, en un precio
+ * manual, «Guardar para este cliente» (`precios.editar`). «Ver existencias»
+ * abre todo lo de la bodega en un panel (`StockSheet`).
  */
 
 import * as React from 'react';
@@ -27,7 +29,8 @@ import {
 } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { lineTotal, PRICE_SOURCE_LABEL, type PriceSource } from '@/lib/finance/pricing';
+import { Checkbox } from '@/components/ui/checkbox';
+import { lineTotal, type PriceSource } from '@/lib/finance/pricing';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import type { PresentationOption } from '@/lib/pricing/model';
 import { unitLabel } from '@/lib/products/model';
@@ -53,6 +56,8 @@ export function NoteProducts({
   lineErrors,
   catalogPrices,
   canChangePrice,
+  hasCustomer,
+  canSavePrice,
   stock,
   onSelect,
   onAddRow,
@@ -61,6 +66,7 @@ export function NoteProducts({
   onPriceInput,
   onResetPrice,
   onDiscount,
+  onSavePrice,
 }: {
   presentations: PresentationOption[];
   lines: QuoteLineValues[];
@@ -68,6 +74,10 @@ export function NoteProducts({
   /** Precio por presentación para este cliente (cantidad 1). */
   catalogPrices: Record<string, CatalogPrice>;
   canChangePrice: boolean;
+  /** Hay cliente elegido: sin precio propio se avisa «Precio de lista». */
+  hasCustomer: boolean;
+  /** `precios.editar`: un precio manual se puede guardar como precio del cliente. */
+  canSavePrice: boolean;
   /** Solo en una venta con `inventario.ver`: existencia por producto en la bodega de origen. */
   stock: OriginStock | null;
   onSelect: (index: number, presentationId: string) => void;
@@ -77,6 +87,7 @@ export function NoteProducts({
   onPriceInput: (index: number, value: string) => void;
   onResetPrice: (index: number) => void;
   onDiscount: (index: number, value: string) => void;
+  onSavePrice: (index: number, save: boolean) => void;
 }) {
   const [openRow, setOpenRow] = React.useState<number | null>(null);
   const grid = stock ? GRID_STOCK : GRID_PLAIN;
@@ -139,13 +150,7 @@ export function NoteProducts({
                     setOpenRow(null);
                   }}
                 />
-                {errors?.presentationId?.message ? (
-                  <Hint error={errors.presentationId.message} />
-                ) : p?.wholesaleMinQty && p.wholesalePrice > 0 && source === 'general' ? (
-                  <Hint
-                    text={`Mayoreo desde ${formatNumber(p.wholesaleMinQty)}: ${formatCurrency(p.wholesalePrice)}`}
-                  />
-                ) : null}
+                <Hint error={errors?.presentationId?.message} />
               </div>
 
               <div className="space-y-1">
@@ -213,17 +218,32 @@ export function NoteProducts({
                 {errors?.unitPrice?.message ? (
                   <Hint error={errors.unitPrice.message} />
                 ) : line.manual ? (
-                  <button
-                    type="button"
-                    onClick={() => onResetPrice(index)}
-                    className="text-muted-foreground hover:text-foreground focus-visible:shadow-focus inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs transition-colors duration-150 outline-none"
-                  >
-                    <RotateCcw className="size-3" strokeWidth={1.5} />
-                    Manual · volver a {formatCurrency(Number(line.autoPrice))}
-                  </button>
-                ) : source && source !== 'general' ? (
-                  <Hint text={PRICE_SOURCE_LABEL[source]} />
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onResetPrice(index)}
+                      className="text-muted-foreground hover:text-foreground focus-visible:shadow-focus inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs transition-colors duration-150 outline-none"
+                    >
+                      <RotateCcw className="size-3" strokeWidth={1.5} />
+                      Manual · volver a {formatCurrency(Number(line.autoPrice))}
+                    </button>
+                    {canSavePrice && hasCustomer && Number(line.unitPrice) > 0 && (
+                      <label className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs transition-colors duration-150">
+                        <Checkbox
+                          checked={Boolean(line.savePrice)}
+                          onCheckedChange={(c) => onSavePrice(index, c === true)}
+                          aria-label={`Guardar el precio del renglón ${index + 1} para este cliente`}
+                        />
+                        Guardar para este cliente
+                      </label>
+                    )}
+                  </>
+                ) : source === 'general' && hasCustomer ? (
+                  <Hint text="Precio de lista" />
                 ) : null}
+                {p && belowCost(Number(line.unitPrice), p.purchasePrice) && (
+                  <Hint error="Debajo de tu costo" />
+                )}
               </div>
 
               <div className="space-y-1">
@@ -289,6 +309,17 @@ export function NoteProducts({
   );
 }
 
+/** Miniatura del producto en el buscador de la nota (0019). */
+function NoteThumb({ src, alt }: { src: string | null; alt: string }) {
+  if (!src) {
+    return <span aria-hidden className="bg-recessed size-7 shrink-0 rounded-md" />;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} className="bg-bg-elevated size-7 shrink-0 rounded-md object-cover" />
+  );
+}
+
 function PresentationPicker({
   index,
   value,
@@ -323,6 +354,9 @@ function PresentationPicker({
   const groups = new Map<string, PresentationOption[]>();
   for (const p of inStock) groups.set(p.productName, [...(groups.get(p.productName) ?? []), p]);
 
+  // La columna de fotos solo aparece cuando el catálogo ya tiene alguna.
+  const showImages = presentations.some((p) => p.imageUrl);
+
   const item = (p: PresentationOption, disabled: boolean) => {
     const fits = fitsOf(p);
     const price = catalogPrices[p.id]?.price ?? p.generalPrice;
@@ -339,6 +373,7 @@ function PresentationPicker({
             className={cn('size-4 shrink-0', p.id === value ? 'opacity-100' : 'opacity-0')}
             strokeWidth={1.5}
           />
+          {showImages && <NoteThumb src={p.imageUrl} alt={`Foto de ${p.label}`} />}
           <span className="min-w-0 truncate">
             {p.label}
             <span className="text-muted-foreground text-xs tabular-nums">
@@ -367,18 +402,26 @@ function PresentationPicker({
           aria-invalid={invalid}
           className="h-9 w-full justify-between px-3 font-normal"
         >
-          <span className={cn('truncate', !selected && 'text-text-disabled')}>
-            {selected ? (
-              <>
-                {selected.label}
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {' '}
-                  · {formatNumber(selected.factor)} {unitLabel(selected.baseUnit, selected.factor)}
-                </span>
-              </>
-            ) : (
-              'Busca un producto…'
+          <span
+            className={cn('flex min-w-0 items-center gap-2', !selected && 'text-text-disabled')}
+          >
+            {selected?.imageUrl && (
+              <NoteThumb src={selected.imageUrl} alt={`Foto de ${selected.label}`} />
             )}
+            <span className="truncate">
+              {selected ? (
+                <>
+                  {selected.label}
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    {' '}
+                    · {formatNumber(selected.factor)}{' '}
+                    {unitLabel(selected.baseUnit, selected.factor)}
+                  </span>
+                </>
+              ) : (
+                'Busca un producto…'
+              )}
+            </span>
           </span>
           <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" strokeWidth={1.5} />
         </Button>
@@ -410,6 +453,11 @@ function PresentationPicker({
       </PopoverContent>
     </Popover>
   );
+}
+
+/** Precio capturado que no cubre el costo (sin costo capturado no se avisa). */
+function belowCost(price: number, cost: number): boolean {
+  return price > 0 && cost > 0 && price < cost;
 }
 
 function Hint({ error, text }: { error?: string; text?: string }) {

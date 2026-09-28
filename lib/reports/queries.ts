@@ -15,6 +15,7 @@ import {
   type TopCustomer,
   type TopProduct,
   type ZoneSales,
+  type CustomerTypeSales,
 } from '@/lib/reports/model';
 import type { SalePaymentMethod } from '@/lib/quotes/model';
 import { createClient } from '@/lib/supabase/server';
@@ -77,6 +78,22 @@ export async function getSalesByZone(period: Period): Promise<ZoneSales[]> {
     total: Number(z.total),
     sales: z.sales,
     customers: z.customers,
+  }));
+}
+
+export async function getSalesByCustomerType(period: Period): Promise<CustomerTypeSales[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('report_sales_by_customer_type', {
+    p_from: period.from,
+    p_to: period.to,
+  });
+  if (error) throw new Error(`report_sales_by_customer_type: ${error.message}`);
+  return (data ?? []).map((t) => ({
+    customerTypeId: t.customer_type_id,
+    customerType: t.customer_type,
+    total: Number(t.total),
+    sales: t.sales,
+    customers: t.customers,
   }));
 }
 
@@ -228,18 +245,38 @@ export async function getCashClosingsReport(period: Period): Promise<CashClosing
 
 /** Todos los reportes del periodo en paralelo; los de finanzas solo si el rol los ve. */
 export async function getReportsData(period: Period, canSeeFinance: boolean): Promise<ReportsData> {
-  const [sales, zones, customers, products, receivables, incomeExpense, purchases, closings] =
-    await Promise.all([
-      getSalesSummary(period),
-      getSalesByZone(period),
-      getTopCustomers(period),
-      getTopProducts(period),
-      canSeeFinance ? getReceivablesReport() : null,
-      canSeeFinance ? getIncomeExpense(period) : null,
-      canSeeFinance ? getPurchasesReport(period) : null,
-      canSeeFinance ? getCashClosingsReport(period) : null,
-    ]);
-  return { sales, zones, customers, products, receivables, incomeExpense, purchases, closings };
+  const [
+    sales,
+    zones,
+    customers,
+    customerTypes,
+    products,
+    receivables,
+    incomeExpense,
+    purchases,
+    closings,
+  ] = await Promise.all([
+    getSalesSummary(period),
+    getSalesByZone(period),
+    getTopCustomers(period),
+    getSalesByCustomerType(period),
+    getTopProducts(period),
+    canSeeFinance ? getReceivablesReport() : null,
+    canSeeFinance ? getIncomeExpense(period) : null,
+    canSeeFinance ? getPurchasesReport(period) : null,
+    canSeeFinance ? getCashClosingsReport(period) : null,
+  ]);
+  return {
+    sales,
+    zones,
+    customers,
+    customerTypes,
+    products,
+    receivables,
+    incomeExpense,
+    purchases,
+    closings,
+  };
 }
 
 /** Tablero de Inicio (RPC `dashboard_summary`): cada bloque llega solo con su permiso. */

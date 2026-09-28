@@ -8,6 +8,7 @@ import { ProductsView } from '@/components/products/ProductsView';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
 import { isMovementKind } from '@/lib/inventory/model';
 import { listMovements, listStock, listWarehouses } from '@/lib/inventory/queries';
+import { listPendingCostChanges } from '@/lib/pricing/queries';
 import { listProducts } from '@/lib/products/queries';
 import { resolveDateWindow } from '@/lib/utils/dateWindow';
 
@@ -43,13 +44,14 @@ export default async function InventarioPage({
   const warehouseId = params.almacen && UUID.test(params.almacen) ? params.almacen : undefined;
   const productId = params.producto && UUID.test(params.producto) ? params.producto : undefined;
 
-  const [products, warehouses, stock, movements] = await Promise.all([
+  const [products, warehouses, stock, movements, pendingCosts] = await Promise.all([
     listProducts(),
     canSeeStock ? listWarehouses() : [],
     canSeeStock ? listStock() : [],
     canSeeStock
       ? listMovements({ from: dateWindow.from, to: dateWindow.to, kind, warehouseId, productId })
       : [],
+    profile.permissions.includes('precios.editar') ? listPendingCostChanges() : [],
   ]);
 
   const activeWarehouses = warehouses.filter((w) => w.isActive);
@@ -85,7 +87,7 @@ export default async function InventarioPage({
               context={context}
             />
           ),
-          productos: <ProductsView products={products} />,
+          productos: <ProductsView products={products} pendingCosts={pendingCosts} />,
         }}
       />
     </React.Suspense>

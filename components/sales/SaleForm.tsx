@@ -57,7 +57,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { PRICE_TIER_LABEL, type PriceTier } from '@/lib/catalogs/catalogs';
 import { MONEY_METHOD_LABEL, MONEY_METHODS, roundMoney } from '@/lib/finance/money';
 import { documentTotals, lineTotal, PRICE_SOURCE_LABEL } from '@/lib/finance/pricing';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
@@ -89,7 +88,6 @@ export type SaleCustomerOption = {
   businessName: string | null;
   phone: string | null;
   typeName: string;
-  priceTier: PriceTier;
   zoneName: string | null;
   creditLimit: number;
   creditDays: number;
@@ -430,8 +428,7 @@ export function SaleForm({
                 )}
                 {customer && (
                   <p className="text-muted-foreground mt-1.5 text-xs">
-                    {customer.typeName} · tarifa{' '}
-                    {PRICE_TIER_LABEL[customer.priceTier].toLowerCase()}
+                    {customer.typeName}
                     {customer.zoneName && ` · zona ${customer.zoneName}`}
                   </p>
                 )}

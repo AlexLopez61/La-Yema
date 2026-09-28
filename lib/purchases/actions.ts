@@ -26,13 +26,39 @@ const FIELD_BY_ERROR: Record<string, string> = {
   lines_required: 'lines',
 };
 
+/** Costo que la compra movió (para ofrecer «Ajustar precios»). */
+export type PurchaseCostChange = {
+  productId: string;
+  label: string;
+  from: number;
+  to: number;
+};
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+async function readCosts(supabase: Supabase, ids: string[]) {
+  const { data } = await supabase
+    .from('product_presentations')
+    .select('id, name, purchase_price, product_id, products ( name )')
+    .in('id', ids);
+  return new Map((data ?? []).map((p) => [p.id, p]));
+}
+
 /**
  * Registra una compra (RPC `receive_purchase`): compra y líneas, entradas al
  * inventario, precio de compra, historial de precios y egreso automático.
+ * Devuelve los costos que cambió (un costo que estaba en 0 no cuenta: no hay
+ * nada que trasladar a los precios).
  */
-export async function receivePurchaseAction(
-  input: PurchaseInput,
-): Promise<ActionResult<{ id: string; folio: string; total: number; qtyBase: number }>> {
+export async function receivePurchaseAction(input: PurchaseInput): Promise<
+  ActionResult<{
+    id: string;
+    folio: string;
+    total: number;
+    qtyBase: number;
+    costChanges: PurchaseCostChange[];
+  }>
+> {
   const auth = await requirePermission('compras.registrar');
   if (!auth.ok) return auth;
 
@@ -46,6 +72,8 @@ export async function receivePurchaseAction(
   }
 
   const supabase = await createClient();
+  const presentationIds = v.lines.map((l) => l.presentationId);
+  const before = await readCosts(supabase, presentationIds);
   const { data, error } = await supabase.rpc('receive_purchase', {
     payload: {
       supplier_id: v.supplierId,
@@ -71,6 +99,16 @@ export async function receivePurchaseAction(
       ? data
       : ({} as Record<string, Json | undefined>);
 
+  const after = await readCosts(supabase, presentationIds);
+  const costChanges = presentationIds.flatMap((id) => {
+    const from = Number(before.get(id)?.purchase_price ?? 0);
+    const now = after.get(id);
+    const to = Number(now?.purchase_price ?? 0);
+    return now && from > 0 && to !== from
+      ? [{ productId: now.product_id, label: `${now.products.name} · ${now.name}`, from, to }]
+      : [];
+  });
+
   revalidatePath('/compras');
   revalidatePath('/inventario');
   revalidatePath('/proveedores');
@@ -79,5 +117,6 @@ export async function receivePurchaseAction(
     folio: String(result.folio ?? ''),
     total: Number(result.total ?? 0),
     qtyBase: Number(result.qty_base ?? 0),
+    costChanges,
   });
 }

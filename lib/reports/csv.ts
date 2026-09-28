@@ -9,6 +9,7 @@ import {
   getIncomeExpense,
   getPurchasesReport,
   getReceivablesReport,
+  getSalesByCustomerType,
   getSalesByZone,
   getSalesSummary,
   getTopCustomers,
@@ -91,6 +92,18 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
           ...header.slice(1),
           ['Producto', 'Cantidad', 'Unidad', 'Ventas', 'Total vendido'],
           ...rows.map((p) => [p.product, p.qtyBase, p.baseUnit, p.sales, p.total]),
+        ],
+      };
+    }
+    case 'tipos-de-cliente': {
+      const rows = await getSalesByCustomerType(period);
+      return {
+        filename: `tipos-de-cliente_${span}.csv`,
+        rows: [
+          ['LA YEMA · Ventas por tipo de cliente'],
+          ...header.slice(1),
+          ['Tipo de cliente', 'Ventas', 'Clientes', 'Total vendido'],
+          ...rows.map((t) => [t.customerType, t.sales, t.customers, t.total]),
         ],
       };
     }

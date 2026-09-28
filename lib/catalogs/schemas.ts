@@ -10,7 +10,6 @@ export const catalogItemSchema = z.object({
     .trim()
     .min(2, 'Escribe un nombre de al menos 2 caracteres')
     .max(60, 'Máximo 60 caracteres'),
-  defaultPriceTier: z.enum(['general', 'mayoreo']).optional(),
   warehouseKind: z.enum(['bodega', 'vehiculo']).optional(),
 });
 

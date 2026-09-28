@@ -44,7 +44,6 @@ export async function loadSaleFormData(options: {
         businessName: c.businessName,
         phone: c.phone,
         typeName: c.customerTypeName,
-        priceTier: c.priceTier,
         zoneName: c.zoneName,
         creditLimit: c.creditLimit,
         creditDays: c.creditDays,

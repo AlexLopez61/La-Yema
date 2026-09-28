@@ -10,10 +10,7 @@ export async function listCatalogs(): Promise<Catalogs> {
     [
       supabase.from('warehouses').select('id, name, kind, is_active').order('name'),
       supabase.from('zones').select('id, name, is_active').order('name'),
-      supabase
-        .from('customer_types')
-        .select('id, name, is_active, default_price_tier')
-        .order('name'),
+      supabase.from('customer_types').select('id, name, is_active').order('name'),
       supabase
         .from('expense_categories')
         .select('id, name, is_active, is_system, code')
@@ -46,7 +43,6 @@ export async function listCatalogs(): Promise<Catalogs> {
         isActive: w.is_active,
         isSystem: false,
         code: null,
-        defaultPriceTier: null,
         warehouseKind: w.kind,
       })),
     ),
@@ -57,7 +53,6 @@ export async function listCatalogs(): Promise<Catalogs> {
         isActive: z.is_active,
         isSystem: false,
         code: null,
-        defaultPriceTier: null,
         warehouseKind: null,
       })),
     ),
@@ -68,7 +63,6 @@ export async function listCatalogs(): Promise<Catalogs> {
         isActive: t.is_active,
         isSystem: false,
         code: null,
-        defaultPriceTier: t.default_price_tier,
         warehouseKind: null,
       })),
     ),
@@ -79,7 +73,6 @@ export async function listCatalogs(): Promise<Catalogs> {
         isActive: c.is_active,
         isSystem: c.is_system,
         code: c.code,
-        defaultPriceTier: null,
         warehouseKind: null,
       })),
     ),
@@ -90,7 +83,6 @@ export async function listCatalogs(): Promise<Catalogs> {
         isActive: c.is_active,
         isSystem: c.is_system,
         code: c.code,
-        defaultPriceTier: null,
         warehouseKind: null,
       })),
     ),

@@ -24,6 +24,7 @@ export type ReportTab = (typeof REPORT_TABS)[number]['value'];
 export const REPORT_EXPORTS = [
   'ventas',
   'clientes',
+  'tipos-de-cliente',
   'productos',
   'zonas',
   'por-cobrar',
@@ -61,6 +62,15 @@ export type SalesSummary = {
 export type ZoneSales = {
   zoneId: string | null;
   zone: string;
+  total: number;
+  sales: number;
+  customers: number;
+};
+
+/** Ventas por el tipo que el cliente tiene hoy (`report_sales_by_customer_type`). */
+export type CustomerTypeSales = {
+  customerTypeId: string;
+  customerType: string;
   total: number;
   sales: number;
   customers: number;
@@ -154,6 +164,7 @@ export type ReportsData = {
   sales: SalesSummary;
   zones: ZoneSales[];
   customers: TopCustomer[];
+  customerTypes: CustomerTypeSales[];
   products: TopProduct[];
   receivables: ReceivablesReport | null;
   incomeExpense: IncomeExpenseReport | null;

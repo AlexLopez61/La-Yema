@@ -56,6 +56,8 @@ export type StockRow = {
   isActive: boolean;
   total: number;
   isLow: boolean;
+  /** URL firmada de la foto del producto; null = sin foto. */
+  imageUrl: string | null;
   /** warehouseId → cantidad (los almacenes sin movimientos no aparecen). */
   byWarehouse: Record<string, number>;
 };

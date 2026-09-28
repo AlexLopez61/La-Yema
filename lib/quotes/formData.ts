@@ -2,7 +2,6 @@ import 'server-only';
 
 import type { QuoteCustomerOption } from '@/components/quotes/QuoteForm';
 import type { CurrentProfile } from '@/lib/auth/session';
-import type { PriceTier } from '@/lib/catalogs/catalogs';
 import { listCustomers } from '@/lib/customers/queries';
 import { todayIsoEnMexico } from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
@@ -32,26 +31,18 @@ export async function loadQuoteFormData(keepCustomerId?: string): Promise<{
   customers: QuoteCustomerOption[];
   presentations: PresentationOption[];
   zones: { id: string; name: string }[];
-  customerTypes: { id: string; name: string; priceTier: PriceTier }[];
+  customerTypes: { id: string; name: string }[];
 }> {
   const supabase = await createClient();
   const [customers, products, zones, types] = await Promise.all([
     listCustomers(),
     listProducts(),
     listActiveZones(),
-    supabase
-      .from('customer_types')
-      .select('id, name, default_price_tier')
-      .eq('is_active', true)
-      .order('name'),
+    supabase.from('customer_types').select('id, name').eq('is_active', true).order('name'),
   ]);
   return {
     zones,
-    customerTypes: (types.data ?? []).map((t) => ({
-      id: t.id,
-      name: t.name,
-      priceTier: t.default_price_tier,
-    })),
+    customerTypes: (types.data ?? []).map((t) => ({ id: t.id, name: t.name })),
     customers: customers
       .filter((c) => c.isActive || c.id === keepCustomerId)
       .map((c) => ({
@@ -61,10 +52,10 @@ export async function loadQuoteFormData(keepCustomerId?: string): Promise<{
         businessName: c.businessName,
         phone: c.phone,
         typeName: c.customerTypeName,
-        priceTier: c.priceTier,
         address: c.address,
         mapsUrl: c.mapsUrl,
         zoneName: c.zoneName,
+        imageUrl: c.imageUrl,
       })),
     presentations: presentationOptions(products),
   };
@@ -165,7 +156,7 @@ export async function loadNewNote(
   customers: QuoteCustomerOption[];
   presentations: PresentationOption[];
   zones: { id: string; name: string }[];
-  customerTypes: { id: string; name: string; priceTier: PriceTier }[];
+  customerTypes: { id: string; name: string }[];
   canChangePrice: boolean;
   initialValues: QuoteFormValues;
   initialDelivery: NoteDeliveryInitial | null;

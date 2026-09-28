@@ -12,7 +12,7 @@ import {
 import { logActivity } from '@/lib/activity/log';
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requirePermission } from '@/lib/auth/requirePermission';
-import { CATALOG_META, type CatalogKind, type PriceTier } from '@/lib/catalogs/catalogs';
+import { CATALOG_META, type CatalogKind } from '@/lib/catalogs/catalogs';
 import { catalogItemSchema, type CatalogItemInput } from '@/lib/catalogs/schemas';
 import type { WarehouseKind } from '@/lib/inventory/model';
 import { createClient } from '@/lib/supabase/server';
@@ -27,7 +27,6 @@ async function insertItem(
   supabase: Supabase,
   kind: CatalogKind,
   name: string,
-  tier: PriceTier,
   warehouseKind: WarehouseKind,
 ): Promise<{ id: string | null; error: PgError }> {
   switch (kind) {
@@ -46,7 +45,7 @@ async function insertItem(
     case 'customer_types': {
       const { data, error } = await supabase
         .from('customer_types')
-        .insert({ name, default_price_tier: tier })
+        .insert({ name })
         .select('id')
         .single();
       return { id: data?.id ?? null, error };
@@ -77,7 +76,6 @@ async function updateItem(
   patch: {
     name?: string;
     is_active?: boolean;
-    default_price_tier?: PriceTier;
     warehouse_kind?: WarehouseKind;
   },
 ): Promise<{ found: boolean; error: PgError }> {
@@ -95,11 +93,7 @@ async function updateItem(
       res = await supabase.from('zones').update(base).eq('id', id).select('id');
       break;
     case 'customer_types':
-      res = await supabase
-        .from('customer_types')
-        .update({ ...base, default_price_tier: patch.default_price_tier })
-        .eq('id', id)
-        .select('id');
+      res = await supabase.from('customer_types').update(base).eq('id', id).select('id');
       break;
     case 'expense_categories':
       res = await supabase.from('expense_categories').update(base).eq('id', id).select('id');
@@ -120,9 +114,8 @@ export async function saveCatalogItemAction(
 
   const parsed = catalogItemSchema.safeParse(input);
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
-  const { kind, id, name, defaultPriceTier, warehouseKind } = parsed.data;
+  const { kind, id, name, warehouseKind } = parsed.data;
   const meta = CATALOG_META[kind];
-  const tier: PriceTier = defaultPriceTier ?? 'general';
   const whKind: WarehouseKind = warehouseKind ?? 'vehiculo';
 
   const supabase = await createClient();
@@ -130,7 +123,6 @@ export async function saveCatalogItemAction(
   if (id) {
     const { found, error } = await updateItem(supabase, kind, id, {
       name,
-      ...(meta.hasPriceTier ? { default_price_tier: tier } : {}),
       ...(meta.hasWarehouseKind ? { warehouse_kind: whKind } : {}),
     });
     if (error) {
@@ -148,7 +140,7 @@ export async function saveCatalogItemAction(
     return ok({ id });
   }
 
-  const { id: newId, error } = await insertItem(supabase, kind, name, tier, whKind);
+  const { id: newId, error } = await insertItem(supabase, kind, name, whKind);
   if (error || !newId) {
     const message = rpcErrorMessage(error);
     return error?.code === '23505' ? fail(message, { name: message }) : fail(message);

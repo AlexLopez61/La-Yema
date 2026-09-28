@@ -42,7 +42,13 @@ export default async function ReportesPage({
 
   const panels: Record<ReportTab, React.ReactNode> = {
     ventas: <SalesReportView sales={data.sales} range={range} />,
-    clientes: <CustomersReportView customers={data.customers} range={range} />,
+    clientes: (
+      <CustomersReportView
+        customers={data.customers}
+        customerTypes={data.customerTypes}
+        range={range}
+      />
+    ),
     productos: <ProductsReportView products={data.products} range={range} />,
     zonas: <ZonesReportView zones={data.zones} range={range} />,
     'por-cobrar': data.receivables && <ReceivablesReportView report={data.receivables} />,

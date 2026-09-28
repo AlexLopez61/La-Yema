@@ -7,6 +7,8 @@ import {
   type StockRow,
   type WarehouseRow,
 } from '@/lib/inventory/model';
+import { PRODUCT_BUCKET } from '@/lib/products/model';
+import { signedImageUrls } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 
@@ -40,7 +42,7 @@ export async function listStock(): Promise<StockRow[]> {
   const [products, totals, balances] = await Promise.all([
     supabase
       .from('products')
-      .select('id, folio, name, base_unit, min_stock, is_active')
+      .select('id, folio, name, base_unit, min_stock, is_active, image_path')
       .order('name', { ascending: true }),
     supabase.from('stock_totals').select('product_id, qty, is_low'),
     supabase.from('stock_balances').select('warehouse_id, product_id, qty'),
@@ -54,6 +56,11 @@ export async function listStock(): Promise<StockRow[]> {
       totalByProduct.set(t.product_id, { qty: Number(t.qty ?? 0), isLow: Boolean(t.is_low) });
     }
   }
+  // Fotos del catálogo (bucket privado): una sola tanda de URLs firmadas.
+  const imageUrls = await signedImageUrls(
+    PRODUCT_BUCKET,
+    (products.data ?? []).map((p) => p.image_path),
+  );
   const byProduct = new Map<string, Record<string, number>>();
   for (const b of balances.data ?? []) {
     if (!b.product_id || !b.warehouse_id) continue;
@@ -76,6 +83,7 @@ export async function listStock(): Promise<StockRow[]> {
         isActive: p.is_active,
         total: total?.qty ?? 0,
         isLow: total?.isLow ?? false,
+        imageUrl: p.image_path ? (imageUrls.get(p.image_path) ?? null) : null,
         byWarehouse: byProduct.get(p.id) ?? {},
       };
     })
