@@ -25,32 +25,38 @@
 ## M0 · Anatomía de página y tabs de módulo
 
 ```
-PageContainer (max-w 1700, p-6 md:p-8, space-y-6)
-├── Tabs del módulo (variante line)  ó  Toolbar (M1)      ← sin título de página
+PageContainer (max-w 1700, p-4 md:p-8, space-y-6)
+├── Tabs del módulo (variante line)                       ← sin título de página
 └── Contenido (entra con fade-in + slide-in-from-bottom-1)
+    └── Card de la lista, que abre con su encabezado (M1 · TableToolbar)
 ```
 
-- **Sin `PageHeader`** en módulos operativos: el sidebar ya nombra el módulo y la primera fila útil es la toolbar o los tabs. `PageHeader` (migaja + título + descripción) se reserva a Configuración y a páginas de detalle.
+- **Sin `PageHeader`** en módulos operativos: el sidebar ya nombra el módulo y la primera fila útil son los tabs o el encabezado de la tabla. `PageHeader` (migaja + título + descripción) se reserva a Configuración y a páginas de detalle.
 - **Tabs de módulo** (`Tabs variant="line"`): fila `border-b border-border-subtle`, triggers `px-3 py-2 text-sm`, activo en `text-text-primary` con subrayado `h-0.5 bg-foreground` que se desliza (`translateX` + `width` medidos, 300 ms; la última posición vive en memoria de módulo para que no salte al remontar). Contenido del tab con `animate-in fade-in-0 slide-in-from-bottom-1 duration-300`. Cada tab es `?tab=` en la URL. Tope: **siete** tabs; lo nuevo entra como card o como vista de un `SegmentedControl` dentro de un tab.
-- **Acción global del módulo** («+ Registrar ⌄», «Nueva cotización») a la derecha de los tabs o de la toolbar, azul, única.
-- El scroll vive en la página salvo en M2, donde vive dentro de la lista y del panel (`PageContainer className="flex h-full min-h-0 flex-col"`).
+- **Acción global del módulo** («+ Registrar ⌄», «Nueva nota») arriba a la derecha del encabezado de la tabla (junto al título), azul, única.
+- **En celular** (por debajo de `md`) no hay encabezado de vista: la página empieza pegada arriba y toda la navegación vive en la barra inferior. La primaria baja al pulgar: la acción del encabezado se esconde y su lugar lo toma el **«+» de `MobileTabBar`** (`docs/01-sistema.md` §8), que abre la hoja de acciones con la del módulo en pantalla encabezando la lista. Así sigue habiendo un solo relleno azul. Una vista que pone su propia barra fija abajo (Mi ruta, los M7) llama a `useClaimMobileBar()` y la de navegación se retira.
+- El scroll vive en la página salvo en M2, donde vive dentro de la lista y del panel (`PageContainer className="flex h-full min-h-0 flex-col"`). En celular la ficha de M2 sale a pantalla completa y su scroll es el de la pantalla (pedido de Alex, 27/09/2026).
 
 ## M1 · Lista plana (estilo deployments)
 
 ```
-Toolbar fuera del marco
-  [🔍 Buscar…            F] [Todo | Abiertas | Cerradas]  [Estado ▾] [Tipo ▾]      [+ Nueva]
 Card nivel 3
-  ├── Encabezado  text-xs text-text-tertiary h-9, sin fondo
+  ├── Encabezado de la tabla (TableToolbar), dentro de la tarjeta
+  │     Pedidos                                                      [+ Nueva nota]
+  │     [🔍 Buscar…            F] [‹ septiembre 2026 ›] [Filtros 2 ▾]
+  │     (Cliente: Abarrotes Ruiz ×) (Zona: Centro ×)
+  │     ((Abiertos · 12)) Por confirmar · 3   Por entregar · 4   …      ← vidrio
+  │     Lo que falta por hacer: cotizado, por entregar o por cobrar.
+  ├── Encabezado de columnas  text-xs text-text-tertiary h-9, sin fondo
   ├── Filas       min-h-16 (o h-10 fijo en listas cortas), zebra, hover tinte, cursor-pointer
   └── Pie         conteo · totales · «Cargar anteriores»
 ```
 
-- **Toolbar**: controles sueltos sobre el fondo, `flex flex-wrap items-center gap-2`. Buscador `Input` con `Search` a la izquierda y `Kbd` `F` a la derecha (atajo de teclado real); `SegmentedControl variant="switch" className="w-auto"` con conteos para el pipeline; `FilterSelect` (label, `allLabel`, opciones con avatar o tag opcional) para cada dimensión; `Button` primario (azul) con `Plus` al final. Los filtros viven en la URL.
+- **Encabezado de la tabla** (`TableToolbar`, Alex 27/09/2026; nació en Pedidos y hoy lo usan todas las listas): `border-b border-border-subtle space-y-4 p-4` como primer hijo de la tarjeta. En orden: (1) título del módulo (`h2 text-base font-medium`) y la única primaria azul a la derecha —sin título cuando la pantalla ya lo dice en su `PageHeader`—; (2) buscador `Input` recesado (`bg-recessed h-9 rounded-lg border-transparent`) con `Search` a la izquierda y `Kbd` `F` a la derecha (atajo real; con texto escrito la tecla cede su lugar al botón de borrar), el periodo (`MonthPicker` / `DateRangePicker` con `className="h-9"`) y **«Filtros»** (`outline h-9 rounded-lg` con `SlidersHorizontal` y el conteo de los aplicados) que abre un `Popover` de 320 px con un `FilterSelect` / `FilterCombobox` por dimensión, en vertical; (3) chips de los filtros aplicados, que se quitan al tocarlos; (4) selector de vistas o colas (`SegmentedControl variant="glass"`, con conteos); (5) línea de ayuda `text-xs text-text-tertiary` de la vista activa. **En celular** (Alex 28/09/2026) el orden cambia: el buscador toma el renglón entero, el periodo el suyo, y el selector de vistas comparte el último con «Filtros» —el selector a la izquierda con `grow basis-0`, «Filtros» anclado a la derecha con `ml-auto`—; si al selector no le alcanza lo que le queda, cae él solo a lista desplegable. Desde `sm` todo vuelve a como estaba: «Filtros» en la fila del buscador y el selector en su propio renglón completo. Todo es opcional y los filtros viven en la URL. Ningún módulo repite estas clases: se pasa contenido al `TableToolbar`.
 - **Card**: `DETAIL_CARD_CLASS` (nivel 3). Encabezado `TABLE_HEAD_CLASS` (grid con las mismas columnas que la fila). Fila `tableRowClass(selected, zebra)`: grid, `px-4`, `border-b border-border-subtle`, `hover:bg-row-hover`, zebra `bg-bg-base`. Pie `TableFooter`.
 - **Columna principal** con avatar o `IconCircle` + nombre `font-medium` + subline `text-xs text-text-tertiary` (tipo · «Creado el dd/MM/yyyy por Nombre»). Estado como punto + texto (`text-*-text`), no como badge, cuando hay una columna de estado. Montos a la derecha `tabular-nums`. Folios en `font-mono text-xs`.
 - **Altura fija** de la celda principal (`h-10`) y del encabezado (`h-5`) cuando la tabla se comprime en M2, para que no brinque.
-- Vista de tarjetas o Kanban como alternativa: mismo `SegmentedControl` switch a la derecha de la toolbar.
+- Vista de tarjetas o Kanban como alternativa: un segmento más del mismo selector de vistas del encabezado.
 
 ## M2 · Lista + ficha en panel (`HybridSplit`)
 
@@ -61,11 +67,12 @@ Card nivel 3
 ```
 
 - **Dos cards independientes** separadas por `gap-4`: la lista y el panel (`rounded-2xl`, sin borde ni sombra, fondo sólido `bg-bg-overlay` = `muted`, el mismo tono de la fila seleccionada). Ningún contenedor común con borde.
-- **Anchos**: lista `calc(100cqw − 396px)` (xl: −436) y panel `380px` (xl: `420px`); con `wide` la lista se comprime a `clamp(300px, 36cqw, 420px)` y el panel toma el resto (fichas grandes). Transición de 300 ms en `width`, `opacity`, `visibility`; el panel entra desde 12 px a la derecha. `lg:sticky top-4` para que la ficha acompañe el scroll de la lista.
-- **Identidad**: `panelKey` remonta la entrada (`fade-in slide-in-from-bottom-2`) al cambiar de selección; el último detalle se retiene durante la salida.
+- **Anchos**: lista `calc(100cqw − 396px)` (xl: −436) y panel `380px` (xl: `420px`); con `wide` la lista se comprime a `clamp(300px, 36cqw, 420px)` y el panel toma el resto (fichas grandes). Transición de 300 ms en `width`, `opacity`, `visibility`; el panel entra desde 12 px a la derecha y sale igual, de lado y desvaneciéndose. El contenido de la ficha lleva su ancho fijo (380/420 px, o en `wide` el que deja la lista, calculado contra el `@container`): nunca se recompone mientras el panel se encoge, así que la ficha no crece hacia abajo al cerrar. `lg:sticky top-4` para que la ficha acompañe el scroll de la lista.
+- **Identidad**: `panelKey` remonta la entrada (`fade-in slide-in-from-right-2`, de lado como el panel) al cambiar de selección; el último detalle se retiene durante la salida.
 - **Estado en la URL**: `?ver=<id>`. Dos variantes: (a) selección en cliente con `useShallowSearchParam('ver')` (pushState, sin navegación) cuando la ficha se arma con datos ya cargados; (b) server-driven, `page.tsx` valida el id y renderiza la ficha en `<Suspense key={id} fallback={<DetailSkeleton/>}>` cuando la ficha necesita queries propias. `/módulo/[id]` redirige a `?ver=`.
 - **Fila seleccionada**: `bg-bg-elevated` + `SelectedStripe`, sin sombra. Con el panel abierto la tabla oculta columnas secundarias y conserva la principal + monto.
 - **Cerrar**: chevron `›` en la toolbar del panel (`PanelCloseControl`); en móvil «← Volver». Sin cierre por clic fuera. En móvil lista y panel se alternan.
+- **En celular** (por debajo de `lg`) la ficha **es la pantalla**: el envoltorio del panel pasa a `fixed inset-0 z-40` con `shadow-lg` —la sombra de overlay del kit, para que se lea por encima de la lista mientras se desliza— y entra y sale deslizándose por la derecha (`translate-x-full` ↔ `translate-x-0`, 300 ms). **`translate` tiene que estar en la lista de `transition-property`**: en Tailwind v4 los utilitarios `translate-x-*` escriben la propiedad `translate`, no `transform`, así que una transición que solo nombraba `transform` no animaba nada y el panel saltaba en un cuadro (Alex 28/09/2026); por lo mismo el arrastre escribe `translate` y no `transform`, o al soltar se sumaban las dos y brincaba. La lista se queda montada detrás (ya no `hidden`: así conserva su posición de scroll y se ve durante el deslizamiento) con `inert` mientras la ficha está abierta. La barra inferior se retira (`useClaimMobileBar(open)`): la ficha manda en toda la pantalla y su primaria vuelve a ser la única azul. Se sale de tres maneras: «Volver», el botón atrás del navegador (la ficha vive en `?ver=`) y **arrastrándola con el dedo hacia la derecha** (`useSwipeToDismiss`: `touch-action: pan-y` deja el scroll vertical al navegador, el eje se decide en los primeros 8 px y con la duda gana el scroll; cierra al pasar el 30 % del ancho o con un empujón corto y rápido). Pedido de Alex, 27/09/2026.
 - Los tabs del módulo con el panel abierto cambian la lista (`?tab=`) sin perder `?ver=` si la selección sigue siendo válida.
 - **No hay** riel de avatares ni modo teatro: si una ficha no cabe en 420 px, usa `wide`; si tampoco, es una entidad raíz y va en página (M4).
 
@@ -73,20 +80,22 @@ Card nivel 3
 
 ```
 DetailPanelFrame onClose actions={<SplitActionButton primary menu/>}
-├── toolbar sticky con vidrio (PANEL_GLASS_TOP_CLASS): ‹cerrar          [Acción | ⌄]
+├── cápsula de liquid glass sticky: ‹cerrar                   [Acción | ⌄]
 ├── PanelHero (nivel 0 sobre el gris)
 │   ├── PanelHeroHead lead={IconCircle | Avatar} title subtitle badges
 │   ├── PanelTile label value sub     ← monto text-3xl font-medium tabular-nums, shadow-md
 │   ├── rejilla de PanelField (2 col desde @xs, 3 desde @3xl)
 │   └── PanelFoot: «Registrado por {avatar} Nombre · fecha»
 ├── PanelSubCard title action …  (Relación · Comprobante · Notas · Historial)
-└── vidrio inferior (PANEL_GLASS_BOTTOM_CLASS), pb-16
+└── (abajo no hay nada: el contenido llega al borde)
 ```
 
-- **Toolbar**: única excepción sancionada de glass (degradado de 5 paradas tintado con `--color-bg-elevated` + `backdrop-blur-[2px]` + máscara), sticky dentro del `AutoHideScrollArea`; cerrar a la izquierda, a la derecha **una** primaria azul con el resto de acciones detrás del chevron. Prioridad de la primaria: la acción que el usuario puede ejecutar ahora (Editar › Cobrar / Pagar › Ver origen › Solicitar corrección). Sin primaria posible, un `⋯` ghost abre el menú.
+- **Toolbar**: cápsula de **liquid glass** (Alex 27/09/2026), hermana del encabezado de la vista: `.liquid-glass` + `LiquidGlassRefraction` con su propio `filterId` (`useId`, porque el filtro se calcula a la medida del elemento), `h-12` con el **radio de las cards** (`rounded-2xl`, no la cápsula del shell), sticky a 8 px del borde dentro del `AutoHideScrollArea` —y también a 8 px en reposo, para que no brinque al pegarse— con 24 px de aire debajo, más de los 16 que separan las cards entre sí: así se lee como encabezado y no como una tarjeta más. El contenido pasa POR DETRÁS al scrollear. Antes era un degradado sólido (`PANEL_GLASS_TOP_CLASS`, ya borrado). Cerrar a la izquierda, a la derecha **una** primaria azul con el resto de acciones detrás del chevron. Prioridad de la primaria: la acción que el usuario puede ejecutar ahora (Editar › Cobrar / Pagar › Ver origen › Solicitar corrección). Sin primaria posible, un `⋯` ghost abre el menú.
 - **Hero** plano (`bg-bg-surface rounded-lg`, sin borde): franja de identidad con el mismo icono de la fila, título `text-sm font-semibold`, subtitle terciario, badges de estado (`Badge tone`). El **tile** de valor principal va sin sombra, con `rounded-2xl`, dentro del hero. La rejilla de campos usa `PanelField` (label `text-xs` secundaria, valor `text-sm`). Pie de auditoría siempre.
 - **Sub-cards** planas con título `text-sm font-semibold` y acción a la derecha («Ver … ↗», «Subir»). Avisos (posible duplicado, saldo) entre el hero y las sub-cards.
+- **Abajo no hay nada** (Alex 27/09/2026): se quitó el degradado del pie (`PANEL_GLASS_BOTTOM_CLASS`) y el `pb-16` que le hacía sitio. El contenido sigue hasta el borde y termina con el mismo aire que los lados, más el área segura del teléfono.
 - **Container queries**: desde `@2xl/<containerName>` la franja de identidad pasa a una línea y tile + rejilla van lado a lado; las sub-cards a dos columnas.
+- **Celular** (por debajo de `lg`, Alex 27/09/2026): como la ficha ocupa la pantalla entera (M2), su scroll interno ES el de la pantalla y ya no se siente una caja dentro de otra. La altura la da la cadena flex (`max-lg:h-full` desde el envoltorio hasta el viewport), no un `max-h` de 70vh; el toolbar sticky se queda arriba del todo y `overscroll-contain` evita que el gesto siga de largo en la lista de atrás. El pie reserva el área segura del teléfono.
 - Montos con la regla del libro (`01-sistema` §10).
 
 ## M4 · Ficha en página (encabezado "project page")
@@ -122,6 +131,7 @@ grid gap-4 (12 col opcional)
 - Gráficas: el color sigue a la entidad (misma tarjeta, misma rebanada, misma fila); leyenda clicable con punto + nombre + % + valor; la identidad nunca depende solo del color; con menos de dos series no se pinta la dona. Sin animación, sin trazo.
 - KPI clicable = filtro de la bandeja de abajo; sube un nivel en hover.
 - Sin `PageHeader`; tabs o «+ Registrar» arriba.
+- **En celular**: los KPI pasan a rejilla de dos (`grid grid-cols-2 gap-3 md:flex md:flex-wrap`) con el valor a `text-xl` y el detalle a dos líneas, así los seis caben en tres filas; la fila de accesos rápidos se esconde (`hidden md:flex`) porque sus acciones son la hoja del «+»; y «Por cerrar» va antes de los medidores, que es lo accionable.
 
 ## M6 · Alta en drawer
 
