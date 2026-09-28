@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * M1 · Lista plana (estilo deployments): toolbar fuera del marco + card nivel
- * 3 con la tabla + `TableFooter` con conteo y total. El buscador (atajo «F»)
- * y los filtros filtran de verdad las filas.
+ * M1 · Lista plana (estilo deployments): card nivel 3 que abre con su
+ * encabezado (`TableToolbar`), sigue con la tabla y cierra con `TableFooter`
+ * (conteo y total). El buscador (atajo «F») y los filtros filtran de verdad
+ * las filas.
  */
 
 import { DetailCard } from '@/components/shared/DetailCard';
@@ -16,8 +17,8 @@ export function FlatListDemo() {
   const filters = useOrderFilters();
   return (
     <div className="space-y-4">
-      <OrdersToolbar filters={filters} shortcut />
       <DetailCard className="overflow-hidden">
+        <OrdersToolbar filters={filters} shortcut />
         <OrdersTableHead density="full" />
         {filters.filtered.length === 0 ? (
           <OrdersEmpty />

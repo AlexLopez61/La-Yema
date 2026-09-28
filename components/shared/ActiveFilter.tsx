@@ -14,7 +14,11 @@ export function matchesActiveVista(vista: ActiveVista, isActive: boolean): boole
   return vista === 'todos' ? true : isActive === (vista === 'activos');
 }
 
-/** Selector Activos · Inactivos · Todos con conteos (toolbar M1). */
+/**
+ * Selector Activos · Inactivos · Todos con conteos. Va en el `views` del
+ * `TableToolbar`, con la misma pastilla de vidrio que las colas de Pedidos
+ * (Alex 27/09/2026).
+ */
 export function ActiveFilter({
   vista,
   counts,
@@ -31,8 +35,8 @@ export function ActiveFilter({
   ];
   return (
     <SegmentedControl
-      variant="switch"
-      className="w-auto"
+      variant="glass"
+      className="w-max"
       aria-label="Vista"
       options={options}
       value={vista}

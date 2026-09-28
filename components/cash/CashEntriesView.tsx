@@ -2,10 +2,11 @@
 
 /**
  * Ingresos y egresos (Más) · M1 lista plana para UN tipo (`kind`), como tab
- * del módulo (M0): toolbar con periodo cerrado (M12, `MonthPicker`), categoría
- * y forma de pago, los tres server-driven en la URL (`?desde&hasta&preset&
- * categoria&forma`, conservando `?tab=`), y primaria «Registrar ingreso» /
- * «Registrar egreso» (drawer M6) con `*.registrar`. Cada fila abre el detalle
+ * del módulo (M0). El encabezado de la tabla es el `TableToolbar` compartido:
+ * periodo cerrado (M12, `MonthPicker`) y, en el popover, categoría y forma de
+ * pago; los tres server-driven en la URL (`?desde&hasta&preset&categoria&forma`,
+ * conservando `?tab=`), con primaria «Registrar ingreso» / «Registrar egreso»
+ * (drawer M6) con `*.registrar`. Cada fila abre el detalle
  * en `DetailModal` (`?ver=`); un movimiento manual vigente y fuera de corte se
  * anula desde ahí (`VoidEntryModal`). Los automáticos (venta, compra, merma)
  * son de solo lectura. Los anulados siguen a la vista pero no suman.
@@ -26,6 +27,7 @@ import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter, tableRowClass } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { MonthPicker } from '@/components/shared/MonthPicker';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -210,6 +212,20 @@ export function CashEntriesView({
     value: m,
     label: MONEY_METHOD_LABEL[m],
   }));
+  const applied = [
+    {
+      key: 'categoria',
+      label: 'Categoría',
+      text: categoryOptions.find((o) => o.value === filters.categoryId)?.label,
+      clear: () => setFilter('categoria', undefined),
+    },
+    {
+      key: 'forma',
+      label: 'Forma de pago',
+      text: methodOptions.find((o) => o.value === filters.method)?.label,
+      clear: () => setFilter('forma', undefined),
+    },
+  ];
 
   const selected = ver ? entries.find((e) => e.id === ver) : undefined;
   const active = entries.filter(isActiveEntry);
@@ -235,36 +251,38 @@ export function CashEntriesView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <MonthPicker value={filters.range} onChange={setRange} />
-        <FilterSelect
-          label="Categoría"
-          allLabel="Todas"
-          options={categoryOptions}
-          value={filters.categoryId}
-          onChange={(v) => setFilter('categoria', v)}
-        />
-        <FilterSelect
-          label="Forma de pago"
-          allLabel="Todas"
-          options={methodOptions}
-          value={filters.method}
-          onChange={(v) => setFilter('forma', v)}
-        />
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Limpiar filtros
-          </Button>
-        )}
-        {canRegister && <div className="ml-auto">{registerButton('default')}</div>}
-      </div>
-
       <div
         className={cn(
           DETAIL_CARD_CLASS,
           'animate-in fade-in-0 slide-in-from-bottom-1 flex flex-col overflow-hidden duration-300 ease-out motion-reduce:animate-none',
         )}
       >
+        <TableToolbar
+          title={isIncome ? 'Ingresos' : 'Egresos'}
+          action={canRegister ? registerButton('default') : undefined}
+          controls={<MonthPicker value={filters.range} onChange={setRange} className="h-9" />}
+          filtersTitle={`Filtros de ${labels.plural}`}
+          filters={
+            <>
+              <FilterSelect
+                label="Categoría"
+                allLabel="Todas"
+                options={categoryOptions}
+                value={filters.categoryId}
+                onChange={(v) => setFilter('categoria', v)}
+              />
+              <FilterSelect
+                label="Forma de pago"
+                allLabel="Todas"
+                options={methodOptions}
+                value={filters.method}
+                onChange={(v) => setFilter('forma', v)}
+              />
+            </>
+          }
+          applied={applied}
+        />
+
         <div className={cn(TABLE_HEAD_CLASS, GRID)}>
           <span className="h-5 leading-5">Concepto</span>
           <span className="hidden h-5 leading-5 md:block">Fecha</span>

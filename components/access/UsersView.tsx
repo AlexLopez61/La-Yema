@@ -1,15 +1,16 @@
 'use client';
 
 /**
- * Configuración › Usuarios · M2 lista + ficha en panel (`?ver=`), toolbar M1
- * (buscador con atajo F, vista Activos · Inactivos · Todos, filtro de rol) y
- * alta/edición en drawer M6. Solo se ofrecen acciones sobre usuarios de nivel
- * inferior al propio; el servidor y SQL lo vuelven a verificar.
+ * Configuración › Usuarios · M2 lista + ficha en panel (`?ver=`) y alta/edición
+ * en drawer M6. El encabezado de la tabla es el `TableToolbar` compartido (sin
+ * título, porque el `PageHeader` ya lo dice): buscador con F, rol en el popover
+ * y vista Activos · Inactivos · Todos. Solo se ofrecen acciones sobre usuarios
+ * de nivel inferior al propio; el servidor y SQL lo vuelven a verificar.
  */
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, SearchX, UserRound } from 'lucide-react';
+import { Plus, SearchX, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { UserDetailPanel } from '@/components/access/UserDetailPanel';
@@ -27,11 +28,10 @@ import {
 } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import type { UserRow } from '@/lib/access/queries';
 import { setUserActiveAction } from '@/lib/access/users.actions';
@@ -46,12 +46,6 @@ const VISTAS: Vista[] = ['activos', 'inactivos', 'todos'];
 const GRID_FULL =
   'grid-cols-[minmax(0,1fr)_112px] lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_112px]';
 const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_112px]';
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
 
 export function StatusDot({ active }: { active: boolean }) {
   return (
@@ -102,7 +96,6 @@ export function UsersView({
   const [resetTarget, setResetTarget] = React.useState<UserRow | null>(null);
   const [deactivateTarget, setDeactivateTarget] = React.useState<UserRow | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const searchRef = React.useRef<HTMLInputElement>(null);
 
   // Roles que este usuario puede asignar: solo de nivel inferior al suyo.
   const assignableRoles = React.useMemo(
@@ -115,19 +108,6 @@ export function UsersView({
     (u: UserRow) => u.id !== me.id && u.roleLevel > me.roleLevel,
     [me.id, me.roleLevel],
   );
-
-  React.useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'f' && e.key !== 'F') return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isTypingTarget(e.target)) return;
-      e.preventDefault();
-      searchRef.current?.focus();
-      searchRef.current?.select();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   const needle = query.trim().toLowerCase();
   const base = users.filter((u) => {
@@ -154,6 +134,15 @@ export function UsersView({
     { value: 'todos', label: `Todos · ${counts.todos}` },
   ];
   const roleOptions: FilterOption[] = roles.map((r) => ({ value: r.id, label: r.name }));
+
+  const applied = [
+    {
+      key: 'rol',
+      label: 'Rol',
+      text: roleOptions.find((o) => o.value === rol)?.label,
+      clear: () => setRol(null),
+    },
+  ];
 
   function clearFilters() {
     setQ(null, { replace: true, clear: ['rol', 'vista'] });
@@ -183,60 +172,51 @@ export function UsersView({
         description="Cuentas de acceso y el rol de cada persona. Solo puedes gestionar usuarios de nivel inferior al tuyo."
       />
 
-      {/* Toolbar (M1) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
-          <Search
-            aria-hidden
-            className="text-text-tertiary pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <Input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQ(e.target.value, { replace: true })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Buscar por nombre o correo…"
-            aria-label="Buscar usuarios"
-            className="bg-bg-surface h-8 pr-9 pl-8"
-          />
-          <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-        </div>
-        <SegmentedControl
-          variant="switch"
-          className="w-auto"
-          aria-label="Vista"
-          options={vistaOptions}
-          value={vista}
-          onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
-        />
-        <FilterSelect
-          label="Rol"
-          allLabel="Todos"
-          options={roleOptions}
-          value={rol ?? undefined}
-          onChange={(v) => setRol(v ?? null)}
-        />
-        {canCreate && (
-          <Button
-            size="sm"
-            className="ml-auto"
-            onClick={() => setSheet({ open: true, user: null })}
-          >
-            <Plus className="size-3.5" strokeWidth={1.5} />
-            Nuevo usuario
-          </Button>
-        )}
-      </div>
-
       {/* Lista + ficha (M2) */}
       <HybridSplit
+        onClose={() => setVer(null)}
         open={open}
         panelKey={selected?.id ?? null}
         list={
           <>
+            <TableToolbar
+              action={
+                canCreate ? (
+                  <Button size="sm" onClick={() => setSheet({ open: true, user: null })}>
+                    <Plus className="size-3.5" strokeWidth={1.5} />
+                    Nuevo usuario
+                  </Button>
+                ) : undefined
+              }
+              search={{
+                value: query,
+                onChange: (v) => setQ(v, { replace: true }),
+                placeholder: 'Buscar por nombre o correo…',
+                ariaLabel: 'Buscar usuarios',
+              }}
+              filtersTitle="Filtros de usuarios"
+              filters={
+                <FilterSelect
+                  label="Rol"
+                  allLabel="Todos"
+                  options={roleOptions}
+                  value={rol ?? undefined}
+                  onChange={(v) => setRol(v ?? null)}
+                />
+              }
+              applied={applied}
+              views={
+                <SegmentedControl
+                  variant="glass"
+                  className="w-max"
+                  aria-label="Vista"
+                  options={vistaOptions}
+                  value={vista}
+                  onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
+                />
+              }
+            />
+
             <div className={cn(TABLE_HEAD_CLASS, grid)}>
               <span className="h-5 leading-5">Usuario</span>
               <span className={cn('h-5 leading-5', secondary)}>Rol</span>

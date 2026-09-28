@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * Existencias (tab de Inventario) · M1 lista plana: toolbar (buscador con F,
- * Todos · Bajo inventario, «Registrar ⌄») + card nivel 3 con la tabla
- * producto × almacén, total y aviso de bajo inventario. Cantidades en unidad
+ * Existencias (tab de Inventario) · M1 lista plana. El encabezado de la tabla
+ * es el `TableToolbar` compartido (buscador con F, Todos · Bajo inventario y
+ * «Registrar ⌄»), y debajo la tabla producto × almacén, total y aviso de bajo
+ * inventario. Cantidades en unidad
  * base, con su equivalencia en presentaciones («= 18 cajas o 222 conos»). Las
  * camionetas no guardan inventario: solo salen como columna si todavía tienen
  * algo. Cada fila lleva a los movimientos de ese producto.
@@ -12,19 +13,17 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { Boxes, Egg, Search, SearchX } from 'lucide-react';
+import { Boxes, Egg, SearchX } from 'lucide-react';
 
 import { InventoryActions } from '@/components/inventory/InventoryActions';
 import type { StockOperationContext } from '@/components/inventory/StockOperationSheet';
 import { EmptyState } from '@/components/patterns/EmptyState';
-import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
+import { DETAIL_CARD_CLASS, ImageCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter, tableRowClass } from '@/components/shared/DetailPanel';
-import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { formatNumber } from '@/lib/i18n/formatters';
 import type { StockRow, WarehouseRow } from '@/lib/inventory/model';
@@ -59,8 +58,6 @@ export function StockView({
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
   const vista: Vista = vistaParam === 'bajo' ? 'bajo' : 'todos';
   const query = q ?? '';
-  const searchRef = React.useRef<HTMLInputElement>(null);
-  useSearchShortcut(searchRef);
 
   const needle = query.trim().toLowerCase();
   const base = stock.filter(
@@ -91,38 +88,28 @@ export function StockView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search
-            aria-hidden
-            className="text-text-tertiary pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <Input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQ(e.target.value, { replace: true })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Buscar producto o folio…"
-            aria-label="Buscar existencias"
-            className="bg-bg-surface h-8 pr-9 pl-8"
-          />
-          <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-        </div>
-        <SegmentedControl
-          variant="switch"
-          className="w-auto"
-          aria-label="Vista"
-          options={vistaOptions}
-          value={vista}
-          onChange={(v) => setVistaParam(v === 'todos' ? null : v)}
-        />
-        <InventoryActions context={context} className="ml-auto" />
-      </div>
-
       <div className={cn(DETAIL_CARD_CLASS, 'flex flex-col overflow-hidden')}>
+        <TableToolbar
+          title="Existencias"
+          action={<InventoryActions context={context} />}
+          search={{
+            value: query,
+            onChange: (v) => setQ(v, { replace: true }),
+            placeholder: 'Buscar producto o folio…',
+            ariaLabel: 'Buscar existencias',
+          }}
+          views={
+            <SegmentedControl
+              variant="glass"
+              className="w-max"
+              aria-label="Vista"
+              options={vistaOptions}
+              value={vista}
+              onChange={(v) => setVistaParam(v === 'todos' ? null : v)}
+            />
+          }
+        />
+
         <div className="overflow-x-auto">
           <div className="lg:min-w-(--stock-min)" style={gridStyle}>
             <div className={cn(TABLE_HEAD_CLASS, GRID)}>
@@ -184,7 +171,12 @@ export function StockView({
                     className={cn('w-full', tableRowClass(false, i % 2 === 1), GRID)}
                   >
                     <span className="flex min-h-10 min-w-0 items-center gap-3 py-2">
-                      <IconCircle icon={Egg} tone={s.isLow ? 'warning' : 'neutral'} />
+                      <ImageCircle
+                        src={s.imageUrl}
+                        alt={`Foto de ${s.name}`}
+                        icon={Egg}
+                        tone={s.isLow ? 'warning' : 'neutral'}
+                      />
                       <span className="min-w-0">
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="text-text-primary truncate text-sm font-medium">

@@ -1,21 +1,22 @@
 'use client';
 
 /**
- * Clientes · M1 toolbar (buscador con F, Activos · Inactivos · Todos, filtros
- * de tipo y zona, primaria «Nuevo cliente» solo con `clientes.crear`) + M2
- * lista + ficha en panel (`?ver=`) con `HybridSplit`.
+ * Clientes · M2 lista + ficha en panel (`?ver=`) con `HybridSplit`. El
+ * encabezado de la tabla es el `TableToolbar` compartido: buscador con F,
+ * filtros de tipo y zona en el popover, Activos · Inactivos · Todos y la
+ * primaria «Nuevo cliente» solo con `clientes.crear`.
  */
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, SearchX, UserRoundX, Users } from 'lucide-react';
+import { Plus, SearchX, UserRoundX, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { CustomerDetailPanel } from '@/components/customers/CustomerDetailPanel';
 import { CustomerFormSheet } from '@/components/customers/CustomerFormSheet';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
-import { CustomerPriceSheet } from '@/components/pricing/CustomerPriceSheet';
+import { CustomerPricesSheet } from '@/components/pricing/CustomerPricesSheet';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
 import {
   ActiveFilter,
@@ -32,17 +33,15 @@ import {
 } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
-import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import type { CatalogItem } from '@/lib/catalogs/catalogs';
 import { setCustomerActiveAction } from '@/lib/customers/actions';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { formatCurrency } from '@/lib/i18n/formatters';
-import type { CustomerPriceRow, PresentationOption } from '@/lib/pricing/model';
+import type { CustomerPrice, PresentationOption } from '@/lib/pricing/model';
 import { cn } from '@/lib/utils';
 
 const GRID_FULL =
@@ -59,9 +58,9 @@ export function CustomersView({
   customers: CustomerRow[];
   customerTypes: CatalogItem[];
   zones: CatalogItem[];
-  /** Precios especiales de todos los clientes (vacío sin `precios.ver`). */
-  prices: CustomerPriceRow[];
-  /** Presentaciones activas para el drawer de precio especial. */
+  /** Precios propios de todos los clientes (vacío sin `precios.ver`). */
+  prices: CustomerPrice[];
+  /** Presentaciones activas (vacío sin `precios.ver`). */
   presentations: PresentationOption[];
 }) {
   const router = useRouter();
@@ -94,12 +93,9 @@ export function CustomersView({
   const [priceSheet, setPriceSheet] = React.useState<{
     open: boolean;
     customer: { id: string; name: string } | null;
-    price: CustomerPriceRow | null;
-  }>({ open: false, customer: null, price: null });
+  }>({ open: false, customer: null });
   const [deactivateTarget, setDeactivateTarget] = React.useState<CustomerRow | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const searchRef = React.useRef<HTMLInputElement>(null);
-  useSearchShortcut(searchRef);
 
   const needle = query.trim().toLowerCase();
   const base = customers.filter((c) => {
@@ -126,6 +122,21 @@ export function CustomersView({
   const typeOptions: FilterOption[] = customerTypes.map((t) => ({ value: t.id, label: t.name }));
   const zoneOptions: FilterOption[] = zones.map((z) => ({ value: z.id, label: z.name }));
 
+  const applied = [
+    {
+      key: 'tipo',
+      label: 'Tipo',
+      text: typeOptions.find((o) => o.value === tipo)?.label,
+      clear: () => setTipo(null),
+    },
+    {
+      key: 'zona',
+      label: 'Zona',
+      text: zoneOptions.find((o) => o.value === zona)?.label,
+      clear: () => setZona(null),
+    },
+  ];
+
   function clearFilters() {
     setQ(null, { replace: true, clear: ['tipo', 'zona', 'vista'] });
   }
@@ -148,65 +159,60 @@ export function CustomersView({
 
   return (
     <PageContainer>
-      {/* Toolbar (M1) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search
-            aria-hidden
-            className="text-text-tertiary pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <Input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQ(e.target.value, { replace: true })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Buscar por nombre, negocio, teléfono o folio…"
-            aria-label="Buscar clientes"
-            className="bg-bg-surface h-8 pr-9 pl-8"
-          />
-          <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-        </div>
-        <ActiveFilter
-          vista={vista}
-          counts={counts}
-          onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
-        />
-        <FilterSelect
-          label="Tipo"
-          allLabel="Todos"
-          options={typeOptions}
-          value={tipo ?? undefined}
-          onChange={(v) => setTipo(v ?? null)}
-        />
-        <FilterSelect
-          label="Zona"
-          allLabel="Todas"
-          options={zoneOptions}
-          value={zona ?? undefined}
-          onChange={(v) => setZona(v ?? null)}
-        />
-        {canCreate && (
-          <Button
-            size="sm"
-            className="ml-auto"
-            onClick={() => setSheet({ open: true, customer: null })}
-          >
-            <Plus className="size-3.5" strokeWidth={1.5} />
-            Nuevo cliente
-          </Button>
-        )}
-      </div>
-
       {/* Lista + ficha (M2) */}
       <HybridSplit
+        onClose={() => setVer(null)}
         open={open}
         panelKey={selected?.id ?? null}
         wide
         list={
           <>
+            <TableToolbar
+              title="Clientes"
+              actionInBar
+              action={
+                canCreate ? (
+                  <Button size="sm" onClick={() => setSheet({ open: true, customer: null })}>
+                    <Plus className="size-3.5" strokeWidth={1.5} />
+                    Nuevo cliente
+                  </Button>
+                ) : undefined
+              }
+              search={{
+                value: query,
+                onChange: (v) => setQ(v, { replace: true }),
+                placeholder: 'Buscar por nombre, negocio, teléfono o folio…',
+                ariaLabel: 'Buscar clientes',
+              }}
+              filtersTitle="Filtros de clientes"
+              filters={
+                <>
+                  <FilterSelect
+                    label="Tipo"
+                    allLabel="Todos"
+                    options={typeOptions}
+                    value={tipo ?? undefined}
+                    onChange={(v) => setTipo(v ?? null)}
+                  />
+                  <FilterSelect
+                    label="Zona"
+                    allLabel="Todas"
+                    options={zoneOptions}
+                    value={zona ?? undefined}
+                    onChange={(v) => setZona(v ?? null)}
+                  />
+                </>
+              }
+              applied={applied}
+              views={
+                <ActiveFilter
+                  vista={vista}
+                  counts={counts}
+                  onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
+                />
+              }
+            />
+
             <div className={cn(TABLE_HEAD_CLASS, grid)}>
               <span className="h-5 leading-5">Cliente</span>
               <span className={cn('h-5 leading-5', secondary)}>Tipo</span>
@@ -261,7 +267,12 @@ export function CustomersView({
                   >
                     {isSelected && <SelectedStripe />}
                     <span className="flex h-10 min-w-0 items-center gap-3">
-                      <Avatar name={c.name} size={32} square={Boolean(c.businessName)} />
+                      <Avatar
+                        name={c.name}
+                        src={c.imageUrl ?? undefined}
+                        size={32}
+                        square={Boolean(c.businessName)}
+                      />
                       <span className="min-w-0">
                         <span className="text-text-primary block truncate text-sm font-medium">
                           {c.name}
@@ -314,6 +325,7 @@ export function CustomersView({
             <CustomerDetailPanel
               customer={selected}
               prices={prices.filter((p) => p.customerId === selected.id)}
+              presentations={presentations}
               canSeePrices={canSeePrices}
               canEditPrices={canEditPrices && presentations.length > 0}
               canQuote={canQuote}
@@ -321,12 +333,8 @@ export function CustomersView({
               canSeeSales={canSeeSales}
               canSeeQuotes={canSeeQuotes}
               canSeeReceivables={canSeeReceivables}
-              onEditPrice={(price) =>
-                setPriceSheet({
-                  open: true,
-                  customer: { id: selected.id, name: selected.name },
-                  price,
-                })
+              onEditPrices={() =>
+                setPriceSheet({ open: true, customer: { id: selected.id, name: selected.name } })
               }
               canEdit={canEdit}
               canDeactivate={canDeactivate}
@@ -359,11 +367,12 @@ export function CustomersView({
         }}
       />
 
-      <CustomerPriceSheet
+      <CustomerPricesSheet
         open={priceSheet.open}
         customer={priceSheet.customer}
-        price={priceSheet.price}
         presentations={presentations}
+        prices={prices}
+        customers={customers}
         onOpenChange={(o) => setPriceSheet((p) => ({ ...p, open: o }))}
         onSaved={() => router.refresh()}
       />

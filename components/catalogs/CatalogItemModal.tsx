@@ -2,7 +2,7 @@
 
 /**
  * M8 · Alta y edición de un elemento de catálogo: `NajaModal` sm con un
- * `StepCard` (nombre y, en tipos de cliente, la tarifa por defecto).
+ * `StepCard` (nombre y, en almacenes, el tipo).
  */
 
 import * as React from 'react';
@@ -16,13 +16,7 @@ import { Input } from '@/components/ui/input';
 import { NajaModal } from '@/components/ui/naja-modal';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { saveCatalogItemAction } from '@/lib/catalogs/actions';
-import {
-  CATALOG_META,
-  PRICE_TIER_LABEL,
-  type CatalogItem,
-  type CatalogKind,
-  type PriceTier,
-} from '@/lib/catalogs/catalogs';
+import { CATALOG_META, type CatalogItem, type CatalogKind } from '@/lib/catalogs/catalogs';
 import { WAREHOUSE_KIND_LABEL, WAREHOUSE_KINDS, type WarehouseKind } from '@/lib/inventory/model';
 
 const FORM_ID = 'catalog-item-form';
@@ -34,10 +28,6 @@ const ICONS: Record<CatalogKind, LucideIcon> = {
   expense_categories: Receipt,
   income_categories: Banknote,
 };
-
-const TIER_OPTIONS: SegmentedOption<PriceTier>[] = (
-  Object.keys(PRICE_TIER_LABEL) as PriceTier[]
-).map((value) => ({ value, label: PRICE_TIER_LABEL[value] }));
 
 const WAREHOUSE_KIND_OPTIONS: SegmentedOption<WarehouseKind>[] = WAREHOUSE_KINDS.map((value) => ({
   value,
@@ -117,7 +107,6 @@ function ItemForm({
 }) {
   const meta = CATALOG_META[kind];
   const [name, setName] = React.useState(item?.name ?? '');
-  const [tier, setTier] = React.useState<PriceTier>(item?.defaultPriceTier ?? 'general');
   const [warehouseKind, setWarehouseKind] = React.useState<WarehouseKind>(
     item?.warehouseKind ?? 'vehiculo',
   );
@@ -139,7 +128,6 @@ function ItemForm({
       kind,
       id: item?.id ?? null,
       name: name.trim(),
-      ...(meta.hasPriceTier ? { defaultPriceTier: tier } : {}),
       ...(meta.hasWarehouseKind ? { warehouseKind } : {}),
     });
     onPending(false);
@@ -175,18 +163,6 @@ function ItemForm({
             aria-invalid={touched && Boolean(nameError)}
           />
         </Field>
-        {meta.hasPriceTier && (
-          <Field label="Tarifa por defecto" hint="La cantidad puede mejorarla al mayoreo.">
-            <SegmentedControl
-              variant="tint"
-              className="w-auto"
-              aria-label="Tarifa por defecto"
-              options={TIER_OPTIONS}
-              value={tier}
-              onChange={(v) => setTier(v)}
-            />
-          </Field>
-        )}
         {meta.hasWarehouseKind && (
           <Field
             label="Tipo"

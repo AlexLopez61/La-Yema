@@ -9,7 +9,9 @@
  *
  * El precio de cada línea se precarga con el último pagado a ese proveedor
  * (`supplier_last_prices`) y, si no hay, con el precio de compra vigente de
- * la presentación. react-hook-form + Zod (`purchaseSchema`).
+ * la presentación. react-hook-form + Zod (`purchaseSchema`). Si la compra
+ * cambió un costo y el usuario ajusta precios (`precios.editar`), el aviso de
+ * éxito ofrece «Ajustar precios» con el producto ya elegido.
  */
 
 import * as React from 'react';
@@ -22,6 +24,7 @@ import { ArrowLeft, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
+import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field, SettingsCard } from '@/components/shared/SettingsCard';
@@ -114,6 +117,7 @@ export function NewPurchaseForm({
   initialSupplierId: string | null;
 }) {
   const router = useRouter();
+  const canAdjustPrices = usePermissions().has('precios.editar');
   const [pending, setPending] = React.useState(false);
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
 
@@ -258,6 +262,24 @@ export function NewPurchaseForm({
       return;
     }
     toast.success(`Compra ${res.data.folio} registrada por ${formatCurrency(res.data.total)}`);
+    const change = res.data.costChanges[0];
+    if (change && canAdjustPrices) {
+      const more = res.data.costChanges.length - 1;
+      toast(
+        `El costo de ${change.label} ${change.to > change.from ? 'subió' : 'bajó'} de ${formatCurrency(change.from)} a ${formatCurrency(change.to)}`,
+        {
+          description:
+            more > 0
+              ? `Y cambió el de ${more} ${more === 1 ? 'producto más' : 'productos más'}. Tus precios todavía no se mueven.`
+              : 'Tus precios todavía no se mueven.',
+          duration: 15000,
+          action: {
+            label: 'Ajustar precios',
+            onClick: () => router.push(`/precios/ajustar?producto=${change.productId}` as Route),
+          },
+        },
+      );
+    }
     router.push(`/compras?ver=${res.data.id}` as Route);
   }
 

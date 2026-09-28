@@ -73,7 +73,7 @@ export function NavigationSection() {
       <Subsection
         id="segmented-vista"
         title="9.3 SegmentedControl como selector de vista"
-        caption="variant=switch (riel bg-muted, pastilla bg-background con shadow-sm que se desliza) para todo selector de vista de una lista: pipeline con conteos y Lista / Kanban. La variante tint queda para opciones dentro de un formulario; value={null} deja el control sin selección."
+        caption="variant=glass (riel bg-muted en cápsula y la pastilla activa como gota de liquid glass encima de las etiquetas) para todo selector de vista o cola de una lista, dentro del TableToolbar. variant=switch (riel bg-muted, pastilla bg-background con shadow-sm que se desliza) para un selector que no es de una lista, como Lista / Kanban. La variante tint queda para opciones dentro de un formulario; value={null} deja el control sin selección."
       >
         <SegmentedDemo />
       </Subsection>
@@ -287,10 +287,11 @@ function SegmentedDemo() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Aire alrededor para que la sombra de la gota de vidrio no se corte. */}
+      <div className="-m-3 flex flex-wrap items-center gap-3 p-3">
         <SegmentedControl
-          variant="switch"
-          className="w-auto"
+          variant="glass"
+          className="w-max"
           aria-label="Filtro de estado"
           value={pipeline}
           onChange={setPipeline}

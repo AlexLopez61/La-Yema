@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Historial (tab de Caja) · M1 lista plana de cortes cerrados, el más reciente
- * primero: esperado, contado y diferencia (coral si faltó). Cada fila abre el
+ * Historial (tab de Caja) · M1 lista plana de cortes cerrados con el
+ * `TableToolbar` compartido de encabezado, el más reciente primero: esperado, contado y diferencia (coral si faltó). Cada fila abre el
  * detalle en `DetailModal` (`?ver=`) con el desglose del corte y sus
  * movimientos de efectivo (los carga la página cuando hay `?ver=`). Un corte
  * cerrado es de solo lectura.
@@ -15,6 +15,7 @@ import { DetailModal, type DetailSection } from '@/components/modals/DetailModal
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter, tableRowClass } from '@/components/shared/DetailPanel';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Avatar } from '@/components/ui/avatar';
 import { CASH_CLOSINGS_LIMIT, type CashClosingRow, type CashMovement } from '@/lib/cash/model';
@@ -121,6 +122,11 @@ export function CashHistoryView({
         'animate-in fade-in-0 slide-in-from-bottom-1 flex flex-col overflow-hidden duration-300 ease-out motion-reduce:animate-none',
       )}
     >
+      <TableToolbar
+        title="Cortes"
+        hint="Los cortes cerrados son de solo lectura, el más reciente primero."
+      />
+
       <div className={cn(TABLE_HEAD_CLASS, GRID)}>
         <span className="h-5 leading-5">Corte</span>
         <span className="hidden h-5 leading-5 xl:block">Cerró</span>

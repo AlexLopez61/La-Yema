@@ -2,8 +2,9 @@
 
 /**
  * Movimientos (tab de Inventario) · M1 lista plana sobre
- * `inventory_movements`: toolbar con periodo, tipo, almacén y producto
- * (server-driven, en la URL) y card nivel 3. Regla del libro: solo las salidas
+ * `inventory_movements`. El encabezado de la tabla es el `TableToolbar`
+ * compartido: periodo, y tipo, almacén y producto en el popover de filtros
+ * (todos server-driven, en la URL). Regla del libro: solo las salidas
  * van en rojo. Solo lectura: un movimiento no se edita, se corrige con otro.
  */
 
@@ -30,6 +31,7 @@ import { DateRangePicker, type DateRangeValue } from '@/components/shared/DateRa
 import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
@@ -149,41 +151,70 @@ export function MovementsView({
     label: w.name,
   }));
   const productOptions: FilterOption[] = products.map((p) => ({ value: p.id, label: p.name }));
+  const applied = [
+    {
+      key: 'tipo',
+      label: 'Tipo',
+      text: kindOptions.find((o) => o.value === filters.kind)?.label,
+      clear: () => setFilter('tipo', undefined),
+    },
+    {
+      key: 'almacen',
+      label: 'Almacén',
+      text: warehouseOptions.find((o) => o.value === filters.warehouseId)?.label,
+      clear: () => setFilter('almacen', undefined),
+    },
+    {
+      key: 'producto',
+      label: 'Producto',
+      text: productOptions.find((o) => o.value === filters.productId)?.label,
+      clear: () => setFilter('producto', undefined),
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <DateRangePicker value={filters.range} onChange={setRange} align="start" />
-        <FilterSelect
-          label="Tipo"
-          allLabel="Todos"
-          options={kindOptions}
-          value={filters.kind}
-          onChange={(v) => setFilter('tipo', v)}
-        />
-        <FilterSelect
-          label="Almacén"
-          allLabel="Todos"
-          options={warehouseOptions}
-          value={filters.warehouseId}
-          onChange={(v) => setFilter('almacen', v)}
-        />
-        <FilterSelect
-          label="Producto"
-          allLabel="Todos"
-          options={productOptions}
-          value={filters.productId}
-          onChange={(v) => setFilter('producto', v)}
-        />
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Limpiar filtros
-          </Button>
-        )}
-        <InventoryActions context={context} className="ml-auto" />
-      </div>
-
       <div className={cn(DETAIL_CARD_CLASS, 'flex flex-col overflow-hidden')}>
+        <TableToolbar
+          title="Movimientos"
+          action={<InventoryActions context={context} />}
+          controls={
+            <DateRangePicker
+              value={filters.range}
+              onChange={setRange}
+              align="start"
+              className="h-9"
+            />
+          }
+          filtersTitle="Filtros de movimientos"
+          filters={
+            <>
+              <FilterSelect
+                label="Tipo"
+                allLabel="Todos"
+                options={kindOptions}
+                value={filters.kind}
+                onChange={(v) => setFilter('tipo', v)}
+              />
+              <FilterSelect
+                label="Almacén"
+                allLabel="Todos"
+                options={warehouseOptions}
+                value={filters.warehouseId}
+                onChange={(v) => setFilter('almacen', v)}
+              />
+              <FilterSelect
+                label="Producto"
+                allLabel="Todos"
+                options={productOptions}
+                value={filters.productId}
+                onChange={(v) => setFilter('producto', v)}
+              />
+            </>
+          }
+          applied={applied}
+        />
+
         <div className={cn(TABLE_HEAD_CLASS, GRID)}>
           <span className="h-5 leading-5">Movimiento</span>
           <span className="hidden h-5 leading-5 md:block">Almacén</span>

@@ -3,7 +3,8 @@
 /**
  * Cuentas por cobrar · M2 lista + ficha en panel (`?ver=`). Arriba, tres KPI
  * clicables que filtran la bandeja (por cobrar · vencido · clientes con
- * adeudo); toolbar M1 con buscador F y vista Con saldo · Vencidas · Pagadas.
+ * adeudo); el encabezado de la tabla es el `TableToolbar` compartido, con
+ * buscador F y vista Con saldo · Atrasadas · Pagadas.
  * Cada fila es una venta a crédito con su plan: pagos completos («1/2»), el
  * próximo pago y, si una fecha pasó sin cubrirse, el atraso. «Registrar
  * abono» abre el drawer M6, usable en el celular.
@@ -11,7 +12,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { CircleAlert, HandCoins, Search, SearchX, UsersRound, Wallet } from 'lucide-react';
+import { CircleAlert, HandCoins, SearchX, UsersRound, Wallet } from 'lucide-react';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
@@ -26,11 +27,9 @@ import {
   tableRowClass,
 } from '@/components/shared/DetailPanel';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
-import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import {
@@ -66,8 +65,6 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
   const [q, setQ] = useShallowSearchParam('q');
   const vista: Vista = vistaParam === 'vencidas' || vistaParam === 'pagadas' ? vistaParam : 'saldo';
   const query = q ?? '';
-  const searchRef = React.useRef<HTMLInputElement>(null);
-  useSearchShortcut(searchRef);
 
   const [payTarget, setPayTarget] = React.useState<{ open: boolean; target: PaymentTarget | null }>(
     { open: false, target: null },
@@ -175,43 +172,32 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search
-            aria-hidden
-            className="text-text-tertiary pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <Input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQ(e.target.value, { replace: true })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Buscar por cliente, teléfono o folio…"
-            aria-label="Buscar cuentas por cobrar"
-            className="bg-bg-surface h-8 pr-9 pl-8"
-          />
-          <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-        </div>
-        <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
-          <SegmentedControl
-            variant="switch"
-            className="w-max"
-            aria-label="Vista"
-            options={vistaOptions}
-            value={vista}
-            onChange={(v) => setVistaParam(v === 'saldo' ? null : v)}
-          />
-        </div>
-      </div>
-
       <HybridSplit
+        onClose={() => setVer(null)}
         open={open}
         panelKey={selected?.id ?? null}
         list={
           <>
+            <TableToolbar
+              title="Cuentas por cobrar"
+              search={{
+                value: query,
+                onChange: (v) => setQ(v, { replace: true }),
+                placeholder: 'Buscar por cliente, teléfono o folio…',
+                ariaLabel: 'Buscar cuentas por cobrar',
+              }}
+              views={
+                <SegmentedControl
+                  variant="glass"
+                  className="w-max"
+                  aria-label="Vista"
+                  options={vistaOptions}
+                  value={vista}
+                  onChange={(v) => setVistaParam(v === 'saldo' ? null : v)}
+                />
+              }
+            />
+
             <div className={cn(TABLE_HEAD_CLASS, grid)}>
               <span className="h-5 leading-5">Cliente</span>
               <span className={cn('h-5 leading-5', secondaryMd)}>Próximo pago</span>

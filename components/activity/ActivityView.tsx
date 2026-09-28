@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * Configuración › Actividad · M1 lista plana sobre `activity_log`: toolbar
- * con filtros de periodo, usuario, entidad y acción (server-driven, en la URL)
- * y card nivel 3 con filas de 64 px. Sin acciones: es solo lectura.
+ * Configuración › Actividad · M1 lista plana sobre `activity_log`. El
+ * encabezado de la tabla es el `TableToolbar` compartido (sin título, porque el
+ * `PageHeader` ya lo dice): periodo y, en el popover, usuario, entidad y acción,
+ * todos server-driven en la URL. Filas de 64 px. Sin acciones: es solo lectura.
  */
 
 import * as React from 'react';
@@ -32,6 +33,7 @@ import { DateRangePicker, type DateRangeValue } from '@/components/shared/DateRa
 import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import type { ActivityRow } from '@/lib/activity/queries';
@@ -48,6 +50,7 @@ const ACTION_LABELS: Record<string, string> = {
   'usuario.desactivado': 'Usuario desactivado',
   'usuario.reactivado': 'Usuario reactivado',
   'usuario.contrasena_restablecida': 'Contraseña restablecida',
+  'usuario.contrasena_cambiada': 'Contraseña cambiada por el usuario',
   'rol.creado': 'Rol creado',
   'rol.editado': 'Rol editado',
   'rol.desactivado': 'Rol desactivado',
@@ -64,6 +67,8 @@ const ACTION_LABELS: Record<string, string> = {
   'precio.editado': 'Precio especial editado',
   'precio.desactivado': 'Precio especial desactivado',
   'precio.reactivado': 'Precio especial reactivado',
+  'precios.cliente': 'Precios del cliente actualizados',
+  'precios.ajustados': 'Precios ajustados',
   'cotizacion.creada': 'Cotización creada',
   'cotizacion.editada': 'Cotización editada',
   'cotizacion.enviada': 'Cotización enviada',
@@ -179,6 +184,31 @@ function operationDetail(row: ActivityRow): string | null {
     const quoteTotal = Number(m.total);
     if (Number.isFinite(quoteTotal)) quoteParts.push(formatCurrency(quoteTotal));
     return quoteParts.length > 0 ? quoteParts.join(' · ') : null;
+  }
+  if (row.action === 'precios.cliente' && Array.isArray(m.changes)) {
+    const changes = m.changes.flatMap((c) => {
+      if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.presentation !== 'string') {
+        return [];
+      }
+      if (c.to === null) return [`${c.presentation} vuelve a lista`];
+      const to = formatCurrency(Number(c.to));
+      return [
+        c.from === null
+          ? `${c.presentation} ${to}`
+          : `${c.presentation} ${formatCurrency(Number(c.from))} → ${to}`,
+      ];
+    });
+    const extra = changes.length > 3 ? ` y ${changes.length - 3} más` : '';
+    return changes.length > 0 ? changes.slice(0, 3).join(' · ') + extra : null;
+  }
+  if (row.action === 'precios.ajustados') {
+    const adjustParts: string[] = [];
+    const prices = Number(m.customer_prices);
+    if (prices > 0)
+      adjustParts.push(`${prices} ${prices === 1 ? 'precio de cliente' : 'precios de clientes'}`);
+    if (Number(m.costs) > 0) adjustParts.push('costo');
+    if (Number(m.list_prices) > 0) adjustParts.push('precio de lista');
+    return adjustParts.length > 0 ? adjustParts.join(' · ') : 'Sin cambios de precio';
   }
   if (row.entity === 'customer' && typeof m.presentation === 'string') {
     const price = Number(m.price);
@@ -301,6 +331,26 @@ export function ActivityView({
     value: a,
     label: actionLabel(a),
   }));
+  const applied = [
+    {
+      key: 'usuario',
+      label: 'Usuario',
+      text: userOptions.find((o) => o.value === filters.userId)?.label,
+      clear: () => setFilter('usuario', undefined),
+    },
+    {
+      key: 'entidad',
+      label: 'Entidad',
+      text: entityOptions.find((o) => o.value === filters.entity)?.label,
+      clear: () => setFilter('entidad', undefined),
+    },
+    {
+      key: 'accion',
+      label: 'Acción',
+      text: actionOptions.find((o) => o.value === filters.action)?.label,
+      clear: () => setFilter('accion', undefined),
+    },
+  ];
 
   return (
     <PageContainer>
@@ -310,37 +360,45 @@ export function ActivityView({
         description="Quién hizo qué y cuándo. Cada operación de escritura deja su registro."
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <DateRangePicker value={filters.range} onChange={setRange} align="start" />
-        <FilterSelect
-          label="Usuario"
-          allLabel="Todos"
-          options={userOptions}
-          value={filters.userId}
-          onChange={(v) => setFilter('usuario', v)}
-        />
-        <FilterSelect
-          label="Entidad"
-          allLabel="Todas"
-          options={entityOptions}
-          value={filters.entity}
-          onChange={(v) => setFilter('entidad', v)}
-        />
-        <FilterSelect
-          label="Acción"
-          allLabel="Todas"
-          options={actionOptions}
-          value={filters.action}
-          onChange={(v) => setFilter('accion', v)}
-        />
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Limpiar filtros
-          </Button>
-        )}
-      </div>
-
       <div className={cn(DETAIL_CARD_CLASS, 'flex flex-col overflow-hidden')}>
+        <TableToolbar
+          controls={
+            <DateRangePicker
+              value={filters.range}
+              onChange={setRange}
+              align="start"
+              className="h-9"
+            />
+          }
+          filtersTitle="Filtros de actividad"
+          filters={
+            <>
+              <FilterSelect
+                label="Usuario"
+                allLabel="Todos"
+                options={userOptions}
+                value={filters.userId}
+                onChange={(v) => setFilter('usuario', v)}
+              />
+              <FilterSelect
+                label="Entidad"
+                allLabel="Todas"
+                options={entityOptions}
+                value={filters.entity}
+                onChange={(v) => setFilter('entidad', v)}
+              />
+              <FilterSelect
+                label="Acción"
+                allLabel="Todas"
+                options={actionOptions}
+                value={filters.action}
+                onChange={(v) => setFilter('accion', v)}
+              />
+            </>
+          }
+          applied={applied}
+        />
+
         <div className={cn(TABLE_HEAD_CLASS, GRID)}>
           <span className="h-5 leading-5">Acción</span>
           <span className="hidden h-5 leading-5 sm:block">Usuario</span>

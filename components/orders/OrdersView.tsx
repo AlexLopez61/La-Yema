@@ -16,7 +16,7 @@ import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ClipboardList, Plus, Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
+import { ClipboardList, Plus, SearchX } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { OrderDetail, type OrderDetailActions } from '@/components/orders/OrderDetail';
@@ -38,12 +38,9 @@ import {
 import { FilterCombobox, FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { MonthPicker } from '@/components/shared/MonthPicker';
 import { StatusPill } from '@/components/shared/StatusPill';
-import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
@@ -164,8 +161,6 @@ export function OrdersView({
   const [zonaParam, setZona] = useShallowSearchParam('zona');
   const vista: OrderQueue = isOrderQueue(vistaParam) ? vistaParam : 'abiertos';
   const query = q ?? '';
-  const searchRef = React.useRef<HTMLInputElement>(null);
-  useSearchShortcut(searchRef);
 
   const [payTarget, setPayTarget] = React.useState<{ open: boolean; target: PaymentTarget | null }>(
     { open: false, target: null },
@@ -346,107 +341,50 @@ export function OrdersView({
   return (
     <PageContainer>
       <HybridSplit
+        onClose={() => setVer(null)}
         listClassName="shadow-md"
         open={open}
         panelKey={selected?.id ?? null}
         list={
           <>
-            <div className="border-border-subtle space-y-4 border-b p-4" aria-busy={isPending}>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-text-primary text-base font-medium">Pedidos</h2>
-                {canNewNote && newNoteButton('default')}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-0 basis-full sm:min-w-56 sm:flex-1 sm:basis-56">
-                  <Search
-                    aria-hidden
-                    className="text-text-tertiary pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-                    strokeWidth={1.5}
-                  />
-                  <Input
-                    ref={searchRef}
-                    value={query}
-                    onChange={(e) => setQ(e.target.value, { replace: true })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') e.currentTarget.blur();
-                    }}
-                    placeholder="Buscar por cliente o folio…"
-                    aria-label="Buscar pedidos por cliente o folio"
-                    className="bg-recessed h-9 rounded-lg border-transparent pr-9 pl-9 shadow-none"
-                  />
-                  <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-                </div>
-                {queueUsesPeriod(vista) && (
+            <TableToolbar
+              title="Pedidos"
+              action={canNewNote ? newNoteButton('default') : undefined}
+              actionInBar
+              search={{
+                value: query,
+                onChange: (v) => setQ(v, { replace: true }),
+                placeholder: 'Buscar por cliente o folio…',
+                ariaLabel: 'Buscar pedidos por cliente o folio',
+              }}
+              controls={
+                queueUsesPeriod(vista) ? (
                   <MonthPicker value={range} onChange={setRange} className="h-9" />
-                )}
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-9 rounded-lg"
-                      aria-label={`Filtros, ${applied.length} activos`}
-                    >
-                      <SlidersHorizontal aria-hidden className="size-3.5" strokeWidth={1.5} />
-                      Filtros
-                      {applied.length > 0 && (
-                        <span className="bg-bg-overlay rounded-full px-1.5 text-xs tabular-nums">
-                          {applied.length}
-                        </span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    align="end"
-                    className="w-80 max-w-[calc(100vw-2rem)] space-y-4 rounded-xl p-4"
-                    aria-label="Filtros de pedidos"
-                  >
-                    <div>
-                      <h3 className="text-sm font-medium">Filtros de pedidos</h3>
-                      <p className="text-text-tertiary mt-1 text-xs">Aplican a todas las colas.</p>
-                    </div>
-                    <div className="grid gap-4">
-                      <FilterCombobox
-                        className="flex-col items-stretch gap-2 [&>button]:w-full [&>button]:max-w-none [&>span]:text-text-secondary"
-                        label="Cliente"
-                        allLabel="Todos"
-                        options={customerOptions}
-                        value={clienteParam ?? undefined}
-                        onChange={(v) => setCliente(v ?? null, { replace: true })}
-                        searchPlaceholder="Buscar cliente…"
-                      />
-                      <FilterSelect
-                        className="flex-col items-stretch gap-2 [&>button]:w-full [&>button]:max-w-none [&>span]:text-text-secondary"
-                        label="Zona"
-                        allLabel="Todas"
-                        options={zoneOptions}
-                        value={zonaParam ?? undefined}
-                        onChange={(v) => setZona(v ?? null, { replace: true })}
-                      />
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
-              {applied.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {applied.map((f) => (
-                    <button
-                      key={f.key}
-                      type="button"
-                      onClick={f.clear}
-                      aria-label={`Quitar filtro ${f.label}: ${f.text}`}
-                      className="bg-bg-overlay text-text-secondary hover:text-text-primary focus-visible:shadow-focus inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors duration-150 outline-none"
-                    >
-                      <span className="truncate">
-                        {f.label}: {f.text}
-                      </span>
-                      <X aria-hidden className="size-3 shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              )}
-              {/* Aire alrededor para que el scroll horizontal no corte la sombra del vidrio. */}
-              <div className="-mx-3 -mt-3 mb-1 max-w-[calc(100%+1.5rem)] overflow-x-auto p-3 [scrollbar-width:none]">
+                ) : undefined
+              }
+              filtersTitle="Filtros de pedidos"
+              filtersHint="Aplican a todas las colas."
+              filters={
+                <>
+                  <FilterCombobox
+                    label="Cliente"
+                    allLabel="Todos"
+                    options={customerOptions}
+                    value={clienteParam ?? undefined}
+                    onChange={(v) => setCliente(v ?? null, { replace: true })}
+                    searchPlaceholder="Buscar cliente…"
+                  />
+                  <FilterSelect
+                    label="Zona"
+                    allLabel="Todas"
+                    options={zoneOptions}
+                    value={zonaParam ?? undefined}
+                    onChange={(v) => setZona(v ?? null, { replace: true })}
+                  />
+                </>
+              }
+              applied={applied}
+              views={
                 <SegmentedControl
                   variant="glass"
                   className="w-max"
@@ -455,9 +393,10 @@ export function OrdersView({
                   value={vista}
                   onChange={(v) => setVista(v === 'abiertos' ? null : v, { replace: true })}
                 />
-              </div>
-              <p className="text-text-tertiary text-xs">{ORDER_QUEUE_HINT[vista]}</p>
-            </div>
+              }
+              hint={ORDER_QUEUE_HINT[vista]}
+              busy={isPending}
+            />
 
             <div className={cn(TABLE_HEAD_CLASS, grid)}>
               <span className="h-5 leading-5">Pedido</span>

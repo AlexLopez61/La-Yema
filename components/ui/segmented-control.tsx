@@ -25,12 +25,26 @@
  * `value={null}` = sin selección: ningún segmento activo y sin pastilla (p. ej.
  * un paso que obliga a elegir antes de revelar el resto del formulario). Al
  * elegir por primera vez la pastilla entra con un fade breve.
+ *
+ * **Cuando no cabe** (Alex 28/09/2026): los selectores de vista (`switch` y
+ * `glass`) se convierten en lista desplegable en lugar de esconder la mitad de
+ * las colas detrás de un scroll horizontal que nadie ve. La decisión se mide
+ * contra el ancho disponible, no contra un breakpoint, así depende del largo
+ * real de las etiquetas —que cambian con los conteos— y no de adivinar. El
+ * `tint` no colapsa: son opciones de un formulario y deben verse todas.
  */
 
 import * as React from 'react';
 import { type LucideIcon } from 'lucide-react';
 
 import { LiquidGlassRefraction } from '@/components/shell/LiquidGlassRefraction';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
 export type SegmentedTone = 'brand' | 'success' | 'danger' | 'warning' | 'info';
@@ -64,6 +78,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   className,
   variant = 'switch',
+  collapse,
   'aria-label': ariaLabel,
 }: {
   options: SegmentedOption<T>[];
@@ -73,6 +88,12 @@ export function SegmentedControl<T extends string>({
   className?: string;
   /** `switch` (default) para selectores de vista; `tint` solo dentro de formularios; `glass` en Pedidos. */
   variant?: 'tint' | 'switch' | 'glass';
+  /**
+   * Caer a lista desplegable cuando los segmentos no caben. Encendido por
+   * defecto en los selectores de vista (`switch` y `glass`) y apagado en
+   * `tint`, que son opciones de un formulario y deben verse todas a la vez.
+   */
+  collapse?: boolean;
   'aria-label'?: string;
 }) {
   const count = options.length;
@@ -87,8 +108,76 @@ export function SegmentedControl<T extends string>({
   // padre, así la pastilla monta ya con la clase de entrada.
   const [fadeIn, setFadeIn] = React.useState(false);
 
+  const collapsible = collapse ?? variant !== 'tint';
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const ghostRef = React.useRef<HTMLSpanElement>(null);
+  const [tight, setTight] = React.useState(false);
+  const labels = options.map((o) => o.label).join('|');
+
+  // ¿Caben los segmentos en el ancho que hay? Se compara contra un fantasma
+  // que SIEMPRE está montado (aunque se muestre la lista desplegable), así la
+  // medida no depende de lo que se está pintando y no entra en bucle.
+  React.useEffect(() => {
+    if (!collapsible) return;
+    const root = rootRef.current;
+    const ghost = ghostRef.current;
+    const host = root?.parentElement;
+    if (!root || !ghost || !host) return;
+    const measure = () => {
+      const cs = getComputedStyle(host);
+      const avail =
+        host.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
+      // +6 = el `p-[3px]` del riel; +1 de tolerancia por el redondeo.
+      setTight(ghost.scrollWidth + 7 > avail);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    observer.observe(ghost);
+    return () => observer.disconnect();
+  }, [collapsible, labels]);
+
+  /* Caja de 0×0 con `overflow: hidden`: mide sin ocupar lugar y sin ensanchar
+     el scroll horizontal del contenedor. */
+  const ghost = collapsible ? (
+    <span aria-hidden className="pointer-events-none absolute top-0 left-0 size-0 overflow-hidden">
+      <span ref={ghostRef} className="flex whitespace-nowrap">
+        {options.map((opt) => (
+          <span key={opt.value} className="px-3 py-1.5 text-sm font-medium">
+            {opt.icon && <span className="mr-1.5 inline-block size-3.5" />}
+            {opt.label}
+          </span>
+        ))}
+      </span>
+    </span>
+  ) : null;
+
+  if (collapsible && tight) {
+    // El `className` del consumidor dimensiona el RIEL (`w-max` para que el
+    // contenedor lo scrollee): no aplica aquí. La lista va del ancho de su
+    // etiqueta, para leerse como un control más de la fila, no como un campo.
+    return (
+      <div ref={rootRef} className="relative">
+        {ghost}
+        <Select value={value ?? undefined} onValueChange={(v) => onChange(v as T)}>
+          <SelectTrigger aria-label={ariaLabel} className="h-9 w-fit max-w-full">
+            <SelectValue placeholder="Elige una vista" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
+  }
+
   return (
     <div
+      ref={rootRef}
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
@@ -99,6 +188,7 @@ export function SegmentedControl<T extends string>({
       )}
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
     >
+      {ghost}
       {/* Pastilla activa flotante: anima su translateX al cambiar de segmento.
           Sin selección no se pinta; al elegir por primera vez entra con un fade. */}
       {hasActive && (

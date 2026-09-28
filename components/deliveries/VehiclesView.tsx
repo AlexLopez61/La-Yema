@@ -2,16 +2,16 @@
 
 /**
  * Entregas › Vehículos · M1 lista plana como contenido de una tab (`ModuleTabs`
- * ya pone el `PageContainer`), con la misma tabla que Ventas: título, primaria
- * «Nueva camioneta» (con `entregas.vehiculos`) y toolbar dentro de la tarjeta;
- * buscador con F y Activas · Inactivas · Todas en la URL (`?q&vista`); filas
+ * ya pone el `PageContainer`), con el `TableToolbar` compartido de encabezado:
+ * título, primaria «Nueva camioneta» (con `entregas.vehiculos`), buscador con F
+ * y Activas · Inactivas · Todas en la URL (`?q&vista`); filas
  * sin divisoria y la cifra (por entregar) a la derecha. Cada fila abre el
  * drawer M6 `VehicleSheet` en edición; sin permiso son de solo lectura.
  */
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, SearchX, Truck, X } from 'lucide-react';
+import { Plus, SearchX, Truck } from 'lucide-react';
 
 import { VehicleSheet } from '@/components/deliveries/VehicleSheet';
 import { EmptyState } from '@/components/patterns/EmptyState';
@@ -24,11 +24,9 @@ import { ActiveStatusDot } from '@/components/shared/ActiveStatusDot';
 import { VehicleAvatar } from '@/components/deliveries/parts';
 import { DETAIL_CARD_CLASS } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter, tableRowClass } from '@/components/shared/DetailPanel';
-import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { searchable } from '@/lib/customers/phone';
 import { vehicleModelLine, type DriverOption, type VehicleRow } from '@/lib/deliveries/model';
@@ -59,8 +57,6 @@ export function VehiclesView({
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
   const vista = parseActiveVista(vistaParam);
   const query = q ?? '';
-  const searchRef = React.useRef<HTMLInputElement>(null);
-  useSearchShortcut(searchRef);
 
   const [sheet, setSheet] = React.useState<{ open: boolean; vehicle: VehicleRow | null }>({
     open: false,
@@ -107,58 +103,29 @@ export function VehiclesView({
         'animate-in fade-in-0 slide-in-from-bottom-1 flex flex-col overflow-hidden duration-300 ease-out motion-reduce:animate-none',
       )}
     >
-      <div className="border-border-subtle space-y-4 border-b p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-text-primary text-base font-semibold">Vehículos</h2>
-          {canEdit && newButton('default')}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="search"
-            className="relative min-w-0 basis-full sm:min-w-56 sm:flex-1 sm:basis-56"
-          >
-            <Search
-              aria-hidden
-              className="text-text-tertiary pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-              strokeWidth={1.5}
-            />
-            <Input
-              ref={searchRef}
-              value={query}
-              onChange={(e) => setQ(e.target.value, { replace: true })}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') e.currentTarget.blur();
-              }}
-              placeholder="Buscar por nombre, placas o conductor…"
-              aria-label="Buscar camionetas"
-              className="bg-recessed h-9 rounded-lg border-transparent pr-10 pl-9 shadow-none"
-            />
-            {query ? (
-              <button
-                type="button"
-                aria-label="Borrar búsqueda"
-                className="text-text-tertiary hover:text-text-primary focus-visible:shadow-focus absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-md outline-none"
-                onClick={() => setQ(null, { replace: true })}
-              >
-                <X aria-hidden className="size-3.5" />
-              </button>
-            ) : (
-              <Kbd className="bg-bg-surface absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-            )}
-          </div>
+      <TableToolbar
+        title="Vehículos"
+        action={canEdit ? newButton('default') : undefined}
+        search={{
+          value: query,
+          onChange: (v) => setQ(v, { replace: true }),
+          placeholder: 'Buscar por nombre, placas o conductor…',
+          ariaLabel: 'Buscar camionetas',
+        }}
+        views={
           <SegmentedControl
-            variant="switch"
-            className="w-auto"
+            variant="glass"
+            className="w-max"
             aria-label="Vista"
             options={vistaOptions}
             value={vista}
             onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
           />
-        </div>
-        <span role="status" className="sr-only">
-          {filtered.length} {filtered.length === 1 ? 'camioneta' : 'camionetas'}
-        </span>
-      </div>
+        }
+      />
+      <span role="status" className="sr-only">
+        {filtered.length} {filtered.length === 1 ? 'camioneta' : 'camionetas'}
+      </span>
 
       <div className={cn(TABLE_HEAD_CLASS, GRID)}>
         <span className="h-5 leading-5">Camioneta</span>

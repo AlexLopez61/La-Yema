@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * Compras (Más) · M1 lista plana: toolbar con periodo cerrado (M12,
- * `MonthPicker`) y proveedor, ambos server-driven en la URL, y primaria
- * «Nueva compra» (M7) con `compras.registrar`. Cada fila abre el detalle en
+ * Compras (Más) · M1 lista plana. El encabezado de la tabla es el
+ * `TableToolbar` compartido: periodo cerrado (M12, `MonthPicker`) y proveedor,
+ * ambos server-driven en la URL, y primaria «Nueva compra» (M7) con
+ * `compras.registrar`. Cada fila abre el detalle en
  * `DetailModal` (`?ver=`). Una compra registrada es de solo lectura.
  */
 
@@ -22,6 +23,7 @@ import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter, tableRowClass } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { MonthPicker } from '@/components/shared/MonthPicker';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -124,6 +126,14 @@ export function PurchasesView({
 
   const hasFilters = Boolean(filters.supplierId || !filters.isDefaultRange);
   const supplierOptions: FilterOption[] = suppliers.map((s) => ({ value: s.id, label: s.name }));
+  const applied = [
+    {
+      key: 'proveedor',
+      label: 'Proveedor',
+      text: supplierOptions.find((o) => o.value === filters.supplierId)?.label,
+      clear: () => navigate((params) => params.delete('proveedor')),
+    },
+  ];
   const selected = ver
     ? (purchases.find((p) => p.id === ver) ??
       (outsidePurchase?.id === ver ? outsidePurchase : undefined))
@@ -146,34 +156,34 @@ export function PurchasesView({
 
   return (
     <PageContainer>
-      <div className="flex flex-wrap items-center gap-2">
-        <MonthPicker value={filters.range} onChange={setRange} />
-        <FilterSelect
-          label="Proveedor"
-          allLabel="Todos"
-          options={supplierOptions}
-          value={filters.supplierId}
-          onChange={(v) =>
-            navigate((params) => {
-              if (v) params.set('proveedor', v);
-              else params.delete('proveedor');
-            })
-          }
-        />
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Limpiar filtros
-          </Button>
-        )}
-        {canRegister && <div className="ml-auto">{newPurchaseButton('default')}</div>}
-      </div>
-
       <div
         className={cn(
           DETAIL_CARD_CLASS,
           'animate-in fade-in-0 slide-in-from-bottom-1 flex flex-col overflow-hidden duration-300 ease-out motion-reduce:animate-none',
         )}
       >
+        <TableToolbar
+          title="Compras"
+          action={canRegister ? newPurchaseButton('default') : undefined}
+          controls={<MonthPicker value={filters.range} onChange={setRange} className="h-9" />}
+          filtersTitle="Filtros de compras"
+          filters={
+            <FilterSelect
+              label="Proveedor"
+              allLabel="Todos"
+              options={supplierOptions}
+              value={filters.supplierId}
+              onChange={(v) =>
+                navigate((params) => {
+                  if (v) params.set('proveedor', v);
+                  else params.delete('proveedor');
+                })
+              }
+            />
+          }
+          applied={applied}
+        />
+
         <div className={cn(TABLE_HEAD_CLASS, GRID)}>
           <span className="h-5 leading-5">Compra</span>
           <span className="hidden h-5 leading-5 md:block">Fecha</span>

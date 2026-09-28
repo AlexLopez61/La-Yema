@@ -1,18 +1,18 @@
 'use client';
 
 /**
- * Toolbar de M1: controles sueltos FUERA del marco de la tabla. Buscador con
- * lupa + `Kbd` F (atajo real cuando `shortcut`), `SegmentedControl` switch con
- * conteos, dos `FilterSelect` y la única primaria azul al final.
+ * Encabezado de la tabla de M1 · `TableToolbar` DENTRO de la tarjeta: título +
+ * la única primaria azul, buscador con lupa y `Kbd` F (atajo real cuando
+ * `shortcut`), «Filtros» en popover con dos `FilterSelect` y el conteo de los
+ * aplicados, chips de lo aplicado y el selector de vistas con la pastilla de
+ * vidrio.
  */
 
-import { Plus, Search } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Plus } from 'lucide-react';
 
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 
 import { ORDER_KIND_META, PEOPLE, type OrderKind } from './data';
@@ -29,12 +29,6 @@ const PEOPLE_OPTIONS: FilterOption[] = PEOPLE.map((p) => ({
   avatar: { name: p.name },
 }));
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
-
 export function OrdersToolbar({
   filters,
   shortcut = false,
@@ -45,71 +39,73 @@ export function OrdersToolbar({
   shortcut?: boolean;
   actionLabel?: string;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!shortcut) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'f' && e.key !== 'F') return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isTypingTarget(e.target)) return;
-      e.preventDefault();
-      inputRef.current?.focus();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shortcut]);
-
   const pipelineOptions: SegmentedOption<Pipeline>[] = [
     { value: 'todas', label: `Todas · ${filters.counts.todas}` },
     { value: 'abiertas', label: `Abiertas · ${filters.counts.abiertas}` },
     { value: 'cerradas', label: `Cerradas · ${filters.counts.cerradas}` },
   ];
 
+  const applied = [
+    {
+      key: 'responsable',
+      label: 'Responsable',
+      text: PEOPLE_OPTIONS.find((o) => o.value === filters.assignee)?.label,
+      clear: () => filters.setAssignee(undefined),
+    },
+    {
+      key: 'tipo',
+      label: 'Tipo',
+      text: KIND_OPTIONS.find((o) => o.value === filters.kind)?.label,
+      clear: () => filters.setKind(undefined),
+    },
+  ];
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-full sm:w-64">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-text-tertiary"
-          strokeWidth={1.5}
+    <TableToolbar
+      title="Órdenes"
+      action={
+        <Button size="sm">
+          <Plus className="size-3.5" strokeWidth={1.5} />
+          {actionLabel}
+        </Button>
+      }
+      search={{
+        value: filters.query,
+        onChange: filters.setQuery,
+        placeholder: 'Buscar orden, cliente o folio…',
+        ariaLabel: 'Buscar órdenes',
+        shortcut,
+      }}
+      filtersTitle="Filtros de órdenes"
+      filters={
+        <>
+          <FilterSelect
+            label="Responsable"
+            allLabel="Todos"
+            options={PEOPLE_OPTIONS}
+            value={filters.assignee}
+            onChange={filters.setAssignee}
+          />
+          <FilterSelect
+            label="Tipo"
+            allLabel="Todos"
+            options={KIND_OPTIONS}
+            value={filters.kind}
+            onChange={filters.setKind}
+          />
+        </>
+      }
+      applied={applied}
+      views={
+        <SegmentedControl
+          variant="glass"
+          className="w-max"
+          aria-label="Pipeline"
+          options={pipelineOptions}
+          value={filters.pipeline}
+          onChange={filters.setPipeline}
         />
-        <Input
-          ref={inputRef}
-          value={filters.query}
-          onChange={(e) => filters.setQuery(e.target.value)}
-          placeholder="Buscar orden, cliente o folio…"
-          aria-label="Buscar órdenes"
-          className="h-8 bg-bg-surface pr-9 pl-8"
-        />
-        <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-      </div>
-      <SegmentedControl
-        variant="switch"
-        className="w-auto"
-        aria-label="Pipeline"
-        options={pipelineOptions}
-        value={filters.pipeline}
-        onChange={filters.setPipeline}
-      />
-      <FilterSelect
-        label="Responsable"
-        allLabel="Todos"
-        options={PEOPLE_OPTIONS}
-        value={filters.assignee}
-        onChange={filters.setAssignee}
-      />
-      <FilterSelect
-        label="Tipo"
-        allLabel="Todos"
-        options={KIND_OPTIONS}
-        value={filters.kind}
-        onChange={filters.setKind}
-      />
-      <Button size="sm" className="ml-auto">
-        <Plus className="size-3.5" strokeWidth={1.5} />
-        {actionLabel}
-      </Button>
-    </div>
+      }
+    />
   );
 }

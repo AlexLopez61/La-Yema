@@ -31,7 +31,7 @@ export function PatternsSection() {
       <Subsection
         id="m1-lista-plana"
         title="M1 · Lista plana (estilo deployments)"
-        caption="Toolbar fuera del marco: Input con lupa y Kbd F (pulsa F para enfocar), SegmentedControl switch con conteos, dos FilterSelect y la única primaria azul al final. Debajo, card nivel 3 con TABLE_HEAD_CLASS, filas tableRowClass (min-h-16, zebra, hover de tinte) y TableFooter con conteo y total. En la app los filtros viven en la URL; aquí en estado local, pero filtran de verdad."
+        caption="La tarjeta abre con su encabezado (TableToolbar): título y la única primaria azul, Input recesado con lupa y Kbd F (pulsa F para enfocar), «Filtros» en popover con dos FilterSelect y el conteo de los aplicados, chips de lo aplicado y el selector de vistas con la pastilla de vidrio. Debajo, TABLE_HEAD_CLASS, filas tableRowClass (min-h-16, zebra, hover de tinte) y TableFooter con conteo y total. En la app los filtros viven en la URL; aquí en estado local, pero filtran de verdad."
       >
         <FlatListDemo />
       </Subsection>
@@ -39,7 +39,7 @@ export function PatternsSection() {
       <Subsection
         id="m2-m3-lista-y-ficha"
         title="M2 + M3 · Lista + ficha en panel (HybridSplit)"
-        caption="Haz clic en una fila: la lista se comprime a las columnas esenciales y el panel (bg-bg-elevated, shadow-md en el envoltorio) entra desde la derecha en 300 ms; la fila seleccionada comparte fondo con el panel y lleva SelectedStripe. La ficha (M3) es DetailPanelFrame: toolbar con cierre a la izquierda y SplitActionButton «Editar | ⌄» a la derecha, PanelHero con PanelHeroHead, PanelTile, rejilla de PanelField y PanelFoot, y sub-cards planas. Abajo, la variante wide: la lista se comprime a clamp(300px, 36cqw, 420px) y el panel toma el resto (tile y rejilla pasan a lado a lado desde @2xl)."
+        caption="La lista lleva el mismo TableToolbar de encabezado. Haz clic en una fila: se comprime a las columnas esenciales y el panel (bg-bg-elevated, shadow-md en el envoltorio) entra desde la derecha en 300 ms; la fila seleccionada comparte fondo con el panel y lleva SelectedStripe. La ficha (M3) es DetailPanelFrame: toolbar con cierre a la izquierda y SplitActionButton «Editar | ⌄» a la derecha, PanelHero con PanelHeroHead, PanelTile, rejilla de PanelField y PanelFoot, y sub-cards planas. Abajo, la variante wide: la lista se comprime a clamp(300px, 36cqw, 420px) y el panel toma el resto (tile y rejilla pasan a lado a lado desde @2xl)."
       >
         <div className="space-y-10">
           <HybridDemo />

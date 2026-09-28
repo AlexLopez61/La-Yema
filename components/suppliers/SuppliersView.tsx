@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * Proveedores · toolbar M1 (buscador con F, Activos · Inactivos · Todos,
- * primaria «Nuevo proveedor» con `proveedores.crear`) + M2 lista + ficha en
- * panel (`?ver=`).
+ * Proveedores · M2 lista + ficha en panel (`?ver=`). El encabezado de la tabla
+ * es el `TableToolbar` compartido: buscador con F, Activos · Inactivos · Todos
+ * y la primaria «Nuevo proveedor» con `proveedores.crear`.
  */
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, SearchX, Truck } from 'lucide-react';
+import { Plus, SearchX, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
@@ -28,15 +28,13 @@ import {
   tableRowClass,
 } from '@/components/shared/DetailPanel';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
-import { useSearchShortcut } from '@/components/shared/useSearchShortcut';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { SupplierDetailPanel } from '@/components/suppliers/SupplierDetailPanel';
 import { SupplierFormSheet } from '@/components/suppliers/SupplierFormSheet';
 import { SupplierProductsModal } from '@/components/suppliers/SupplierProductsModal';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Kbd } from '@/components/ui/kbd';
 import type { ProductOption } from '@/lib/products/queries';
 import type { SupplierPurchaseData } from '@/lib/purchases/model';
 import { setSupplierActiveAction } from '@/lib/suppliers/actions';
@@ -78,8 +76,6 @@ export function SuppliersView({
   const [productsTarget, setProductsTarget] = React.useState<SupplierRow | null>(null);
   const [deactivateTarget, setDeactivateTarget] = React.useState<SupplierRow | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const searchRef = React.useRef<HTMLInputElement>(null);
-  useSearchShortcut(searchRef);
 
   const needle = query.trim().toLowerCase();
   const base = suppliers.filter((s) => {
@@ -121,48 +117,37 @@ export function SuppliersView({
 
   return (
     <PageContainer>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search
-            aria-hidden
-            className="text-text-tertiary pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            strokeWidth={1.5}
-          />
-          <Input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQ(e.target.value, { replace: true })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') e.currentTarget.blur();
-            }}
-            placeholder="Buscar por nombre, empresa, producto o folio…"
-            aria-label="Buscar proveedores"
-            className="bg-bg-surface h-8 pr-9 pl-8"
-          />
-          <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">F</Kbd>
-        </div>
-        <ActiveFilter
-          vista={vista}
-          counts={counts}
-          onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
-        />
-        {canCreate && (
-          <Button
-            size="sm"
-            className="ml-auto"
-            onClick={() => setSheet({ open: true, supplier: null })}
-          >
-            <Plus className="size-3.5" strokeWidth={1.5} />
-            Nuevo proveedor
-          </Button>
-        )}
-      </div>
-
       <HybridSplit
+        onClose={() => setVer(null)}
         open={open}
         panelKey={selected?.id ?? null}
         list={
           <>
+            <TableToolbar
+              title="Proveedores"
+              action={
+                canCreate ? (
+                  <Button size="sm" onClick={() => setSheet({ open: true, supplier: null })}>
+                    <Plus className="size-3.5" strokeWidth={1.5} />
+                    Nuevo proveedor
+                  </Button>
+                ) : undefined
+              }
+              search={{
+                value: query,
+                onChange: (v) => setQ(v, { replace: true }),
+                placeholder: 'Buscar por nombre, empresa, producto o folio…',
+                ariaLabel: 'Buscar proveedores',
+              }}
+              views={
+                <ActiveFilter
+                  vista={vista}
+                  counts={counts}
+                  onChange={(v) => setVistaParam(v === 'activos' ? null : v)}
+                />
+              }
+            />
+
             <div className={cn(TABLE_HEAD_CLASS, grid)}>
               <span className="h-5 leading-5">Proveedor</span>
               <span className={cn('h-5 leading-5', secondary)}>Productos que surte</span>

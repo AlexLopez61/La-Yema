@@ -2,7 +2,8 @@
 
 /**
  * M2 + M3 · Lista + ficha en panel. `HybridSplit` con la tabla de M1 como
- * lista (se comprime al abrir) y `DetailPanelFrame` como ficha: toolbar con
+ * lista (su `TableToolbar` de encabezado y las filas, que se comprimen al
+ * abrir) y `DetailPanelFrame` como ficha: toolbar con
  * cierre (chevron) y `SplitActionButton` «Editar | ⌄», `PanelHero` con
  * `PanelHeroHead`, `PanelTile`, rejilla de `PanelField`, `PanelFoot` y dos
  * `PanelSubCard`. La selección vive en estado local (en la app: `?ver=`).
@@ -62,13 +63,13 @@ export function HybridDemo({
 
   return (
     <div className="space-y-4">
-      <OrdersToolbar filters={filters} />
       <HybridSplit
         open={open}
         panelKey={selectedId}
         wide={wide}
         list={
           <>
+            <OrdersToolbar filters={filters} />
             <OrdersTableHead density={density} />
             {filters.filtered.length === 0 ? (
               <OrdersEmpty />

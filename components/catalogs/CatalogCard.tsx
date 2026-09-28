@@ -20,12 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  CATALOG_META,
-  PRICE_TIER_LABEL,
-  type CatalogItem,
-  type CatalogKind,
-} from '@/lib/catalogs/catalogs';
+import { CATALOG_META, type CatalogItem, type CatalogKind } from '@/lib/catalogs/catalogs';
 import { WAREHOUSE_KIND_LABEL } from '@/lib/inventory/model';
 import { cn } from '@/lib/utils';
 
@@ -70,9 +65,6 @@ export function CatalogCard({
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className={cn(HEAD_CLASS, 'px-0')}>Nombre</TableHead>
-              {meta.hasPriceTier && (
-                <TableHead className={HEAD_CLASS}>Tarifa por defecto</TableHead>
-              )}
               {meta.hasWarehouseKind && <TableHead className={HEAD_CLASS}>Tipo</TableHead>}
               <TableHead className={cn(HEAD_CLASS, 'w-10 px-0')}>
                 <span className="sr-only">Acciones</span>
@@ -96,11 +88,6 @@ export function CatalogCard({
                     {!item.isActive && <Badge tone="neutral">Inactivo</Badge>}
                   </span>
                 </TableCell>
-                {meta.hasPriceTier && (
-                  <TableCell className="text-text-secondary h-10">
-                    {item.defaultPriceTier ? PRICE_TIER_LABEL[item.defaultPriceTier] : '—'}
-                  </TableCell>
-                )}
                 {meta.hasWarehouseKind && (
                   <TableCell className="text-text-secondary h-10">
                     {item.warehouseKind ? WAREHOUSE_KIND_LABEL[item.warehouseKind] : '—'}
