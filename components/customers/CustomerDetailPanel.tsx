@@ -4,17 +4,18 @@
  * M3 · Ficha de cliente en panel con tabs Datos · Precios · Historial ·
  * Adeudos. Historial (ventas, cotizaciones, pagos) y Adeudos (cuentas por
  * cobrar con saldo) se cargan al abrir la tab. Precios solo con
- * `precios.ver`: el precio propio de cada presentación con su ganancia (lo
- * demás lo paga a lista); «Editar precios» abre el drawer con
- * `precios.editar`. Primaria «Editar | ⌄» solo con `clientes.editar`;
- * «Nueva nota» con `ventas.crear` o `cotizaciones.crear`; Desactivar /
- * Reactivar detrás del chevron solo con `clientes.desactivar`.
+ * `precios.ver`: tabla «Precio de cliente» con columnas Presentación ·
+ * Precio de lista · Precio cliente, la ganancia bajo el nombre (coral si queda
+ * debajo del costo) y lo que no aparece se paga a lista; «Editar precios»
+ * abre el drawer con `precios.editar`. Primaria «Editar | ⌄» solo con
+ * `clientes.editar`; «Nueva nota» con `ventas.crear` o `cotizaciones.crear`;
+ * Desactivar / Reactivar detrás del chevron solo con `clientes.desactivar`.
  */
 
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import { ExternalLink, Pencil, Receipt, Tag, UserRoundCheck, UserRoundX } from 'lucide-react';
+import { ExternalLink, Pencil, Receipt, UserRoundCheck, UserRoundX } from 'lucide-react';
 
 import { CustomerAddressesTab } from '@/components/customers/CustomerAddressesTab';
 import {
@@ -23,7 +24,7 @@ import {
   useCustomerHistory,
 } from '@/components/customers/CustomerHistoryTabs';
 import { EmptyState } from '@/components/patterns/EmptyState';
-import { DenseList, DenseRow, IconCircle } from '@/components/shared/DetailCard';
+import { DENSE_ROW_CLASS } from '@/components/shared/DetailCard';
 import {
   DetailPanelFrame,
   PanelFoot,
@@ -33,6 +34,7 @@ import {
   PanelTile,
   SPLIT_ACTION_CLASS,
   SplitActionButton,
+  TABLE_HEAD_CLASS,
 } from '@/components/shared/DetailPanel';
 import { PanelField } from '@/components/shared/PanelField';
 import { Avatar } from '@/components/ui/avatar';
@@ -42,8 +44,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { profitOf, type CustomerPrice, type PresentationOption } from '@/lib/pricing/model';
+import { cn } from '@/lib/utils';
 
 type PanelTab = 'datos' | 'direcciones' | 'precios' | 'historial' | 'adeudos';
+
+/**
+ * Columnas de la tabla «Precio de cliente». El panel mide 380–420 px, así que
+ * solo los dos montos tienen columna propia y la ganancia va bajo el nombre.
+ */
+const PRICES_GRID = 'grid-cols-[minmax(0,1fr)_86px_86px] gap-x-3';
 
 export function CustomerDetailPanel({
   customer,
@@ -271,12 +280,15 @@ export function CustomerDetailPanel({
           </TabsContent>
 
           <TabsContent value="precios">
-            <div className="flex items-center justify-between gap-3 px-4 pt-4">
-              <p className="text-text-secondary text-sm">
-                {own.length === 0
-                  ? 'Paga precio de lista en todo'
-                  : `${own.length} ${own.length === 1 ? 'precio propio' : 'precios propios'} · lo demás a precio de lista`}
-              </p>
+            <div className="flex items-start justify-between gap-3 px-4 pt-4">
+              <div className="min-w-0">
+                <h3 className="text-text-primary text-sm font-medium">Precio de cliente</h3>
+                <p className="text-text-tertiary mt-0.5 text-xs">
+                  {own.length === 0
+                    ? 'Paga precio de lista en todo'
+                    : `${own.length} ${own.length === 1 ? 'precio propio' : 'precios propios'} · lo demás a precio de lista`}
+                </p>
+              </div>
               {canEditPrices && (
                 <button
                   type="button"
@@ -295,38 +307,72 @@ export function CustomerDetailPanel({
                 description="Ponle su precio en «Editar precios» o desde la nota al venderle."
               />
             ) : (
-              <DenseList className="mt-3">
-                {own.map(({ price, presentation: p }) => {
-                  const profit = profitOf(price, p.purchasePrice);
-                  const below = profit !== null && profit < 0;
-                  return (
-                    <DenseRow
-                      key={p.id}
-                      lead={<IconCircle icon={Tag} tone={below ? 'danger' : 'neutral'} />}
-                      title={p.label}
-                      sub={
-                        <span className="tabular-nums">
-                          Lista {formatCurrency(p.generalPrice)}
-                          {profit !== null &&
-                            (below ? (
-                              <span className="text-destructive"> · debajo de tu costo</span>
-                            ) : (
-                              ` · gana ${formatCurrency(profit)}`
-                            ))}
+              <div className="mt-3">
+                <div className={cn(TABLE_HEAD_CLASS, PRICES_GRID)}>
+                  <span>Presentación</span>
+                  <span className="text-right whitespace-nowrap">Precio de lista</span>
+                  <span className="text-right whitespace-nowrap">Precio cliente</span>
+                </div>
+                <ul className="divide-border-subtle divide-y">
+                  {own.map(({ price, presentation: p }) => {
+                    const profit = profitOf(price, p.purchasePrice);
+                    const below = profit !== null && profit < 0;
+                    const cells = (
+                      <>
+                        <span className="min-w-0">
+                          <span className="text-text-primary block truncate text-sm font-medium">
+                            {p.label}
+                          </span>
+                          {profit !== null && (
+                            <span
+                              className={cn(
+                                'block truncate text-xs tabular-nums',
+                                below ? 'text-destructive' : 'text-text-tertiary',
+                              )}
+                            >
+                              {below ? 'Debajo de tu costo' : `Gana ${formatCurrency(profit)}`}
+                            </span>
+                          )}
                         </span>
-                      }
-                      right={
-                        <span className="text-text-primary text-sm font-medium tabular-nums">
+                        <span className="text-text-secondary text-right text-sm tabular-nums">
+                          {formatCurrency(p.generalPrice)}
+                        </span>
+                        <span className="text-text-primary text-right text-sm font-medium tabular-nums">
                           {formatCurrency(price)}
                         </span>
-                      }
-                      onClick={canEditPrices ? onEditPrices : undefined}
-                      ariaLabel={`Editar los precios de ${customer.name}`}
-                      className="px-4"
-                    />
-                  );
-                })}
-              </DenseList>
+                      </>
+                    );
+                    return (
+                      <li key={p.id}>
+                        {canEditPrices ? (
+                          <button
+                            type="button"
+                            onClick={onEditPrices}
+                            aria-label={`Editar los precios de ${customer.name}`}
+                            className={cn(
+                              DENSE_ROW_CLASS,
+                              PRICES_GRID,
+                              'min-h-12 cursor-pointer px-4',
+                            )}
+                          >
+                            {cells}
+                          </button>
+                        ) : (
+                          <div
+                            className={cn(
+                              DENSE_ROW_CLASS,
+                              PRICES_GRID,
+                              'min-h-12 px-4 hover:bg-transparent',
+                            )}
+                          >
+                            {cells}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </TabsContent>
           <TabsContent value="direcciones">
