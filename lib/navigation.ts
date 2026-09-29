@@ -139,8 +139,8 @@ export const NAVIGATION: NavGroup[] = [
         href: '/reportes' as Route,
         label: 'Reportes',
         icon: ChartColumn,
-        description: 'Ventas, clientes, productos, zonas, cobranza y cortes por periodo.',
-        permission: 'reportes.ver',
+        description: 'Ventas, clientes, productos, zonas, cobranza, compras y cortes por periodo.',
+        permission: ['reportes.ver', 'reportes.ver_compras'],
       },
       {
         href: '/configuracion' as Route,

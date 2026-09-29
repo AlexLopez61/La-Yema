@@ -4,13 +4,14 @@
  * Motor de la búsqueda global, compartido por las dos puertas que tiene:
  * el botón ⌘K del encabezado en escritorio (`CommandPalette`) y la hoja del
  * «+» de la barra inferior en celular (`MobileTabBar`), donde el encabezado no
- * existe. Busca clientes (nombre, folio o teléfono) y ventas (folio) con
- * `globalSearchAction`; la RLS decide qué llega. Los resultados vienen del
- * servidor, así que el `Command` que lo envuelve apaga el filtro local de cmdk.
+ * existe. Busca clientes y proveedores (nombre, folio o teléfono) y ventas y
+ * compras (folio) con `globalSearchAction`; la RLS decide qué llega, así que un
+ * rol sin compras nunca ve una compra. Los resultados vienen del servidor, así
+ * que el `Command` que lo envuelve apaga el filtro local de cmdk.
  */
 
 import * as React from 'react';
-import { Receipt, Users } from 'lucide-react';
+import { Receipt, ShoppingBag, Truck, Users } from 'lucide-react';
 
 import { CommandGroup, CommandItem } from '@/components/ui/command';
 import { formatCurrency } from '@/lib/i18n/formatters';
@@ -27,6 +28,8 @@ export const SEARCH_PERMISSIONS = [
   'ventas.crear',
   'cobranza.ver',
   'cotizaciones.ver',
+  'proveedores.ver',
+  'compras.ver',
 ] as const;
 
 /** Respuesta de la última búsqueda resuelta (`query` = texto que la originó). */
@@ -80,10 +83,14 @@ export function useGlobalSearch(): GlobalSearch {
   // Mientras llega la respuesta nueva se conservan (atenuados) los resultados
   // anteriores para que la lista no parpadee con cada tecla.
   const results = !tooShort && outcome ? outcome.results : EMPTY_SEARCH;
-  const hasResults = results.customers.length > 0 || results.sales.length > 0;
+  const hasResults =
+    results.customers.length > 0 ||
+    results.sales.length > 0 ||
+    results.suppliers.length > 0 ||
+    results.purchases.length > 0;
 
   let message: string;
-  if (tooShort) message = 'Busca un cliente por nombre o teléfono, o una venta por folio';
+  if (tooShort) message = 'Busca por nombre o teléfono, o un documento por folio';
   else if (loading) message = 'Buscando…';
   else if (outcome?.error) message = outcome.error;
   else message = `Sin resultados para "${text}"`;
@@ -122,6 +129,27 @@ export function GlobalSearchGroups({
         </CommandGroup>
       )}
 
+      {results.suppliers.length > 0 && (
+        <CommandGroup heading="Proveedores">
+          {results.suppliers.map((supplier) => (
+            <CommandItem
+              key={supplier.id}
+              value={`proveedor-${supplier.id}`}
+              onSelect={() => onGo(`/proveedores?ver=${supplier.id}`)}
+            >
+              <Truck strokeWidth={1.5} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{supplier.name}</span>
+                <span className="text-muted-foreground block truncate text-xs">
+                  <span className="font-mono">{supplier.folio}</span>
+                  {supplier.phone && ` · ${supplier.phone}`}
+                </span>
+              </span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      )}
+
       {results.sales.length > 0 && (
         <CommandGroup heading="Ventas">
           {results.sales.map((sale) => (
@@ -140,6 +168,27 @@ export function GlobalSearchGroups({
               )}
               <span className="shrink-0 font-medium tabular-nums">
                 {formatCurrency(sale.total)}
+              </span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      )}
+
+      {results.purchases.length > 0 && (
+        <CommandGroup heading="Compras">
+          {results.purchases.map((purchase) => (
+            <CommandItem
+              key={purchase.id}
+              value={`compra-${purchase.id}`}
+              onSelect={() => onGo(`/compras?ver=${purchase.id}`)}
+            >
+              <ShoppingBag strokeWidth={1.5} />
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-mono">{purchase.folio}</span>
+                <span className="text-muted-foreground"> · {purchase.supplier}</span>
+              </span>
+              <span className="shrink-0 font-medium tabular-nums">
+                {formatCurrency(purchase.total)}
               </span>
             </CommandItem>
           ))}

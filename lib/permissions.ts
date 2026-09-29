@@ -51,6 +51,7 @@ export const PERMISSION_KEYS = [
   'caja.corte',
   'reportes.ver',
   'reportes.ver_finanzas',
+  'reportes.ver_compras',
   'reportes.exportar',
   'configuracion.catalogos',
   'configuracion.usuarios',

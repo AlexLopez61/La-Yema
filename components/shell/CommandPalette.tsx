@@ -80,7 +80,7 @@ export function CommandPalette() {
         open={open}
         onOpenChange={(next) => (next ? setOpen(true) : close())}
         title="Búsqueda global"
-        description="Busca un cliente por nombre o teléfono, o una venta por folio"
+        description="Busca por nombre o teléfono, o un documento por su folio"
         showCloseButton={false}
         className="top-4 translate-y-0 sm:top-[15%]"
       >
@@ -89,7 +89,7 @@ export function CommandPalette() {
           <CommandInput
             value={search.query}
             onValueChange={search.setQuery}
-            placeholder="Buscar clientes o ventas…"
+            placeholder="Buscar por nombre o folio…"
           />
           <CommandList
             aria-busy={search.loading}

@@ -7,18 +7,35 @@
 import type { SalePaymentMethod } from '@/lib/quotes/model';
 import type { SalePaymentStatus, SaleStatus } from '@/lib/sales/model';
 
+/**
+ * Permiso que abre cada reporte. `reportes.ver_compras` es el del Encargado de
+ * compras: quien ve finanzas también abre el de compras, pero no al revés.
+ */
+export type ReportPermission = 'reportes.ver' | 'reportes.ver_finanzas' | 'reportes.ver_compras';
+
 /** Tabs de Reportes (tope siete; Cortes vive como vista dentro de «Ingresos y egresos»). */
 export const REPORT_TABS = [
-  { value: 'ventas', label: 'Ventas', finance: false },
-  { value: 'clientes', label: 'Clientes', finance: false },
-  { value: 'productos', label: 'Productos', finance: false },
-  { value: 'zonas', label: 'Zonas', finance: false },
-  { value: 'por-cobrar', label: 'Cuentas por cobrar', finance: true },
-  { value: 'ingresos-egresos', label: 'Ingresos y egresos', finance: true },
-  { value: 'compras', label: 'Compras', finance: true },
-] as const;
+  { value: 'ventas', label: 'Ventas', permission: 'reportes.ver' },
+  { value: 'clientes', label: 'Clientes', permission: 'reportes.ver' },
+  { value: 'productos', label: 'Productos', permission: 'reportes.ver' },
+  { value: 'zonas', label: 'Zonas', permission: 'reportes.ver' },
+  { value: 'por-cobrar', label: 'Cuentas por cobrar', permission: 'reportes.ver_finanzas' },
+  { value: 'ingresos-egresos', label: 'Ingresos y egresos', permission: 'reportes.ver_finanzas' },
+  { value: 'compras', label: 'Compras', permission: 'reportes.ver_compras' },
+] as const satisfies readonly { value: string; label: string; permission: ReportPermission }[];
 
 export type ReportTab = (typeof REPORT_TABS)[number]['value'];
+
+/** Si un permiso de reporte lo cubre este rol (`ver_finanzas` incluye compras). */
+export function canSeeReport(
+  permission: ReportPermission,
+  has: (key: ReportPermission) => boolean,
+): boolean {
+  if (permission === 'reportes.ver_compras') {
+    return has('reportes.ver_compras') || has('reportes.ver_finanzas');
+  }
+  return has(permission);
+}
 
 /** Reportes exportables a CSV (`/api/reports/[report]/csv`). */
 export const REPORT_EXPORTS = [
@@ -39,13 +56,18 @@ export function isReportExport(value: string): value is ReportExport {
   return (REPORT_EXPORTS as readonly string[]).includes(value);
 }
 
-/** Los que exigen `reportes.ver_finanzas` además de `reportes.ver`. */
-export const FINANCE_EXPORTS: readonly ReportExport[] = [
-  'por-cobrar',
-  'ingresos-egresos',
-  'compras',
-  'cortes',
-];
+/** Permiso que abre cada CSV, además de `reportes.exportar`. */
+export const EXPORT_PERMISSION: Record<ReportExport, ReportPermission> = {
+  ventas: 'reportes.ver',
+  clientes: 'reportes.ver',
+  'tipos-de-cliente': 'reportes.ver',
+  productos: 'reportes.ver',
+  zonas: 'reportes.ver',
+  'por-cobrar': 'reportes.ver_finanzas',
+  'ingresos-egresos': 'reportes.ver_finanzas',
+  compras: 'reportes.ver_compras',
+  cortes: 'reportes.ver_finanzas',
+};
 
 export type SalesSummary = {
   total: number;
@@ -161,11 +183,11 @@ export type CashClosingReportRow = {
 
 /** Todo lo que pinta la página de Reportes; lo que el rol no ve llega en null. */
 export type ReportsData = {
-  sales: SalesSummary;
-  zones: ZoneSales[];
-  customers: TopCustomer[];
-  customerTypes: CustomerTypeSales[];
-  products: TopProduct[];
+  sales: SalesSummary | null;
+  zones: ZoneSales[] | null;
+  customers: TopCustomer[] | null;
+  customerTypes: CustomerTypeSales[] | null;
+  products: TopProduct[] | null;
   receivables: ReceivablesReport | null;
   incomeExpense: IncomeExpenseReport | null;
   purchases: PurchasesReport | null;
@@ -212,6 +234,13 @@ export type DashboardSummary = {
     low: { id: string; name: string; unit: string; qty: number; minStock: number }[];
   } | null;
   cash: { closedToday: boolean; lastDate: string | null } | null;
+  /** Con `compras.ver`: lo comprado del mes, las últimas y los costos por trasladar. */
+  purchases: {
+    monthTotal: number;
+    monthCount: number;
+    pendingCosts: number;
+    latest: { id: string; folio: string; supplier: string; total: number; date: string }[];
+  } | null;
 };
 
 // --- Búsqueda global ----------------------------------------------------------
@@ -226,6 +255,13 @@ export type SearchResults = {
     date: string;
     status: SaleStatus;
   }[];
+  suppliers: { id: string; folio: string; name: string; phone: string | null }[];
+  purchases: { id: string; folio: string; supplier: string; total: number; date: string }[];
 };
 
-export const EMPTY_SEARCH: SearchResults = { customers: [], sales: [] };
+export const EMPTY_SEARCH: SearchResults = {
+  customers: [],
+  sales: [],
+  suppliers: [],
+  purchases: [],
+};

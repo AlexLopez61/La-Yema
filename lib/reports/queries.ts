@@ -244,7 +244,14 @@ export async function getCashClosingsReport(period: Period): Promise<CashClosing
 }
 
 /** Todos los reportes del periodo en paralelo; los de finanzas solo si el rol los ve. */
-export async function getReportsData(period: Period, canSeeFinance: boolean): Promise<ReportsData> {
+/**
+ * Los reportes que este rol puede ver: `reportes.ver` los de venta,
+ * `reportes.ver_finanzas` los de dinero y `reportes.ver_compras` (o finanzas)
+ * el de compras. Lo que no puede ver no se consulta y llega en null.
+ */
+export type ReportAccess = { sales: boolean; finance: boolean; purchases: boolean };
+
+export async function getReportsData(period: Period, access: ReportAccess): Promise<ReportsData> {
   const [
     sales,
     zones,
@@ -256,15 +263,15 @@ export async function getReportsData(period: Period, canSeeFinance: boolean): Pr
     purchases,
     closings,
   ] = await Promise.all([
-    getSalesSummary(period),
-    getSalesByZone(period),
-    getTopCustomers(period),
-    getSalesByCustomerType(period),
-    getTopProducts(period),
-    canSeeFinance ? getReceivablesReport() : null,
-    canSeeFinance ? getIncomeExpense(period) : null,
-    canSeeFinance ? getPurchasesReport(period) : null,
-    canSeeFinance ? getCashClosingsReport(period) : null,
+    access.sales ? getSalesSummary(period) : null,
+    access.sales ? getSalesByZone(period) : null,
+    access.sales ? getTopCustomers(period) : null,
+    access.sales ? getSalesByCustomerType(period) : null,
+    access.sales ? getTopProducts(period) : null,
+    access.finance ? getReceivablesReport() : null,
+    access.finance ? getIncomeExpense(period) : null,
+    access.purchases ? getPurchasesReport(period) : null,
+    access.finance ? getCashClosingsReport(period) : null,
   ]);
   return {
     sales,
@@ -289,6 +296,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const finance = o.finance ? obj(o.finance) : null;
   const inventory = o.inventory ? obj(o.inventory) : null;
   const cash = o.cash ? obj(o.cash) : null;
+  const purchases = o.purchases ? obj(o.purchases) : null;
 
   return {
     today: str(o.today),
@@ -340,6 +348,18 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
       closedToday: cash.closed_today === true,
       lastDate: strOrNull(cash.last_date),
     },
+    purchases: purchases && {
+      monthTotal: num(purchases.month_total),
+      monthCount: num(purchases.month_count),
+      pendingCosts: num(purchases.pending_costs),
+      latest: list(purchases.latest).map((p) => ({
+        id: str(p.id),
+        folio: str(p.folio),
+        supplier: str(p.supplier),
+        total: num(p.total),
+        date: str(p.date),
+      })),
+    },
   };
 }
 
@@ -363,6 +383,19 @@ export async function searchEverything(query: string): Promise<SearchResults> {
       total: num(s.total),
       date: str(s.date),
       status: s.status === 'cancelada' ? ('cancelada' as const) : ('activa' as const),
+    })),
+    suppliers: list(o.suppliers).map((s) => ({
+      id: str(s.id),
+      folio: str(s.folio),
+      name: str(s.name),
+      phone: strOrNull(s.phone),
+    })),
+    purchases: list(o.purchases).map((p) => ({
+      id: str(p.id),
+      folio: str(p.folio),
+      supplier: str(p.supplier),
+      total: num(p.total),
+      date: str(p.date),
     })),
   };
 }

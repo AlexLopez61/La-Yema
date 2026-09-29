@@ -10,7 +10,12 @@ import { SalesReportView } from '@/components/reports/SalesReportView';
 import { ZonesReportView } from '@/components/reports/ZonesReportView';
 import { ModuleTabs } from '@/components/shared/ModuleTabs';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
-import { REPORT_TABS, type ReportTab } from '@/lib/reports/model';
+import {
+  canSeeReport,
+  REPORT_TABS,
+  type ReportPermission,
+  type ReportTab,
+} from '@/lib/reports/model';
 import { getReportsData } from '@/lib/reports/queries';
 import { resolveDateWindow } from '@/lib/utils/dateWindow';
 
@@ -18,8 +23,9 @@ export const metadata: Metadata = { title: 'Reportes' };
 
 /**
  * Reportes (Más) · M0 con tabs de módulo (`?tab=`, tope siete; Cortes vive
- * como vista de «Ingresos y egresos») con `reportes.ver`; los tabs de
- * finanzas solo existen con `reportes.ver_finanzas`. El periodo (mes en curso
+ * como vista de «Ingresos y egresos»): los tabs de venta piden `reportes.ver`,
+ * los de finanzas `reportes.ver_finanzas` y el de compras `reportes.ver_compras`
+ * (el Encargado de compras solo abre ese). El periodo (mes en curso
  * por defecto, M12) vive en la URL (`?desde&hasta&preset`) y se resuelve
  * aquí. Como el cambio de tab es shallow (no vuelve al servidor), se cargan
  * todos los reportes visibles de una vez; lo que el rol no ve llega en null y
@@ -30,27 +36,32 @@ export default async function ReportesPage({
 }: {
   searchParams: Promise<{ desde?: string; hasta?: string; preset?: string }>;
 }) {
-  const profile = await requirePagePermission('reportes.ver');
-  const canSeeFinance = profile.permissions.includes('reportes.ver_finanzas');
+  const profile = await requirePagePermission('reportes.ver', 'reportes.ver_compras');
+  const has = (key: ReportPermission) => profile.permissions.includes(key);
+  const access = {
+    sales: has('reportes.ver'),
+    finance: has('reportes.ver_finanzas'),
+    purchases: canSeeReport('reportes.ver_compras', has),
+  };
   const params = await searchParams;
 
   const isDefaultRange = !params.preset && !params.desde && !params.hasta;
   const dateWindow = resolveDateWindow(isDefaultRange ? { preset: 'this_month' } : params);
   const range = { from: dateWindow.from, to: dateWindow.to, preset: dateWindow.preset };
 
-  const data = await getReportsData({ from: dateWindow.from, to: dateWindow.to }, canSeeFinance);
+  const data = await getReportsData({ from: dateWindow.from, to: dateWindow.to }, access);
 
   const panels: Record<ReportTab, React.ReactNode> = {
-    ventas: <SalesReportView sales={data.sales} range={range} />,
-    clientes: (
+    ventas: data.sales && <SalesReportView sales={data.sales} range={range} />,
+    clientes: data.customers && data.customerTypes && (
       <CustomersReportView
         customers={data.customers}
         customerTypes={data.customerTypes}
         range={range}
       />
     ),
-    productos: <ProductsReportView products={data.products} range={range} />,
-    zonas: <ZonesReportView zones={data.zones} range={range} />,
+    productos: data.products && <ProductsReportView products={data.products} range={range} />,
+    zonas: data.zones && <ZonesReportView zones={data.zones} range={range} />,
     'por-cobrar': data.receivables && <ReceivablesReportView report={data.receivables} />,
     'ingresos-egresos': data.incomeExpense && (
       <IncomeExpenseReportView
@@ -68,7 +79,7 @@ export default async function ReportesPage({
         tabs={REPORT_TABS.map((t) => ({
           value: t.value,
           label: t.label,
-          visible: !t.finance || canSeeFinance,
+          visible: canSeeReport(t.permission, has),
         }))}
         panels={panels}
       />

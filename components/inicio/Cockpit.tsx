@@ -3,11 +3,13 @@
 /**
  * Inicio · M5 cockpit: accesos rápidos (una sola primaria, «Nueva nota»),
  * fila de `KpiTile` del día y del mes, «Posición del mes» con `Meter`,
- * «Por cerrar» (pendientes derivados con deep link) y «Últimas ventas» en
- * lista densa. Cada bloque llega del servidor SOLO si el rol lo puede ver
- * (`dashboard_summary`): utilidad, ingresos, egresos y cuentas por cobrar
- * exigen `reportes.ver_finanzas`; lo que no llega no se renderiza. Sin
- * ningún bloque, la página conserva la rejilla de módulos.
+ * «Por cerrar» (pendientes derivados con deep link), «Últimas ventas» y
+ * «Últimas compras» en lista densa. Cada bloque llega del servidor SOLO si el
+ * rol lo puede ver (`dashboard_summary`): utilidad, ingresos, egresos y cuentas
+ * por cobrar exigen `reportes.ver_finanzas`, y las compras `compras.ver` (el
+ * Inicio del Encargado de compras es ese bloque más el inventario); lo que no
+ * llega no se renderiza. Sin ningún bloque, la página conserva la rejilla de
+ * módulos.
  */
 
 import * as React from 'react';
@@ -21,7 +23,9 @@ import {
   HandCoins,
   PackageMinus,
   Receipt,
+  ShoppingBag,
   ShoppingCart,
+  Tags,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -71,12 +75,14 @@ const count = (n: number, one: string, many: string) =>
 export function Cockpit({ summary }: { summary: DashboardSummary }) {
   const router = useRouter();
   const permissions = usePermissions();
-  const { sales, finance, inventory, cash } = summary;
+  const { sales, finance, inventory, cash, purchases } = summary;
   // En celular estas mismas acciones son la hoja del «+» de `MobileTabBar`:
   // aquí la fila se esconde para no duplicar la primaria (y el azul).
   const actions = quickActionsFor(permissions);
   // La primaria es la primera acción disponible (normalmente «Nueva nota»).
-  const hasBlocks = Boolean(sales || finance || inventory || cash);
+  const hasBlocks = Boolean(sales || finance || inventory || cash || purchases);
+  // Quien ajusta precios es quien puede cerrar un costo pendiente.
+  const canAdjustPrices = permissions.has('precios.editar');
 
   const pending: Pending[] = [];
   if (finance && finance.overdueSales > 0) {
@@ -101,7 +107,22 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
         inventory.low.length === 1
           ? `${first.name}: quedan ${formatNumber(first.qty)} ${unitLabel(first.unit, first.qty)} (mínimo ${formatNumber(first.minStock)})`
           : inventory.low.map((l) => l.name).join(' · '),
-      href: '/inventario' as Route,
+      // Quien compra y no opera la bodega arregla esto comprando (§4.12: si hay
+      // alternativa, va en su lugar); quien la opera, en Inventario.
+      href:
+        permissions.has('compras.registrar') && !permissions.has('inventario.ajustar')
+          ? ('/compras/nueva' as Route)
+          : ('/inventario' as Route),
+    });
+  }
+  if (purchases && purchases.pendingCosts > 0 && canAdjustPrices) {
+    pending.push({
+      key: 'costs',
+      icon: Tags,
+      tone: 'info',
+      title: `${count(purchases.pendingCosts, 'costo', 'costos')} por trasladar a los precios`,
+      sub: 'Una compra movió el costo y los precios de venta siguen igual',
+      href: '/inventario?tab=productos' as Route,
     });
   }
   if (cash && !cash.closedToday) {
@@ -121,11 +142,17 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
   const clear = [
     finance && 'sin ventas vencidas',
     inventory && 'inventario por encima de su mínimo',
+    purchases && canAdjustPrices && 'costos trasladados a los precios',
     cash && 'corte de hoy cerrado',
   ].filter((x): x is string => Boolean(x));
   const allClear = clear.length ? `${clear.join(', ').replace(/^./, (c) => c.toUpperCase())}.` : '';
-  // Con dos cards arriba (o ninguna), «Últimas ventas» ocupa el ancho completo.
-  const cardsAbove = Number(Boolean(finance)) + Number(Boolean(finance || inventory || cash));
+  const hasPending = Boolean(finance || inventory || cash || purchases);
+  // Índice de cada lista en el flujo de la rejilla de dos columnas: una card
+  // ancha solo cabe si empieza renglón, o sea en índice par.
+  const cardsAbove = Number(hasPending) + Number(Boolean(finance));
+  const salesCard = cardsAbove;
+  const purchasesCard = cardsAbove + Number(Boolean(sales));
+  const wide = (index: number) => index % 2 === 0 && 'lg:col-span-2';
   const mainUnit = inventory?.units[0];
   const flowMax = finance ? Math.max(finance.incomeMonth, finance.expenseMonth, 1) : 1;
 
@@ -198,6 +225,15 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                 />
               </>
             )}
+            {purchases && (
+              <KpiTile
+                className={KPI_TILE_CLASS}
+                label="Compras del mes"
+                icon={ShoppingBag}
+                value={formatCurrency(purchases.monthTotal)}
+                detail={count(purchases.monthCount, 'compra', 'compras')}
+              />
+            )}
             {inventory && (
               <>
                 <KpiTile
@@ -235,7 +271,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            {(finance || inventory || cash) && (
+            {hasPending && (
               <DetailCard>
                 <DetailCardHeader
                   title="Por cerrar"
@@ -322,7 +358,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
             )}
 
             {sales && (
-              <DetailCard className={cn(cardsAbove !== 1 && 'lg:col-span-2')}>
+              <DetailCard className={cn(wide(salesCard))}>
                 <DetailCardHeader
                   title="Últimas ventas"
                   subtitle="Las más recientes, de cualquier fecha"
@@ -386,6 +422,43 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                         />
                       );
                     })}
+                  </DenseList>
+                )}
+              </DetailCard>
+            )}
+
+            {purchases && (
+              <DetailCard className={cn(wide(purchasesCard))}>
+                <DetailCardHeader
+                  title="Últimas compras"
+                  subtitle="Las más recientes, de cualquier fecha"
+                  href={'/compras' as Route}
+                  linkLabel="Ver compras"
+                />
+                {purchases.latest.length === 0 ? (
+                  <p className="text-text-tertiary p-5 text-sm">
+                    Todavía no hay compras registradas.
+                  </p>
+                ) : (
+                  <DenseList className="pb-1">
+                    {purchases.latest.map((p) => (
+                      <DenseRow
+                        key={p.id}
+                        lead={<IconCircle icon={ShoppingBag} tone="neutral" />}
+                        title={p.supplier}
+                        sub={
+                          <>
+                            <span className="font-mono">{p.folio}</span> · {formatDate(p.date)}
+                          </>
+                        }
+                        href={`/compras?ver=${p.id}` as Route}
+                        right={
+                          <span className="text-text-primary text-sm font-medium tabular-nums">
+                            {formatCurrency(p.total)}
+                          </span>
+                        }
+                      />
+                    ))}
                   </DenseList>
                 )}
               </DetailCard>

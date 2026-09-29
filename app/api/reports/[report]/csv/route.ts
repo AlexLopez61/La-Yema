@@ -2,13 +2,19 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { getCurrentProfile, hasPermission } from '@/lib/auth/session';
 import { buildReportSheet, toCsv } from '@/lib/reports/csv';
-import { FINANCE_EXPORTS, isReportExport } from '@/lib/reports/model';
+import {
+  canSeeReport,
+  EXPORT_PERMISSION,
+  isReportExport,
+  type ReportPermission,
+} from '@/lib/reports/model';
 import { resolveDateWindow } from '@/lib/utils/dateWindow';
 
 /**
  * Exportación CSV de un reporte (`/api/reports/<reporte>/csv?desde&hasta&preset`):
- * exige sesión con `reportes.ver` + `reportes.exportar`, y `reportes.ver_finanzas`
- * para los reportes de dinero. Sale con BOM UTF-8 para que Excel respete los
+ * exige sesión con `reportes.exportar` y el permiso que abre ese reporte en la
+ * pantalla (`reportes.ver`, `reportes.ver_finanzas` o, el de compras,
+ * `reportes.ver_compras`). Sale con BOM UTF-8 para que Excel respete los
  * acentos. Sin periodo en la URL usa el mes en curso, igual que la pantalla.
  */
 export async function GET(
@@ -25,9 +31,10 @@ export async function GET(
     return NextResponse.json({ error: 'Tu sesión no es válida.' }, { status: 401 });
   }
   const allowed =
-    hasPermission(profile, ['reportes.ver']) &&
     hasPermission(profile, ['reportes.exportar']) &&
-    (!FINANCE_EXPORTS.includes(report) || hasPermission(profile, ['reportes.ver_finanzas']));
+    canSeeReport(EXPORT_PERMISSION[report], (key: ReportPermission) =>
+      hasPermission(profile, [key]),
+    );
   if (!allowed) {
     return NextResponse.json(
       { error: 'No tienes permiso para exportar este reporte.' },

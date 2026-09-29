@@ -239,7 +239,7 @@ export function MobileTabBar() {
             <SheetTitle>{label}</SheetTitle>
             <SheetDescription>
               {canSearch
-                ? 'Busca un cliente por nombre o teléfono, o una venta por folio, o elige qué registrar.'
+                ? 'Busca por nombre o folio, o elige qué registrar.'
                 : 'Elige qué registrar.'}
             </SheetDescription>
           </SheetHeader>
@@ -250,7 +250,7 @@ export function MobileTabBar() {
                 value={search.query}
                 onValueChange={search.setQuery}
                 onFocus={() => setTyping(true)}
-                placeholder="Buscar clientes o ventas…"
+                placeholder="Buscar por nombre o folio…"
               />
             )}
             <CommandList
