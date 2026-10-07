@@ -8,7 +8,7 @@ import {
   optionalUrl,
 } from '@/lib/forms';
 
-const rfc = z
+export const rfcField = z
   .string()
   .trim()
   .toUpperCase()
@@ -31,7 +31,7 @@ export const customerSchema = z.object({
   phone: optionalPhone,
   email: optionalEmail,
   address: optionalText(200, 'Dirección'),
-  rfc,
+  rfc: rfcField,
   customerTypeId: z.uuid('Elige el tipo de cliente'),
   zoneId: z.uuid().nullable().optional(),
   branch: optionalText(80, 'Sucursal'),

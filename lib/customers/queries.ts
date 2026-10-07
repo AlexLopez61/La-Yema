@@ -70,3 +70,26 @@ export async function listCustomers(): Promise<CustomerRow[]> {
     imageUrl: c.image_path ? (urls.get(c.image_path) ?? null) : null,
   }));
 }
+
+/**
+ * Lo mínimo para no duplicar al importar: folio, nombre, negocio y teléfono
+ * de todos los clientes (RLS: `clientes.ver`). Sin fotos ni catálogos, que la
+ * vista previa compara miles de renglones en el navegador.
+ */
+export async function listCustomerKeys(): Promise<
+  { id: string; folio: string; name: string; contactName: string | null; phone: string | null }[]
+> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('customers')
+    .select('id, folio, name, contact_name, phone')
+    .order('name', { ascending: true });
+  if (error) throw new Error(`customer keys: ${error.message}`);
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    folio: c.folio,
+    name: c.name,
+    contactName: c.contact_name,
+    phone: c.phone,
+  }));
+}

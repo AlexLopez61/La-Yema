@@ -8,8 +8,9 @@
  */
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, SearchX, UserRoundX, Users } from 'lucide-react';
+import { FileSpreadsheet, Plus, SearchX, UserRoundX, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { CustomerDetailPanel } from '@/components/customers/CustomerDetailPanel';
@@ -27,6 +28,8 @@ import { ActiveStatusDot } from '@/components/shared/ActiveStatusDot';
 import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
 import {
   HybridSplit,
+  SPLIT_ACTION_CLASS,
+  SplitActionButton,
   TABLE_HEAD_CLASS,
   TableFooter,
   tableRowClass,
@@ -37,6 +40,7 @@ import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import type { CatalogItem } from '@/lib/catalogs/catalogs';
 import { setCustomerActiveAction } from '@/lib/customers/actions';
 import type { CustomerRow } from '@/lib/customers/queries';
@@ -172,10 +176,26 @@ export function CustomersView({
               actionInBar
               action={
                 canCreate ? (
-                  <Button size="sm" onClick={() => setSheet({ open: true, customer: null })}>
-                    <Plus className="size-3.5" strokeWidth={1.5} />
-                    Nuevo cliente
-                  </Button>
+                  <SplitActionButton
+                    primary={
+                      <button
+                        type="button"
+                        className={SPLIT_ACTION_CLASS}
+                        onClick={() => setSheet({ open: true, customer: null })}
+                      >
+                        <Plus className="size-3.5" strokeWidth={1.5} />
+                        Nuevo cliente
+                      </button>
+                    }
+                    menu={[
+                      <DropdownMenuItem key="import" asChild>
+                        <Link href="/clientes/importar">
+                          <FileSpreadsheet />
+                          Importar de Excel
+                        </Link>
+                      </DropdownMenuItem>,
+                    ]}
+                  />
                 ) : undefined
               }
               search={{
