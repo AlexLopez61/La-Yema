@@ -122,12 +122,15 @@ export function StockOperationSheet({
   open,
   operation,
   context,
+  initialProductId,
   onOpenChange,
   onDone,
 }: {
   open: boolean;
   operation: StockOperation;
   context: StockOperationContext;
+  /** Producto ya elegido (la ficha de existencias abre por un producto). */
+  initialProductId?: string;
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
 }) {
@@ -144,9 +147,10 @@ export function StockOperationSheet({
 
         {open && (
           <OperationForm
-            key={operation}
+            key={`${operation}:${initialProductId ?? ''}`}
             operation={operation}
             context={context}
+            initialProductId={initialProductId}
             onPending={setPending}
             onDone={() => {
               onDone();
@@ -171,11 +175,13 @@ export function StockOperationSheet({
 function OperationForm({
   operation,
   context,
+  initialProductId,
   onPending,
   onDone,
 }: {
   operation: StockOperation;
   context: StockOperationContext;
+  initialProductId?: string;
   onPending: (pending: boolean) => void;
   onDone: () => void;
 }) {
@@ -205,7 +211,10 @@ function OperationForm({
   } = useForm<FormValues>({
     resolver: zodResolver(schema) as unknown as Resolver<FormValues>,
     defaultValues: {
-      productId: products.length === 1 ? products[0]!.id : '',
+      productId:
+        (initialProductId && products.some((p) => p.id === initialProductId)
+          ? initialProductId
+          : '') || (products.length === 1 ? products[0]!.id : ''),
       warehouseId: initialFrom?.id ?? '',
       toWarehouseId: '',
       direction: 'in',

@@ -59,6 +59,8 @@ export function ProductsView({
   const canEdit = permissions.has('productos.editar');
   const canDeactivate = permissions.has('productos.desactivar');
   const canAdjustPrices = permissions.has('precios.editar');
+  /** `inventario.ver`: «Ver movimientos» en el menú de la ficha. */
+  const canSeeMovements = permissions.has('inventario.ver');
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
@@ -259,6 +261,7 @@ export function ProductsView({
               canEdit={canEdit}
               canDeactivate={canDeactivate}
               canAdjustPrices={canAdjustPrices}
+              canSeeMovements={canSeeMovements}
               pendingCosts={pendingCosts.filter((c) => c.productId === selected.id)}
               busy={busyId === selected.id}
               onClose={() => setVer(null)}

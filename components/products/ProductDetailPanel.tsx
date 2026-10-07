@@ -7,13 +7,15 @@
  * observaciones. Primaria «Editar | ⌄» con `productos.editar` (Nueva
  * presentación detrás del chevron); «Ajustar precios» con `precios.editar`,
  * que además avisa cuando el costo cambió y los precios no se han movido;
- * Desactivar / Reactivar con `productos.desactivar`.
+ * «Ver movimientos» con `inventario.ver` (lleva al tab de Movimientos filtrado
+ * por el producto); Desactivar / Reactivar con `productos.desactivar`.
  */
 
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import {
+  ArrowLeftRight,
   Egg,
   MoreHorizontal,
   PackageCheck,
@@ -65,6 +67,7 @@ export function ProductDetailPanel({
   canEdit,
   canDeactivate,
   canAdjustPrices,
+  canSeeMovements,
   pendingCosts,
   busy,
   onClose,
@@ -80,6 +83,8 @@ export function ProductDetailPanel({
   canDeactivate: boolean;
   /** `precios.editar`: «Ajustar precios» y el aviso de costo por trasladar. */
   canAdjustPrices: boolean;
+  /** `inventario.ver`: «Ver movimientos» de este producto. */
+  canSeeMovements: boolean;
   /** Cambios de costo de este producto que no se han trasladado a los precios. */
   pendingCosts: PendingCostChange[];
   busy: boolean;
@@ -95,6 +100,7 @@ export function ProductDetailPanel({
   const [rowBusy, setRowBusy] = React.useState<string | null>(null);
   const def = defaultPresentation(product);
   const adjustHref = `/precios/ajustar?producto=${product.id}` as Route;
+  const movementsHref = `/inventario?tab=movimientos&producto=${product.id}` as Route;
 
   const menu: React.ReactNode[] = [];
   if (canEdit) {
@@ -111,6 +117,16 @@ export function ProductDetailPanel({
         <Link href={adjustHref}>
           <Scale />
           Ajustar precios
+        </Link>
+      </DropdownMenuItem>,
+    );
+  }
+  if (canSeeMovements) {
+    menu.push(
+      <DropdownMenuItem key="movements" asChild>
+        <Link href={movementsHref}>
+          <ArrowLeftRight />
+          Ver movimientos
         </Link>
       </DropdownMenuItem>,
     );

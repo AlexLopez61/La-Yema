@@ -71,7 +71,14 @@ export default async function InventarioPage({
           { value: 'productos', label: 'Productos', visible: canSeeProducts },
         ]}
         panels={{
-          existencias: <StockView stock={stock} warehouses={activeWarehouses} context={context} />,
+          existencias: (
+            <StockView
+              stock={stock}
+              warehouses={activeWarehouses}
+              products={products}
+              context={context}
+            />
+          ),
           movimientos: (
             <MovementsView
               movements={movements}
