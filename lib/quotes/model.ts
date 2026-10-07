@@ -119,7 +119,7 @@ export type QuoteRow = {
   validUntil: string;
   /** Estado efectivo (ya con el vencimiento derivado). */
   status: QuoteStatus;
-  customer: { id: string; name: string; businessName: string | null; phone: string | null };
+  customer: { id: string; name: string; contactName: string | null; phone: string | null };
   proposedPayment: SalePaymentMethod | null;
   globalDiscount: number;
   subtotal: number;
@@ -148,7 +148,7 @@ export type PrintableQuote = {
   date: string;
   validUntil: string;
   status: QuoteStatus;
-  customer: { name: string; businessName: string | null; phone: string | null };
+  customer: { name: string; contactName: string | null; phone: string | null };
   seller: string | null;
   proposedPayment: SalePaymentMethod | null;
   globalDiscount: number;
@@ -177,7 +177,7 @@ export function toPrintable(quote: QuoteRow): PrintableQuote {
     status: quote.status,
     customer: {
       name: quote.customer.name,
-      businessName: quote.customer.businessName,
+      contactName: quote.customer.contactName,
       phone: quote.customer.phone,
     },
     seller: quote.user?.fullName ?? null,

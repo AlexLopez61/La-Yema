@@ -63,7 +63,7 @@ export type OrderRow = {
     paymentMethod: SalePaymentMethod | null;
     pendingPayment: boolean;
   } | null;
-  customer: { id: string | null; name: string; businessName: string | null; phone: string | null };
+  customer: { id: string | null; name: string; contactName: string | null; phone: string | null };
   /** YYYY-MM-DD: de la venta, o de la cotización mientras no se confirma. */
   date: string;
   createdAt: string;

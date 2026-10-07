@@ -103,7 +103,7 @@ export function CustomersView({
     if (zona && c.zoneId !== zona) return false;
     if (needle) {
       const hay =
-        `${c.name} ${c.businessName ?? ''} ${c.phone ?? ''} ${c.folio} ${c.email ?? ''}`.toLowerCase();
+        `${c.name} ${c.contactName ?? ''} ${c.phone ?? ''} ${c.folio} ${c.email ?? ''}`.toLowerCase();
       if (!hay.includes(needle)) return false;
     }
     return true;
@@ -181,7 +181,7 @@ export function CustomersView({
               search={{
                 value: query,
                 onChange: (v) => setQ(v, { replace: true }),
-                placeholder: 'Buscar por nombre, negocio, teléfono o folio…',
+                placeholder: 'Buscar por negocio, encargado, teléfono o folio…',
                 ariaLabel: 'Buscar clientes',
               }}
               filtersTitle="Filtros de clientes"
@@ -267,19 +267,14 @@ export function CustomersView({
                   >
                     {isSelected && <SelectedStripe />}
                     <span className="flex h-10 min-w-0 items-center gap-3">
-                      <Avatar
-                        name={c.name}
-                        src={c.imageUrl ?? undefined}
-                        size={32}
-                        square={Boolean(c.businessName)}
-                      />
+                      <Avatar name={c.name} src={c.imageUrl ?? undefined} size={32} square />
                       <span className="min-w-0">
                         <span className="text-text-primary block truncate text-sm font-medium">
                           {c.name}
                         </span>
                         <span className="text-text-tertiary block truncate text-xs">
                           <span className="font-mono">{c.folio}</span>
-                          {c.businessName && ` · ${c.businessName}`}
+                          {c.contactName && ` · ${c.contactName}`}
                           {c.phone && ` · ${c.phone}`}
                         </span>
                       </span>

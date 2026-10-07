@@ -41,7 +41,7 @@ export async function loadSaleFormData(options: {
         id: c.id,
         folio: c.folio,
         name: c.name,
-        businessName: c.businessName,
+        contactName: c.contactName,
         phone: c.phone,
         typeName: c.customerTypeName,
         zoneName: c.zoneName,

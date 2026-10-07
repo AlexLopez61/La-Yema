@@ -15,7 +15,7 @@ import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 export type { CustomerCredit, SaleRow } from '@/lib/sales/model';
 
 const SALE_SELECT =
-  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, pending_payment, quote_id, notes, delivery_kind, delivery_status, delivery_date, delivery_address, delivery_references, delivery_location, delivered_at, cancelled_at, cancel_reason, created_at, customers ( id, name, business_name, phone, credit_days ), warehouses!sales_warehouse_id_fkey ( id, name ), vehicle:warehouses!sales_vehicle_id_fkey ( id, name ), deliverer:profiles!sales_delivered_by_fkey ( full_name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, voided_at, void_reason, cash_closing_id, profiles!payments_user_id_fkey ( id, full_name ) ), sale_installments ( seq, due_date, amount )' as const;
+  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, pending_payment, quote_id, notes, delivery_kind, delivery_status, delivery_date, delivery_address, delivery_references, delivery_location, delivered_at, cancelled_at, cancel_reason, created_at, customers ( id, name, contact_name, phone, credit_days ), warehouses!sales_warehouse_id_fkey ( id, name ), vehicle:warehouses!sales_vehicle_id_fkey ( id, name ), deliverer:profiles!sales_delivered_by_fkey ( full_name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, voided_at, void_reason, cash_closing_id, profiles!payments_user_id_fkey ( id, full_name ) ), sale_installments ( seq, due_date, amount )' as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -38,7 +38,7 @@ function toSaleRow(s: SaleRecord): SaleRow {
     customer: {
       id: s.customers.id,
       name: s.customers.name,
-      businessName: s.customers.business_name,
+      contactName: s.customers.contact_name,
       phone: s.customers.phone,
       creditDays: s.customers.credit_days,
     },

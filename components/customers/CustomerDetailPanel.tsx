@@ -176,18 +176,13 @@ export function CustomerDetailPanel({
         <PanelHeroHead
           headingId={headingId}
           lead={
-            <Avatar
-              name={customer.name}
-              src={customer.imageUrl ?? undefined}
-              size={40}
-              square={Boolean(customer.businessName)}
-            />
+            <Avatar name={customer.name} src={customer.imageUrl ?? undefined} size={40} square />
           }
           title={customer.name}
           subtitle={
             <>
               <span className="font-mono">{customer.folio}</span>
-              {customer.businessName && ` · ${customer.businessName}`}
+              {customer.contactName && ` · Encargado: ${customer.contactName}`}
             </>
           }
           badges={

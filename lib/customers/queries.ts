@@ -8,7 +8,7 @@ export type CustomerRow = {
   id: string;
   folio: string;
   name: string;
-  businessName: string | null;
+  contactName: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
@@ -35,7 +35,7 @@ export async function listCustomers(): Promise<CustomerRow[]> {
   const { data, error } = await supabase
     .from('customers')
     .select(
-      'id, folio, name, business_name, phone, email, address, rfc, customer_type_id, zone_id, branch, credit_limit, credit_days, maps_url, notes, is_active, created_at, updated_at, image_path, customer_types ( name ), zones ( name )',
+      'id, folio, name, contact_name, phone, email, address, rfc, customer_type_id, zone_id, branch, credit_limit, credit_days, maps_url, notes, is_active, created_at, updated_at, image_path, customer_types ( name ), zones ( name )',
     )
     .order('name', { ascending: true });
   if (error) throw new Error(`customers: ${error.message}`);
@@ -50,7 +50,7 @@ export async function listCustomers(): Promise<CustomerRow[]> {
     id: c.id,
     folio: c.folio,
     name: c.name,
-    businessName: c.business_name,
+    contactName: c.contact_name,
     phone: c.phone,
     email: c.email,
     address: c.address,

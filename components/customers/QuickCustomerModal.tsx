@@ -174,14 +174,14 @@ function QuickForm({
 
   return (
     <form id={FORM_ID} onSubmit={submit} noValidate className="space-y-4">
-      <StepCard step={1} title="Quién" hint="Nombre y teléfono para encontrarlo después">
-        <Field label="Nombre" required error={errors.name}>
+      <StepCard step={1} title="Quién" hint="Negocio y teléfono para encontrarlo después">
+        <Field label="Negocio" required error={errors.name}>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ej. Abarrotes Doña Mary"
             className="bg-bg-base"
-            aria-label="Nombre del cliente"
+            aria-label="Nombre del negocio"
             aria-invalid={Boolean(errors.name)}
             autoFocus
           />

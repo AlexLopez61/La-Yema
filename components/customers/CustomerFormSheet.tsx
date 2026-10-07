@@ -52,7 +52,7 @@ const NONE = '__none__';
 
 type FormValues = {
   name: string;
-  businessName: string;
+  contactName: string;
   phone: string;
   email: string;
   address: string;
@@ -151,7 +151,7 @@ function CustomerForm({
     resolver: zodResolver(customerSchema) as unknown as Resolver<FormValues>,
     defaultValues: {
       name: customer?.name ?? '',
-      businessName: customer?.businessName ?? '',
+      contactName: customer?.contactName ?? '',
       phone: customer?.phone ?? '',
       email: customer?.email ?? '',
       address: customer?.address ?? '',
@@ -212,20 +212,20 @@ function CustomerForm({
           label="Foto del cliente"
           hint="Opcional: logotipo o fachada del negocio. Se ve en la lista, en su ficha y al hacer una nota."
         />
-        <Field label="Nombre" required error={errors.name?.message}>
+        <Field label="Negocio" required error={errors.name?.message}>
           <Input
             {...register('name')}
-            placeholder="Ej. María Pérez"
+            placeholder="Ej. Abarrotes Doña Mary"
             autoComplete="off"
             className={cn(CONTROL_CLASS, 'bg-bg-base')}
             autoFocus
             aria-invalid={Boolean(errors.name)}
           />
         </Field>
-        <Field label="Nombre del negocio" error={errors.businessName?.message}>
+        <Field label="Encargado" error={errors.contactName?.message}>
           <Input
-            {...register('businessName')}
-            placeholder="Ej. Abarrotes Doña Mary"
+            {...register('contactName')}
+            placeholder="Ej. María Pérez"
             autoComplete="off"
             className={cn(CONTROL_CLASS, 'bg-bg-base')}
           />

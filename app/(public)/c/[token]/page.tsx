@@ -79,7 +79,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
               </h1>
               <p className="text-text-secondary mt-1 text-sm">
                 Para <span className="text-text-primary font-medium">{quote.customer.name}</span>
-                {quote.customer.businessName && ` · ${quote.customer.businessName}`}
+                {quote.customer.contactName && ` · ${quote.customer.contactName}`}
               </p>
             </div>
             <Badge tone={QUOTE_STATUS_TONE[status]}>

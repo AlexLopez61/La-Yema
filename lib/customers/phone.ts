@@ -34,11 +34,11 @@ export function looksLikePhone(query: string): boolean {
 
 /**
  * ¿El cliente coincide con lo escrito? Por teléfono (cualquier parte de los
- * dígitos, incluidos los últimos 4) o por nombre, negocio o folio.
+ * dígitos, incluidos los últimos 4) o por el negocio, su encargado o el folio.
  */
 export function customerMatches(
   query: string,
-  c: { name: string; businessName: string | null; phone: string | null; folio: string },
+  c: { name: string; contactName: string | null; phone: string | null; folio: string },
 ): boolean {
   const q = query.trim();
   if (!q) return true;
@@ -47,7 +47,7 @@ export function customerMatches(
     return digits.length > 0 && phoneDigits(c.phone).includes(digits);
   }
   const needle = searchable(q);
-  return `${searchable(c.name)} ${searchable(c.businessName)} ${searchable(c.folio)}`.includes(
+  return `${searchable(c.name)} ${searchable(c.contactName)} ${searchable(c.folio)}`.includes(
     needle,
   );
 }

@@ -32,7 +32,7 @@ function text(formData: FormData, key: string): string {
 function fields(formData: FormData) {
   return {
     name: text(formData, 'name'),
-    businessName: text(formData, 'businessName'),
+    contactName: text(formData, 'contactName'),
     phone: text(formData, 'phone'),
     email: text(formData, 'email'),
     address: text(formData, 'address'),
@@ -59,7 +59,7 @@ function uploadCustomerImage(supabase: Supabase, formData: FormData, id: string 
 function toRow(c: ReturnType<typeof customerSchema.parse>) {
   return {
     name: c.name,
-    business_name: toNull(c.businessName),
+    contact_name: toNull(c.contactName),
     phone: toNull(c.phone),
     email: toNull(c.email),
     address: toNull(c.address),

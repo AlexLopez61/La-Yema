@@ -113,7 +113,7 @@ export function QuotePdf({ quote }: { quote: PrintableQuote }) {
           <View style={styles.col}>
             <Text style={styles.label}>Cliente</Text>
             <Text style={styles.strong}>{quote.customer.name}</Text>
-            {quote.customer.businessName && <Text>{quote.customer.businessName}</Text>}
+            {quote.customer.contactName && <Text>Encargado: {quote.customer.contactName}</Text>}
             {quote.customer.phone && <Text style={styles.muted}>{quote.customer.phone}</Text>}
           </View>
           <View style={styles.col}>

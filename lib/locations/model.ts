@@ -29,7 +29,7 @@ export type LocationCustomer = {
   id: string;
   folio: string;
   name: string;
-  businessName: string | null;
+  contactName: string | null;
   phone: string | null;
   address: string | null;
   zoneId: string | null;
@@ -183,7 +183,7 @@ export function matchesQuery(customer: LocationCustomer, needle: string): boolea
   const haystack = normalizeText(
     [
       customer.name,
-      customer.businessName ?? '',
+      customer.contactName ?? '',
       customer.folio,
       customer.address ?? '',
       ...customer.addresses.map((a) => `${a.label} ${a.address ?? ''}`),

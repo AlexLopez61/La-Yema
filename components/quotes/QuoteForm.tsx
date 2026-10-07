@@ -17,7 +17,7 @@
  * sale de una bodega (las camionetas solo reparten lo vendido); la existencia
  * es aviso mientras sea cotización y la valida el servidor al confirmar.
  *
- * Cliente: se busca por nombre, negocio, folio o teléfono (como se escriba, o
+ * Cliente: se busca por negocio, encargado, folio o teléfono (como se escriba, o
  * sus últimos 4 dígitos); si no existe, alta rápida sin salir de la nota
  * (`QuickCustomerModal`, con `clientes.crear`). Debajo, su «Último pedido»
  * con «Repetir» y sus cotizaciones abiertas. A domicilio, la dirección sale de
@@ -115,7 +115,7 @@ export type QuoteCustomerOption = {
   id: string;
   folio: string;
   name: string;
-  businessName: string | null;
+  contactName: string | null;
   phone: string | null;
   typeName: string;
   address: string | null;
@@ -345,7 +345,7 @@ export function QuoteForm({
       id: created.id,
       folio: created.folio,
       name: created.name,
-      businessName: null,
+      contactName: null,
       phone: created.phone,
       typeName: created.typeName,
       address: created.address,
@@ -1039,7 +1039,7 @@ function Topbar({
 const CUSTOMER_RESULTS = 50;
 
 /**
- * Buscador de clientes por nombre, negocio, folio o teléfono (cualquier
+ * Buscador de clientes por negocio, encargado, folio o teléfono (cualquier
  * formato o los últimos 4 dígitos). Sin resultados, y con `onCreate`, ofrece
  * dar de alta al cliente con lo escrito.
  */
@@ -1085,15 +1085,10 @@ function CustomerCombobox({
             className={cn('flex min-w-0 items-center gap-2', !selected && 'text-text-disabled')}
           >
             {selected && (
-              <Avatar
-                name={selected.name}
-                src={selected.imageUrl ?? undefined}
-                size={20}
-                square={Boolean(selected.businessName)}
-              />
+              <Avatar name={selected.name} src={selected.imageUrl ?? undefined} size={20} square />
             )}
             <span className="truncate">
-              {selected ? selected.name : 'Busca por nombre o teléfono'}
+              {selected ? selected.name : 'Busca por negocio o teléfono'}
             </span>
           </span>
           <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" strokeWidth={1.5} />
@@ -1104,7 +1099,7 @@ function CustomerCombobox({
           <CommandInput
             value={query}
             onValueChange={setQuery}
-            placeholder="Nombre, negocio o teléfono…"
+            placeholder="Negocio, encargado o teléfono…"
           />
           <CommandList className="max-h-80">
             {shown.length === 0 && !onCreate && (
@@ -1128,18 +1123,13 @@ function CustomerCombobox({
                       className={cn('size-4', c.id === value ? 'opacity-100' : 'opacity-0')}
                       strokeWidth={1.5}
                     />
-                    <Avatar
-                      name={c.name}
-                      src={c.imageUrl ?? undefined}
-                      size={28}
-                      square={Boolean(c.businessName)}
-                    />
+                    <Avatar name={c.name} src={c.imageUrl ?? undefined} size={28} square />
                     <span className="min-w-0">
                       <span className="block truncate">{c.name}</span>
                       <span className="text-muted-foreground block truncate text-xs tabular-nums">
                         {[
                           c.phone ? formatPhone(c.phone) : null,
-                          c.businessName,
+                          c.contactName,
                           c.zoneName ? `zona ${c.zoneName}` : null,
                           c.typeName,
                         ]

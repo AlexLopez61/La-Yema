@@ -57,7 +57,7 @@ export async function loadCustomerLocations(): Promise<{
     const { data, error } = await supabase
       .from('customers')
       .select(
-        `id, folio, name, business_name, phone, address, zone_id, is_active,
+        `id, folio, name, contact_name, phone, address, zone_id, is_active,
          customer_addresses ( id, label, address, delivery_references, location, zone_id,
            is_default, lat, lng, located_source, located_at )`,
       )
@@ -71,7 +71,7 @@ export async function loadCustomerLocations(): Promise<{
         id: customer.id,
         folio: customer.folio,
         name: customer.name,
-        businessName: customer.business_name,
+        contactName: customer.contact_name,
         phone: customer.phone,
         address: customer.address,
         zoneId: customer.zone_id,

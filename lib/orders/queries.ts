@@ -55,7 +55,7 @@ function toOrderRow(r: OrderRecord): OrderRow | null {
     customer: {
       id: r.customer_id,
       name: r.customer_name ?? '—',
-      businessName: r.customer_business,
+      contactName: r.customer_contact,
       phone: r.customer_phone,
     },
     date: r.date ?? '',

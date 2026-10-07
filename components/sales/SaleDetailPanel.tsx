@@ -184,7 +184,7 @@ export function SaleDetailPanel({
           subtitle={
             <>
               <span className="font-mono">{sale.folio}</span>
-              {sale.customer.businessName && ` · ${sale.customer.businessName}`}
+              {sale.customer.contactName && ` · ${sale.customer.contactName}`}
             </>
           }
           badges={

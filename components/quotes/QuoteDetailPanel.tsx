@@ -211,7 +211,7 @@ export function QuoteDetailPanel({
           subtitle={
             <>
               <span className="font-mono">{quote.folio}</span>
-              {quote.customer.businessName && ` · ${quote.customer.businessName}`}
+              {quote.customer.contactName && ` · ${quote.customer.contactName}`}
             </>
           }
           badges={

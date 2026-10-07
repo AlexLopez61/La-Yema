@@ -93,7 +93,7 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
   const base = rows.filter(
     (r) =>
       !needle ||
-      `${r.sale.folio} ${r.sale.customer.name} ${r.sale.customer.businessName ?? ''} ${r.sale.customer.phone ?? ''}`
+      `${r.sale.folio} ${r.sale.customer.name} ${r.sale.customer.contactName ?? ''} ${r.sale.customer.phone ?? ''}`
         .toLowerCase()
         .includes(needle),
   );

@@ -25,9 +25,9 @@ export const customerSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, 'Escribe un nombre de al menos 2 caracteres')
+    .min(2, 'Escribe el nombre del negocio, de al menos 2 caracteres')
     .max(120, 'Máximo 120 caracteres'),
-  businessName: optionalText(120, 'Nombre del negocio'),
+  contactName: optionalText(120, 'Encargado'),
   phone: optionalPhone,
   email: optionalEmail,
   address: optionalText(200, 'Dirección'),

@@ -316,7 +316,7 @@ export type DeliveryReceipt = {
   cancelled: boolean;
   deliveryStatus: DeliveryStatus;
   deliveryDate: string | null;
-  customer: { name: string; businessName: string | null; phone: string | null };
+  customer: { name: string; contactName: string | null; phone: string | null };
   address: string | null;
   references: string | null;
   vehicle: { name: string; plates: string | null; brand: string | null; model: string | null };
@@ -377,7 +377,7 @@ export async function getDeliveryReceipt(saleId: string): Promise<DeliveryReceip
     deliveryDate: str(r.delivery_date),
     customer: {
       name: str(customer.name) ?? '',
-      businessName: str(customer.business_name),
+      contactName: str(customer.contact_name),
       phone: str(customer.phone),
     },
     address: str(r.address),

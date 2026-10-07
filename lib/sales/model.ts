@@ -136,7 +136,7 @@ export type SaleRow = {
   customer: {
     id: string;
     name: string;
-    businessName: string | null;
+    contactName: string | null;
     phone: string | null;
     creditDays: number;
   };

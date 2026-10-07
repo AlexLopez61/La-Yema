@@ -302,7 +302,7 @@ export type Database = {
         Row: {
           address: string | null
           branch: string | null
-          business_name: string | null
+          contact_name: string | null
           created_at: string
           credit_days: number
           credit_limit: number
@@ -323,7 +323,7 @@ export type Database = {
         Insert: {
           address?: string | null
           branch?: string | null
-          business_name?: string | null
+          contact_name?: string | null
           created_at?: string
           credit_days?: number
           credit_limit?: number
@@ -344,7 +344,7 @@ export type Database = {
         Update: {
           address?: string | null
           branch?: string | null
-          business_name?: string | null
+          contact_name?: string | null
           created_at?: string
           credit_days?: number
           credit_limit?: number
@@ -2205,7 +2205,7 @@ export type Database = {
         Row: {
           balance: number | null
           created_at: string | null
-          customer_business: string | null
+          customer_contact: string | null
           customer_id: string | null
           customer_name: string | null
           customer_phone: string | null

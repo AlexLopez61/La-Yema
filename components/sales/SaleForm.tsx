@@ -85,7 +85,7 @@ export type SaleCustomerOption = {
   id: string;
   folio: string;
   name: string;
-  businessName: string | null;
+  contactName: string | null;
   phone: string | null;
   typeName: string;
   zoneName: string | null;
@@ -1092,7 +1092,7 @@ function CustomerCombobox({
           className="h-10 w-full justify-between px-3 font-normal sm:h-9"
         >
           <span className={cn('truncate', !selected && 'text-text-disabled')}>
-            {selected ? selected.name : 'Busca por nombre, negocio o teléfono'}
+            {selected ? selected.name : 'Busca por negocio, encargado o teléfono'}
           </span>
           <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" strokeWidth={1.5} />
         </Button>
@@ -1106,7 +1106,7 @@ function CustomerCombobox({
               {customers.map((c) => (
                 <CommandItem
                   key={c.id}
-                  value={`${c.name} ${c.businessName ?? ''} ${c.phone ?? ''} ${c.folio}`}
+                  value={`${c.name} ${c.contactName ?? ''} ${c.phone ?? ''} ${c.folio}`}
                   onSelect={() => {
                     onChange(c);
                     setOpen(false);

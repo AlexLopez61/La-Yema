@@ -49,7 +49,7 @@ export async function loadQuoteFormData(keepCustomerId?: string): Promise<{
         id: c.id,
         folio: c.folio,
         name: c.name,
-        businessName: c.businessName,
+        contactName: c.contactName,
         phone: c.phone,
         typeName: c.customerTypeName,
         address: c.address,

@@ -190,7 +190,7 @@ export function OrdersView({
   const base = orders.filter(
     (o) =>
       (!needle ||
-        `${o.customer.name} ${o.customer.businessName ?? ''} ${folios(o)}`
+        `${o.customer.name} ${o.customer.contactName ?? ''} ${folios(o)}`
           .toLowerCase()
           .includes(needle)) &&
       (!clienteParam || o.customer.id === clienteParam) &&

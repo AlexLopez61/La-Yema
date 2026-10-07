@@ -102,7 +102,7 @@ export function CustomerLocationCard({
           <h2 className="truncate font-medium">{customer.name}</h2>
           <p className="text-muted-foreground truncate text-xs">
             {customer.folio}
-            {customer.businessName && ` · ${customer.businessName}`}
+            {customer.contactName && ` · ${customer.contactName}`}
             {customer.phone && ` · ${customer.phone}`}
             {!customer.isActive && ' · Inactivo'}
           </p>

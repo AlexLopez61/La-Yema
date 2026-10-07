@@ -528,7 +528,7 @@ export function LocationsView({
                                 {customer.name}
                               </span>
                               <span className="text-muted-foreground mt-0.5 block truncate text-xs">
-                                {customer.businessName ||
+                                {customer.contactName ||
                                   defaultAddress(customer)?.address ||
                                   customer.folio}
                               </span>

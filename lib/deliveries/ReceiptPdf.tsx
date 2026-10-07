@@ -235,7 +235,7 @@ export function DeliveryReceiptPdf({ receipt }: { receipt: DeliveryReceipt }) {
           <View style={styles.col}>
             <Text style={styles.label}>Cliente</Text>
             <Text style={styles.strong}>{receipt.customer.name}</Text>
-            {receipt.customer.businessName && <Text>{receipt.customer.businessName}</Text>}
+            {receipt.customer.contactName && <Text>Encargado: {receipt.customer.contactName}</Text>}
             {receipt.customer.phone && <Text style={styles.muted}>{receipt.customer.phone}</Text>}
             <Text style={[styles.label, { marginTop: 8 }]}>Forma de pago</Text>
             <Text>
