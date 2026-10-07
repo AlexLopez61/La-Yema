@@ -187,6 +187,8 @@ export function QuoteForm({
     credit: Record<string, NoteCustomerCredit>;
     /** productId → almacénId → existencia en unidad base (vacío sin `inventario.ver`). */
     stock: Record<string, Record<string, number>>;
+    /** productId → mínimo capturado: «Bajo mínimo» en «Ver existencias». */
+    minStock: Record<string, number>;
   };
 }) {
   const router = useRouter();
@@ -322,6 +324,30 @@ export function QuoteForm({
     setValue(`lines.${index}.unitPrice`, '');
     setValue(`lines.${index}.autoPrice`, '');
     setValue(`lines.${index}.autoSource`, '');
+    clearErrors('lines');
+  }
+
+  /**
+   * «Ver existencias»: la pastilla de una presentación la agrega a la nota. Si
+   * ya va en un renglón le suma 1, y si hay un renglón vacío lo aprovecha en
+   * vez de dejar el hueco.
+   */
+  function addFromStock(presentationId: string) {
+    const current = getValues('lines');
+    const index = current.findIndex((l) => l.presentationId === presentationId);
+    if (index >= 0) {
+      const qty = Number(current[index]!.qty);
+      const next = (Number.isFinite(qty) && qty > 0 ? qty : 0) + 1;
+      setValue(`lines.${index}.qty`, String(next), { shouldValidate: true });
+    } else {
+      const empty = current.findIndex((l) => !l.presentationId);
+      if (empty >= 0) {
+        selectPresentation(empty, presentationId);
+        setValue(`lines.${empty}.qty`, '1', { shouldValidate: true });
+      } else {
+        append({ ...EMPTY_QUOTE_LINE, presentationId, qty: '1' });
+      }
+    }
     clearErrors('lines');
   }
 
@@ -953,14 +979,20 @@ export function QuoteForm({
         <StockSheet
           open={stockOpen}
           onOpenChange={setStockOpen}
-          stock={originStock}
+          originId={warehouseId}
+          originName={originStock.originName}
           presentations={presentations}
-          neededByProduct={(lines ?? []).reduce<Record<string, number>>((acc, l) => {
-            const p = presentations.find((x) => x.id === l.presentationId);
+          stock={stock}
+          warehouses={bodegas}
+          minStock={noteOptions.minStock}
+          catalogPrices={catalogPrices}
+          inNote={(lines ?? []).reduce<Record<string, number>>((acc, l) => {
             const qty = Number(l.qty);
-            if (p && qty > 0) acc[p.productId] = (acc[p.productId] ?? 0) + qty * p.factor;
+            if (l.presentationId && qty > 0)
+              acc[l.presentationId] = (acc[l.presentationId] ?? 0) + qty;
             return acc;
           }, {})}
+          onAdd={addFromStock}
         />
       )}
       <QuickCustomerModal

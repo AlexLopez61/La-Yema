@@ -81,6 +81,7 @@ export async function listActiveZones(): Promise<{ id: string; name: string }[]>
 export async function loadNoteSaleData(options: { canSeeStock: boolean }): Promise<{
   credit: Record<string, NoteCustomerCredit>;
   stock: Record<string, Record<string, number>>;
+  minStock: Record<string, number>;
 }> {
   const [customers, balances, overdueDays, stock] = await Promise.all([
     listCustomers(),
@@ -103,6 +104,9 @@ export async function loadNoteSaleData(options: { canSeeStock: boolean }): Promi
       ]),
     ),
     stock: Object.fromEntries(stock.map((s) => [s.productId, s.byWarehouse])),
+    minStock: Object.fromEntries(
+      stock.filter((s) => s.minStock > 0).map((s) => [s.productId, s.minStock]),
+    ),
   };
 }
 
@@ -116,6 +120,8 @@ export type NoteOptions = {
   canExceedCredit: boolean;
   credit: Record<string, NoteCustomerCredit>;
   stock: Record<string, Record<string, number>>;
+  /** productId → mínimo capturado (solo los que tienen uno). */
+  minStock: Record<string, number>;
 };
 
 /**
@@ -141,6 +147,7 @@ export async function loadNoteOptions(
     canExceedCredit: can('ventas.exceder_credito'),
     credit: sale.credit,
     stock: sale.stock,
+    minStock: sale.minStock,
   };
 }
 
