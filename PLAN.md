@@ -353,3 +353,61 @@ Al terminar: corre pnpm typecheck && pnpm lint && pnpm build, recorre el
 checkpoint de la fase, haz commit y muéstrame el resumen de lo hecho y
 lo pendiente.
 ```
+
+---
+
+## 6. Marca Doña Huevos (octubre 2026)
+
+> La app deja de llamarse La Yema y pasa a **Doña Huevos**. Especificación: `docs/design/marca-dona-huevos.md`, que manda sobre `docs/design/tema-y-dashboard.md` en color, tipografía, logotipo y voz. Kit de marca en `marca-kit/` (raíz del repo, fuera de git); manual de referencia en `docs/design/refs/`.
+> Es un cambio de identidad, no de producto: sin migraciones, tablas, rutas ni permisos, y sin instalar ni desinstalar paquetes sin preguntar. Una fase a la vez; al cerrar cada una: `pnpm lint`, `pnpm typecheck` y `pnpm build` limpios (el build con el dev server apagado), capturas en claro y oscuro, commit convencional en español y **alto** hasta la aprobación de Alex.
+
+### Marca · Fase 0 · Inventario
+
+Hecha el 16/10/2026: `marca-kit/` en `.gitignore`, las dos especificaciones copiadas a `docs/design/` y el reporte de hallazgos, archivos a tocar y decisiones pendientes entregado en el chat.
+
+### Marca · Fase 1 · Tokens y tipografía
+
+- `app/globals.css`: valores de la paleta Doña Huevos en los nombres de token actuales (§2 de la especificación), tokens del código de producto y familias `--font-sans`, `--font-display`, `--font-voz`, `--font-mono`. Los tokens propios que la especificación no cubre (`--recessed`, `--border-strong`, `--glass-*`) se derivan con el método de su apéndice B.
+- Fuentes con `next/font/google` (Instrument Sans, Bricolage Grotesque 800, Instrument Serif itálica); fuera Geist, Geist Mono y Fraunces.
+- `font-medium` → `font-semibold` en toda la app, incluido `components/ui`.
+- Encabezado de página, `KpiTile` y folios sin `font-mono` (§5.4).
+- Vitrina de diseño con la paleta, los tokens en los dos temas, tipografía, botones y estados; series de reportes revalidadas con el verificador de daltonismo y contraste.
+- Documentos en el orden del kit: `docs/01-sistema.md` primero, después la línea nueva de `CLAUDE.md` y `tema-y-dashboard.md` con cada sección reemplazada como una línea que apunta a la especificación nueva.
+
+**Checkpoint marca 1**
+
+- [ ] Capturas de la vitrina y del Inicio en claro y oscuro
+- [ ] Ningún hex ni clase `dark:` nuevos en componentes
+- [ ] Cifras de KPI legibles a 390 px
+
+### Marca · Fase 2 · Logotipo, íconos y metadatos
+
+- Logotipos oficiales del kit en `public/marca/` (§4.1), sin optimizar ni recolorear, y componente `Logo` (§4.2) en la barra lateral (horizontal; isotipo con el menú colapsado) y en las pantallas de acceso (apilado con frase).
+- Favicon e íconos de app desde la foto de perfil del kit (§4.5); `metadata`, `viewport.themeColor` y `app/manifest.ts` (§4.6).
+- Fuera el ícono provisional (`Egg` + texto «LA YEMA»), `--brand`, `--brand-yolk` y sus mapeos.
+
+**Checkpoint marca 2**
+
+- [ ] Capturas de la barra lateral (abierta y colapsada), el acceso y la pestaña del navegador
+- [ ] El logotipo cambia con el tema sin recargar y respeta tamaños mínimos y área de protección
+
+### Marca · Fase 3 · Componentes y textos
+
+- `ProductoSwatch` (§5.1) donde aparezca un producto, solo si el catálogo trae el dato de color; `PuestoEl` (§5.2) solo si existe la fecha de postura.
+- Estados vacíos con la voz de la doña (§5.3).
+- Renombre visible La Yema → Doña Huevos (§6) y pasada de voz (§7) a botones, avisos, errores y confirmaciones.
+- PDF (cotización y comprobante de entrega), correo de recuperación de contraseña y textos de WhatsApp (§8), sin crear funciones nuevas.
+
+**Checkpoint marca 3**
+
+- [ ] Tabla de textos cambiados (antes → después)
+- [ ] Capturas de un PDF, un estado vacío y una tabla con productos
+
+### Marca · Fase 4 · Verificación
+
+- Búsquedas de la §9 de la especificación en cero (o justificadas), contraste revisado en la vitrina y `README` al día.
+
+**Checkpoint marca 4**
+
+- [ ] Salida de las búsquedas
+- [ ] Capturas finales del Inicio, el acceso, una tabla y un estado vacío, en claro y oscuro

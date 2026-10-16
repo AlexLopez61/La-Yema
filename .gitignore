@@ -141,3 +141,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Kit de marca Doña Huevos (logotipos, redes sociales, fuentes): fuera de git
+marca-kit/
