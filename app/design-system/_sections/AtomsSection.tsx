@@ -192,12 +192,12 @@ export function AtomsSection() {
     <Section
       id="atoms"
       title="Átomos"
-      description="Las primitivas de components/ui con los ajustes que las distinguen del registry de shadcn: botón primario azul, badges por tono, avatares con iniciales neutras, inputs con placeholder en disabled y foco glow. Todo sale de los tokens de Fundamentos."
+      description="Las primitivas de components/ui con los ajustes que las distinguen del registry de shadcn: botón primario Yema con texto Tinta, badges por tono, avatares con iniciales neutras, inputs con placeholder en disabled y foco glow. Todo sale de los tokens de Fundamentos."
     >
       <Subsection
         id="botones"
         title="Botones"
-        caption="Button default es azul y es la única primaria de la pantalla (el único relleno azul); el resto son outline o ghost. Nivel 1 (shadow-xs), hover de fondo. Con icono: size-3.5 y strokeWidth 1.5."
+        caption="Button default es Yema con texto Tinta y es la única primaria de la pantalla (el único relleno Yema); el resto son outline o ghost. Nivel 1 (shadow-xs), hover de fondo. Con icono: size-3.5 y strokeWidth 1.5."
       >
         <div className="space-y-8">
           <div className="flex flex-wrap justify-end gap-2">
@@ -295,7 +295,7 @@ export function AtomsSection() {
           </DemoRow>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <RuleTile tone="success" label="Una sola primaria por pantalla, y es azul">
+            <RuleTile tone="success" label="Una sola primaria por pantalla, y es Yema">
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 <Button variant="ghost">Descartar</Button>
                 <Button variant="outline">Guardar borrador</Button>
@@ -308,7 +308,7 @@ export function AtomsSection() {
                 <Button>Enviar cotización</Button>
               </div>
               <p className="mt-3 text-xs text-text-tertiary">
-                La primaria azul es el único relleno azul de la pantalla; la segunda acción va en
+                La primaria Yema es el único relleno Yema de la pantalla; la segunda acción va en
                 outline.
               </p>
             </RuleTile>

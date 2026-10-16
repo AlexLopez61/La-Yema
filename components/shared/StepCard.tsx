@@ -31,7 +31,7 @@ export function StepCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5">
           {step !== undefined && (
-            <span className="bg-bg-elevated text-text-secondary grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-medium tabular-nums">
+            <span className="bg-bg-elevated text-text-secondary grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums">
               {step}
             </span>
           )}

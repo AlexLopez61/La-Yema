@@ -63,7 +63,7 @@ function Calendar({
           defaultClassNames.month_caption,
         ),
         dropdowns: cn(
-          'flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-medium',
+          'flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-semibold',
           defaultClassNames.dropdowns,
         ),
         dropdown_root: cn(
@@ -72,7 +72,7 @@ function Calendar({
         ),
         dropdown: cn('absolute inset-0 bg-popover opacity-0', defaultClassNames.dropdown),
         caption_label: cn(
-          'font-medium select-none',
+          'font-semibold select-none',
           captionLayout === 'label'
             ? 'text-sm'
             : 'flex h-8 items-center gap-1 rounded-md pr-1 pl-2 text-sm [&>svg]:size-3.5 [&>svg]:text-muted-foreground',
@@ -203,7 +203,7 @@ function CalendarDropdown({
       <SelectTrigger
         size="sm"
         aria-label={ariaLabel}
-        className="h-7 gap-1 border-border-default bg-bg-surface px-2 text-sm font-medium"
+        className="h-7 gap-1 border-border-default bg-bg-surface px-2 text-sm font-semibold"
       >
         <SelectValue>{selected?.label}</SelectValue>
       </SelectTrigger>

@@ -167,7 +167,7 @@ function ProductsForm({
                     >
                       <Checkbox checked={on} onCheckedChange={(c) => toggle(p.id, c === true)} />
                       <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                      <span className="text-text-tertiary font-mono text-xs">{p.folio}</span>
+                      <span className="text-text-tertiary tabular-nums text-xs">{p.folio}</span>
                       {!p.isActive && <span className="text-text-tertiary text-xs">inactivo</span>}
                     </label>
                   </li>

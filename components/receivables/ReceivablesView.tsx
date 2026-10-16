@@ -259,11 +259,11 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
                     <span className="flex h-10 min-w-0 items-center gap-3">
                       <IconCircle icon={HandCoins} tone={RECEIVABLE_STATUS_TONE[status]} />
                       <span className="min-w-0">
-                        <span className="text-text-primary block truncate text-sm font-medium">
+                        <span className="text-text-primary block truncate text-sm font-semibold">
                           {sale.customer.name}
                         </span>
                         <span className="text-text-tertiary block truncate text-xs tabular-nums">
-                          <span className="font-mono">{sale.folio}</span> · venta del{' '}
+                          <span className="tabular-nums">{sale.folio}</span> · venta del{' '}
                           {formatDate(sale.date)}
                           <span className={open ? '' : 'md:hidden'}>
                             {' '}
@@ -321,7 +321,7 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
                       {formatCurrency(sale.paidAmount)}
                     </span>
                     <span className="text-right">
-                      <span className="text-text-primary block text-sm font-medium tabular-nums">
+                      <span className="text-text-primary block text-sm font-semibold tabular-nums">
                         {formatCurrency(sale.balance)}
                       </span>
                       <span className="text-text-tertiary block text-xs tabular-nums">

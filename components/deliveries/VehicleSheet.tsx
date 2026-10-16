@@ -391,7 +391,7 @@ function VehicleForm({
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              className={cn(CONTROL_CLASS, 'bg-bg-base font-mono')}
+              className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums')}
               aria-invalid={Boolean(errors.plates)}
             />
           </Field>
@@ -466,7 +466,7 @@ function VehicleForm({
         <FormCard>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <Label htmlFor={activeId} className="text-text-primary text-base font-medium">
+              <Label htmlFor={activeId} className="text-text-primary text-base font-semibold">
                 Camioneta activa
               </Label>
               <p className="text-text-tertiary mt-0.5 text-sm">

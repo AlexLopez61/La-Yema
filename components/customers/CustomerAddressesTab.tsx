@@ -109,7 +109,7 @@ export function CustomerAddressesTab({
               <li key={a.id} className="flex items-start justify-between gap-3 px-4 py-3">
                 <span className="min-w-0 space-y-0.5">
                   <span className="flex items-center gap-2">
-                    <span className="text-text-primary text-sm font-medium">{a.label}</span>
+                    <span className="text-text-primary text-sm font-semibold">{a.label}</span>
                     {a.isDefault && a.label !== 'Principal' && <Badge tone="info">Principal</Badge>}
                   </span>
                   <span className="text-text-secondary block text-sm">

@@ -369,7 +369,7 @@ function CustomerForm({
             {...register('rfc')}
             placeholder="XAXX010101000"
             maxLength={13}
-            className={cn(CONTROL_CLASS, 'bg-bg-base font-mono uppercase')}
+            className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums uppercase')}
             aria-invalid={Boolean(errors.rfc)}
           />
         </Field>

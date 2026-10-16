@@ -82,7 +82,7 @@ const DAY_COLUMNS: ReportColumn<FlowDay>[] = [
     key: 'net',
     header: 'Diferencia',
     align: 'right',
-    cell: (d) => <SignedAmount value={d.income - d.expense} className="font-medium" />,
+    cell: (d) => <SignedAmount value={d.income - d.expense} className="font-semibold" />,
   },
 ];
 
@@ -93,7 +93,7 @@ function Difference({ value }: { value: number }) {
   return value === 0 ? (
     <span className="text-text-secondary">Cuadró</span>
   ) : (
-    <SignedAmount value={value} showPlus className="font-medium" />
+    <SignedAmount value={value} showPlus className="font-semibold" />
   );
 }
 
@@ -102,7 +102,7 @@ const CLOSINGS_COLUMNS: ReportColumn<CashClosingReportRow>[] = [
     key: 'folio',
     header: 'Folio',
     from: 'md',
-    cell: (c) => <span className="font-mono text-xs">{c.folio}</span>,
+    cell: (c) => <span className="tabular-nums text-xs">{c.folio}</span>,
   },
   {
     key: 'date',
@@ -112,7 +112,8 @@ const CLOSINGS_COLUMNS: ReportColumn<CashClosingReportRow>[] = [
         title={<span className="tabular-nums">{formatDate(c.date)}</span>}
         sub={
           <span className="tabular-nums md:hidden">
-            <span className="font-mono">{c.folio}</span> · contado {formatCurrency(c.countedCash)}
+            <span className="tabular-nums">{c.folio}</span> · contado{' '}
+            {formatCurrency(c.countedCash)}
           </span>
         }
       />
@@ -131,7 +132,7 @@ const CLOSINGS_COLUMNS: ReportColumn<CashClosingReportRow>[] = [
     align: 'right',
     from: 'md',
     cell: (c) => (
-      <span className="text-text-primary font-medium">{formatCurrency(c.countedCash)}</span>
+      <span className="text-text-primary font-semibold">{formatCurrency(c.countedCash)}</span>
     ),
   },
   {
@@ -270,7 +271,7 @@ export function IncomeExpenseReportView({
                   movimiento
                 </span>
                 <span className="tabular-nums">
-                  Utilidad estimada <SignedAmount value={report.profit} className="font-medium" />
+                  Utilidad estimada <SignedAmount value={report.profit} className="font-semibold" />
                 </span>
               </>
             }

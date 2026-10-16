@@ -86,7 +86,7 @@ export function PendingCustomerQuotes({
       aria-label="Cotizaciones pendientes del cliente"
     >
       <div>
-        <h3 className="text-sm font-medium">Este cliente tiene cotizaciones pendientes</h3>
+        <h3 className="text-sm font-semibold">Este cliente tiene cotizaciones pendientes</h3>
         <p className="text-text-secondary mt-1 text-xs">
           Revisa si alguna corresponde a esta compra. Puedes confirmar esa misma nota o continuar
           con una nueva.
@@ -110,7 +110,7 @@ export function PendingCustomerQuotes({
             }
             persistentBadge
             className="bg-bg-surface rounded-lg"
-            triggerClassName="px-3 py-2.5 font-medium"
+            triggerClassName="px-3 py-2.5 font-semibold"
           >
             <div className="px-3 pb-3">
               <ul className="text-text-secondary mb-3 space-y-1 text-xs">

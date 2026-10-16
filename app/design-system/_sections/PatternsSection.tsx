@@ -23,7 +23,7 @@ export function PatternsSection() {
       <Subsection
         id="m0-anatomia-de-pagina"
         title="M0 · Anatomía de página y tabs de módulo"
-        caption="PageContainer (max-w 1700, p-6 md:p-8, space-y-6) dentro de la vista flotante (rounded-xl + shadow-md sobre el marco gris). Sin PageHeader en módulos operativos: la primera fila útil son los tabs line (subrayado en tinta) con la acción global azul a la derecha; el contenido entra con animate-in fade-in-0 slide-in-from-bottom-1 duration-300. Cada tab es ?tab= en la URL; tope de siete."
+        caption="PageContainer (max-w 1700, p-6 md:p-8, space-y-6) dentro de la vista flotante (rounded-xl + shadow-md sobre el marco gris). Sin PageHeader en módulos operativos: la primera fila útil son los tabs line (subrayado en tinta) con la acción global Yema a la derecha; el contenido entra con animate-in fade-in-0 slide-in-from-bottom-1 duration-300. Cada tab es ?tab= en la URL; tope de siete."
       >
         <PageAnatomyDemo />
       </Subsection>
@@ -31,7 +31,7 @@ export function PatternsSection() {
       <Subsection
         id="m1-lista-plana"
         title="M1 · Lista plana (estilo deployments)"
-        caption="La tarjeta abre con su encabezado (TableToolbar): título y la única primaria azul, Input recesado con lupa y Kbd F (pulsa F para enfocar), «Filtros» en popover con dos FilterSelect y el conteo de los aplicados, chips de lo aplicado y el selector de vistas con la pastilla de vidrio. Debajo, TABLE_HEAD_CLASS, filas tableRowClass (min-h-16, zebra, hover de tinte) y TableFooter con conteo y total. En la app los filtros viven en la URL; aquí en estado local, pero filtran de verdad."
+        caption="La tarjeta abre con su encabezado (TableToolbar): título y la única primaria Yema, Input recesado con lupa y Kbd F (pulsa F para enfocar), «Filtros» en popover con dos FilterSelect y el conteo de los aplicados, chips de lo aplicado y el selector de vistas con la pastilla de vidrio. Debajo, TABLE_HEAD_CLASS, filas tableRowClass (min-h-16, zebra, hover de tinte) y TableFooter con conteo y total. En la app los filtros viven en la URL; aquí en estado local, pero filtran de verdad."
       >
         <FlatListDemo />
       </Subsection>
@@ -55,7 +55,7 @@ export function PatternsSection() {
       <Subsection
         id="m4-ficha-en-pagina"
         title="M4 · Ficha en página (encabezado «project page»)"
-        caption="Entidad raíz con tres o más tabs: migaja text-[13px] terciaria, h1 text-[26px] semibold tracking-tight + Badge neutral, meta con folio mono, estado editable y «Creado el … por» con avatar de 20 px; a la derecha Editar outline, primaria azul dividida y ⋯. Luego tabs line (tope 7) y el contenido del tab como grid de DetailCard: KpiTile ×4, lista densa y medidores. Sin hero card."
+        caption="Entidad raíz con tres o más tabs: migaja text-[13px] terciaria, h1 text-[26px] semibold tracking-tight + Badge neutral, meta con folio en tabular-nums, estado editable y «Creado el … por» con avatar de 20 px; a la derecha Editar outline, primaria Yema dividida y ⋯. Luego tabs line (tope 7) y el contenido del tab como grid de DetailCard: KpiTile ×4, lista densa y medidores. Sin hero card."
       >
         <ProjectPageDemo />
       </Subsection>

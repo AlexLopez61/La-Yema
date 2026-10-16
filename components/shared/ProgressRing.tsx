@@ -57,7 +57,7 @@ export function ProgressRing({
       </svg>
       <span
         className={cn(
-          'text-text-secondary absolute inset-0 flex items-center justify-center text-[11px] font-medium tabular-nums',
+          'text-text-secondary absolute inset-0 flex items-center justify-center text-[11px] font-semibold tabular-nums',
           numberClassName,
         )}
       >

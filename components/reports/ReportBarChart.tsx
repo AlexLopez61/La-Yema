@@ -107,7 +107,7 @@ export function ReportBarChart({
                     <span className="text-muted-foreground">
                       {config[String(name)]?.label ?? String(name)}
                     </span>
-                    <span className="text-foreground font-medium tabular-nums">
+                    <span className="text-foreground font-semibold tabular-nums">
                       {formatCurrency(Number(value))}
                     </span>
                   </span>

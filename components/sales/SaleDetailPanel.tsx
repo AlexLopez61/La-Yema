@@ -183,7 +183,7 @@ export function SaleDetailPanel({
           title={sale.customer.name}
           subtitle={
             <>
-              <span className="font-mono">{sale.folio}</span>
+              <span className="tabular-nums">{sale.folio}</span>
               {sale.customer.contactName && ` · ${sale.customer.contactName}`}
             </>
           }
@@ -238,7 +238,7 @@ export function SaleDetailPanel({
                   rel="noreferrer"
                   className="hover:underline"
                 >
-                  Cotización <span className="font-mono">{sale.quote.folio}</span>
+                  Cotización <span className="tabular-nums">{sale.quote.folio}</span>
                 </a>
               ) : sale.quoteId ? (
                 'Cotización'
@@ -307,7 +307,7 @@ export function SaleDetailPanel({
           {sale.lines.map((l) => (
             <li key={l.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
               <span className="min-w-0">
-                <span className="text-text-primary block truncate text-sm font-medium">
+                <span className="text-text-primary block truncate text-sm font-semibold">
                   {l.product.name} · {l.presentation.name}
                 </span>
                 <span className="text-text-tertiary block text-xs tabular-nums">
@@ -316,7 +316,7 @@ export function SaleDetailPanel({
                   {l.lineDiscountPct > 0 && ` · −${formatNumber(l.lineDiscountPct)} %`}
                 </span>
               </span>
-              <span className="text-text-primary shrink-0 text-sm font-medium tabular-nums">
+              <span className="text-text-primary shrink-0 text-sm font-semibold tabular-nums">
                 {formatCurrency(l.subtotal)}
               </span>
             </li>
@@ -330,7 +330,7 @@ export function SaleDetailPanel({
             </li>
           )}
           <li className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-            <span className="text-text-primary font-medium">Total</span>
+            <span className="text-text-primary font-semibold">Total</span>
             <span className="text-text-primary font-semibold tabular-nums">
               {formatCurrency(sale.total)}
             </span>
@@ -412,7 +412,7 @@ export function SaleDetailPanel({
             {plan.rows.map((r, i) => (
               <li key={r.seq} className="flex items-start justify-between gap-3 px-4 py-2.5">
                 <span className="min-w-0">
-                  <span className="text-text-primary block text-sm font-medium tabular-nums">
+                  <span className="text-text-primary block text-sm font-semibold tabular-nums">
                     {i + 1}. {formatDate(r.dueDate)}
                   </span>
                   <span
@@ -440,7 +440,7 @@ export function SaleDetailPanel({
                 </span>
                 <span
                   className={cn(
-                    'shrink-0 text-sm font-medium tabular-nums',
+                    'shrink-0 text-sm font-semibold tabular-nums',
                     r.state === 'pagado' ? 'text-text-tertiary' : 'text-text-primary',
                   )}
                 >
@@ -465,7 +465,7 @@ export function SaleDetailPanel({
                   <span className="min-w-0">
                     <span
                       className={cn(
-                        'block text-sm font-medium',
+                        'block text-sm font-semibold',
                         voided ? 'text-text-tertiary line-through' : 'text-text-primary',
                       )}
                     >
@@ -485,7 +485,7 @@ export function SaleDetailPanel({
                   </span>
                   <span
                     className={cn(
-                      'shrink-0 text-sm font-medium tabular-nums',
+                      'shrink-0 text-sm font-semibold tabular-nums',
                       voided
                         ? 'text-text-tertiary line-through'
                         : refund
@@ -501,7 +501,7 @@ export function SaleDetailPanel({
             })}
             {active && sale.balance > 0 && (
               <li className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="text-text-primary font-medium">Saldo</span>
+                <span className="text-text-primary font-semibold">Saldo</span>
                 <span className="text-text-primary font-semibold tabular-nums">
                   {formatCurrency(sale.balance)}
                 </span>

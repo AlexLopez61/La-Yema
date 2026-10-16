@@ -46,7 +46,7 @@ function pin(label: string, status: DeliveryStatus, selected: boolean) {
   const size = selected ? 32 : 26;
   return L.divIcon({
     className: '',
-    html: `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:9999px;background:${STATUS_BG[status]};color:var(--ds-bg-surface);border:2px solid var(--ds-bg-surface);box-shadow:var(--ds-shadow-md)${selected ? ',0 0 0 3px var(--ds-text-primary)' : ''};font:600 12px/1 var(--font-geist-sans, system-ui);">${label}</span>`,
+    html: `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:9999px;background:${STATUS_BG[status]};color:var(--ds-bg-surface);border:2px solid var(--ds-bg-surface);box-shadow:var(--ds-shadow-md)${selected ? ',0 0 0 3px var(--ds-text-primary)' : ''};font:600 12px/1 var(--font-instrument-sans, system-ui);">${label}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });

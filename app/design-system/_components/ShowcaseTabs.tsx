@@ -24,7 +24,7 @@ export function ShowcaseTabs({ defaultValue, items }: Props) {
             key={item.value}
             value={item.value}
             className={cn(
-              '-mb-px cursor-pointer border-b-2 border-transparent px-3 py-2 text-sm font-medium',
+              '-mb-px cursor-pointer border-b-2 border-transparent px-3 py-2 text-sm font-semibold',
               'text-text-secondary transition-colors duration-150',
               'hover:text-text-primary',
               'focus-visible:text-text-primary focus-visible:outline-none',

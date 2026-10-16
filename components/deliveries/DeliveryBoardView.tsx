@@ -627,7 +627,7 @@ function AllStops({
       ) : (
         groups.map(({ route, stops }) => (
           <div key={route.vehicle.id} className="border-border-subtle border-t">
-            <p className="bg-bg-base text-text-secondary px-4 py-2 text-xs font-medium sm:px-5">
+            <p className="bg-bg-base text-text-secondary px-4 py-2 text-xs font-semibold sm:px-5">
               {route.vehicle.name}
               {route.driver && ` · ${route.driver.name}`} · {stops.length}{' '}
               {stops.length === 1 ? 'parada' : 'paradas'}

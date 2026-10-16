@@ -202,7 +202,7 @@ function QuickForm({
           <div className="border-warning/40 bg-warning-subtle text-warning-text flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
             <span>
               El {formatPhone(duplicate.phone)} ya es de{' '}
-              <strong className="font-medium">{duplicate.name}</strong>.
+              <strong className="font-semibold">{duplicate.name}</strong>.
             </span>
             <Button
               type="button"

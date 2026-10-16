@@ -483,11 +483,11 @@ function SettleForm({
                 <span className="min-w-0">
                   <span className="text-text-primary block truncate">{p.stop.customer.name}</span>
                   <span className="text-text-tertiary block text-xs">
-                    <span className="font-mono">{p.stop.folio}</span>
+                    <span className="tabular-nums">{p.stop.folio}</span>
                     {p.method && ` · ${MONEY_METHOD_LABEL[p.method]}`}
                   </span>
                 </span>
-                <span className="text-text-primary font-medium tabular-nums">
+                <span className="text-text-primary font-semibold tabular-nums">
                   {formatCurrency(p.amount)}
                 </span>
               </li>
@@ -498,7 +498,7 @@ function SettleForm({
           {MONEY_METHODS.map((m) => (
             <div key={m} className="bg-bg-base rounded-lg px-3 py-2">
               <dt className="text-text-tertiary text-xs">{MONEY_METHOD_LABEL[m]}</dt>
-              <dd className="text-text-primary font-medium tabular-nums">
+              <dd className="text-text-primary font-semibold tabular-nums">
                 {formatCurrency(route.collected[m])}
               </dd>
             </div>
@@ -516,7 +516,7 @@ function SettleForm({
                 <span className="text-text-primary">
                   {item.productName} · {item.presentationName}
                 </span>
-                <span className="text-text-primary font-medium tabular-nums">
+                <span className="text-text-primary font-semibold tabular-nums">
                   {formatQty(item.qty)}
                 </span>
               </li>
@@ -541,7 +541,7 @@ function SettleForm({
         {valid && (
           <p
             className={cn(
-              'text-sm font-medium tabular-nums',
+              'text-sm font-semibold tabular-nums',
               difference === 0
                 ? 'text-success-text'
                 : difference < 0

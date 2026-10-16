@@ -183,7 +183,7 @@ export function VehiclesView({
                 <span className="min-w-0">
                   <span
                     className={cn(
-                      'block truncate text-sm font-medium',
+                      'block truncate text-sm font-semibold',
                       v.isActive ? 'text-text-primary' : 'text-text-tertiary',
                     )}
                   >
@@ -195,7 +195,7 @@ export function VehiclesView({
                   </span>
                 </span>
               </span>
-              <span className="text-text-secondary hidden truncate font-mono text-xs md:block">
+              <span className="text-text-secondary hidden truncate tabular-nums text-xs md:block">
                 {v.plates ?? '—'}
               </span>
               <span className="hidden min-w-0 truncate text-sm md:block">
@@ -211,7 +211,9 @@ export function VehiclesView({
               <span
                 className={cn(
                   'text-right text-sm tabular-nums',
-                  v.pendingDeliveries > 0 ? 'text-text-primary font-medium' : 'text-text-tertiary',
+                  v.pendingDeliveries > 0
+                    ? 'text-text-primary font-semibold'
+                    : 'text-text-tertiary',
                 )}
               >
                 {v.pendingDeliveries}

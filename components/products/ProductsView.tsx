@@ -213,11 +213,11 @@ export function ProductsView({
                         tone={p.isActive ? 'warning' : 'neutral'}
                       />
                       <span className="min-w-0">
-                        <span className="text-text-primary block truncate text-sm font-medium">
+                        <span className="text-text-primary block truncate text-sm font-semibold">
                           {p.name}
                         </span>
                         <span className="text-text-tertiary block truncate text-xs">
-                          <span className="font-mono">{p.folio}</span> · unidad: {p.baseUnit}
+                          <span className="tabular-nums">{p.folio}</span> · unidad: {p.baseUnit}
                           {def && ` · ${def.name} por defecto`}
                           {canAdjustPrices && pendingCosts.some((c) => c.productId === p.id) && (
                             <span className="text-warning-text"> · cambió el costo</span>
@@ -232,7 +232,7 @@ export function ProductsView({
                     </span>
                     <span
                       className={cn(
-                        'text-text-primary text-right text-sm font-medium tabular-nums',
+                        'text-text-primary text-right text-sm font-semibold tabular-nums',
                         secondary,
                       )}
                     >

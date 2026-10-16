@@ -78,7 +78,7 @@ export function CatalogCard({
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={cn(
-                        'font-medium',
+                        'font-semibold',
                         item.isActive ? 'text-text-primary' : 'text-text-tertiary',
                       )}
                     >

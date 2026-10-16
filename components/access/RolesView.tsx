@@ -152,7 +152,7 @@ export function RolesView({
                   >
                     <TableCell className="h-10 px-0">
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-text-primary font-medium">{r.name}</span>
+                        <span className="text-text-primary font-semibold">{r.name}</span>
                         {r.isSystem && <Badge tone="neutral">Sistema</Badge>}
                         {!r.isActive && <Badge tone="danger">Inactivo</Badge>}
                       </span>

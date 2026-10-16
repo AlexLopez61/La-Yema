@@ -224,7 +224,7 @@ function CarouselDemo() {
               <p className="mt-2 text-base font-semibold text-text-primary">Casa Cardín</p>
               <p className="text-sm text-text-secondary">Residencial del Mayab · Casa</p>
               <p className="mt-6 text-xs text-text-tertiary">Renta mensual</p>
-              <p className="text-xl font-medium tabular-nums text-text-primary">
+              <p className="text-xl font-semibold tabular-nums text-text-primary">
                 {formatCurrency(18500)}
               </p>
             </div>
@@ -237,7 +237,7 @@ function CarouselDemo() {
               </p>
               <p className="text-sm text-text-secondary">María Pérez · hace 3 días</p>
               <p className="mt-6 text-xs text-text-tertiary">Presupuesto</p>
-              <p className="text-xl font-medium tabular-nums text-text-primary">
+              <p className="text-xl font-semibold tabular-nums text-text-primary">
                 {formatCurrency(156890)}
               </p>
             </div>
@@ -292,7 +292,7 @@ function ResizableDemo() {
 function PanelBody({ title, hint }: { title: string; hint: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-1 p-4">
-      <p className="text-sm font-medium text-text-primary">{title}</p>
+      <p className="text-sm font-semibold text-text-primary">{title}</p>
       <p className="text-xs tabular-nums text-text-tertiary">{hint}</p>
     </div>
   );
@@ -341,7 +341,7 @@ function SlideTransitionDemo() {
             <dl className="mt-4 grid grid-cols-2 gap-3">
               <div>
                 <dt className="text-xs text-text-secondary">Renta mensual</dt>
-                <dd className="text-sm font-medium tabular-nums text-text-primary">
+                <dd className="text-sm font-semibold tabular-nums text-text-primary">
                   {formatCurrency(selected.rent)}
                 </dd>
               </div>
@@ -362,7 +362,7 @@ function SlideTransitionDemo() {
                 >
                   <IconCircle icon={Home} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-text-primary">
+                    <span className="block text-sm font-semibold text-text-primary">
                       {property.name}
                     </span>
                     <span className="block text-xs text-text-tertiary">

@@ -160,7 +160,7 @@ export function StockSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="gap-0 sm:max-w-lg">
         <SheetHeader className="border-b px-6 py-4 pr-12">
-          <SheetTitle className="text-base font-medium">Existencias en {originName}</SheetTitle>
+          <SheetTitle className="text-base font-semibold">Existencias en {originName}</SheetTitle>
           <SheetDescription>
             Toca una presentación para agregarla a la nota; lo que ya lleva se descuenta.
           </SheetDescription>
@@ -271,7 +271,7 @@ function StockRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="text-foreground truncate text-sm font-medium">{row.name}</span>
+            <span className="text-foreground truncate text-sm font-semibold">{row.name}</span>
             {row.isLow && row.available > 0 && <Badge tone="warning">Bajo mínimo</Badge>}
           </span>
           <span

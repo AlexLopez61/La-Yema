@@ -2,7 +2,7 @@
 
 /**
  * Encabezado de la tabla de M1 · `TableToolbar` DENTRO de la tarjeta: título +
- * la única primaria azul, buscador con lupa y `Kbd` F (atajo real cuando
+ * la única primaria Yema, buscador con lupa y `Kbd` F (atajo real cuando
  * `shortcut`), «Filtros» en popover con dos `FilterSelect` y el conteo de los
  * aplicados, chips de lo aplicado y el selector de vistas con la pastilla de
  * vidrio.

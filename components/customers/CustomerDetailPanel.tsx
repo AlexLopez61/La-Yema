@@ -181,7 +181,7 @@ export function CustomerDetailPanel({
           title={customer.name}
           subtitle={
             <>
-              <span className="font-mono">{customer.folio}</span>
+              <span className="tabular-nums">{customer.folio}</span>
               {customer.contactName && ` · Encargado: ${customer.contactName}`}
             </>
           }
@@ -250,7 +250,7 @@ export function CustomerDetailPanel({
                 </PanelField>
                 <PanelField label="RFC">
                   {customer.rfc ? (
-                    <span className="font-mono text-xs">{customer.rfc}</span>
+                    <span className="tabular-nums text-xs">{customer.rfc}</span>
                   ) : (
                     <span className="text-text-tertiary">—</span>
                   )}
@@ -277,7 +277,7 @@ export function CustomerDetailPanel({
           <TabsContent value="precios">
             <div className="flex items-start justify-between gap-3 px-4 pt-4">
               <div className="min-w-0">
-                <h3 className="text-text-primary text-sm font-medium">Precio de cliente</h3>
+                <h3 className="text-text-primary text-sm font-semibold">Precio de cliente</h3>
                 <p className="text-text-tertiary mt-0.5 text-xs">
                   {own.length === 0
                     ? 'Paga precio de lista en todo'
@@ -315,7 +315,7 @@ export function CustomerDetailPanel({
                     const cells = (
                       <>
                         <span className="min-w-0">
-                          <span className="text-text-primary block truncate text-sm font-medium">
+                          <span className="text-text-primary block truncate text-sm font-semibold">
                             {p.label}
                           </span>
                           {profit !== null && (
@@ -332,7 +332,7 @@ export function CustomerDetailPanel({
                         <span className="text-text-secondary text-right text-sm tabular-nums">
                           {formatCurrency(p.generalPrice)}
                         </span>
-                        <span className="text-text-primary text-right text-sm font-medium tabular-nums">
+                        <span className="text-text-primary text-right text-sm font-semibold tabular-nums">
                           {formatCurrency(price)}
                         </span>
                       </>

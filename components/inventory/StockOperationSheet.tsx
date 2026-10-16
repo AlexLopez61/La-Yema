@@ -358,7 +358,7 @@ function OperationForm({
                   {products.map((p) => (
                     <SelectItem key={p.id} value={p.id} textValue={p.name}>
                       {p.name}
-                      <span className="text-text-tertiary font-mono text-xs">{p.folio}</span>
+                      <span className="text-text-tertiary tabular-nums text-xs">{p.folio}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -589,7 +589,7 @@ function SummaryRow({ label, value, danger }: { label: string; value: string; da
       <dt className="text-text-secondary">{label}</dt>
       <dd
         className={cn(
-          'font-medium tabular-nums',
+          'font-semibold tabular-nums',
           danger ? 'text-danger-text' : 'text-text-primary',
         )}
       >

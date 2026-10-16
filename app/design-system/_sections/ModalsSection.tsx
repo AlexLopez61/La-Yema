@@ -99,7 +99,7 @@ import { Subsection } from '../_components/Subsection';
  *
  * - Todo modal de formulario pasa por `NajaModal` con el lenguaje Vercel:
  *   `headerAlign="center"` (chip circular + título + descripción), `footerMuted`
- *   (banda gris con Cancelar outline + primaria azul) y cuerpo con `StepCard`
+ *   (banda gris con Cancelar outline + primaria Yema) y cuerpo con `StepCard`
  *   numeradas cuyos inputs van recesados en `bg-bg-base`.
  * - El destructivo NO usa `NajaModal`: `ConfirmDeleteModal` vive sobre
  *   `AlertDialog` (rol `alertdialog`, sin cierre por clic fuera).
@@ -113,7 +113,7 @@ export function ModalsSection() {
     <Section
       id="modals"
       title="Modales y drawers"
-      description="Todo modal de formulario es un NajaModal con el lenguaje Vercel (chip circular, StepCards numeradas, footer en banda gris con una sola primaria azul). Lo destructivo va sobre AlertDialog. Los drawers son cards flotantes con 8 px de margen. Cada demo abre desde su botón; nada persiste."
+      description="Todo modal de formulario es un NajaModal con el lenguaje Vercel (chip circular, StepCards numeradas, footer en banda gris con una sola primaria Yema). Lo destructivo va sobre AlertDialog. Los drawers son cards flotantes con 8 px de margen. Cada demo abre desde su botón; nada persiste."
     >
       <Subsection
         id="modal-formulario"
@@ -174,7 +174,7 @@ export function ModalsSection() {
       <Subsection
         id="drawer-alta"
         title="11.8 M6 · Alta en drawer (Sheet)"
-        caption="Sheet sm:max-w-xl con header fijo, body con FormCards de nivel 0 (surface + borde sutil, sin sombra), opciones excluyentes como chips y opcionales plegados como AddOnTile; footer fijo con Cancelar outline y primaria azul."
+        caption="Sheet sm:max-w-xl con header fijo, body con FormCards de nivel 0 (surface + borde sutil, sin sombra), opciones excluyentes como chips y opcionales plegados como AddOnTile; footer fijo con Cancelar outline y primaria Yema."
       >
         <SheetDrawerDemo />
       </Subsection>
@@ -221,7 +221,7 @@ function ContextRows({ rows }: { rows: ContextRow[] }) {
         <div key={row.label} className="flex items-center gap-3 px-4 py-3">
           <IconCircle icon={row.icon} tone={row.tone} />
           <span className="min-w-0 flex-1 text-sm text-muted-foreground">{row.label}</span>
-          <span className="text-right text-sm font-medium text-foreground">{row.value}</span>
+          <span className="text-right text-sm font-semibold text-foreground">{row.value}</span>
         </div>
       ))}
     </div>
@@ -606,7 +606,7 @@ function ConfirmChargeDemo() {
                 {
                   icon: FileText,
                   label: 'Pagaré',
-                  value: <span className="font-mono text-xs">PAG-2026-041 · 4 de 12</span>,
+                  value: <span className="text-xs tabular-nums">PAG-2026-041 · 4 de 12</span>,
                 },
                 {
                   icon: CalendarDays,
@@ -1206,7 +1206,7 @@ const PROPS: { name: string; type: string; desc: string; legacy?: boolean }[] = 
   {
     name: 'footer',
     type: 'ReactNode',
-    desc: 'Acciones ancladas al pie: Cancelar outline + una primaria azul. Sin footer no se renderiza.',
+    desc: 'Acciones ancladas al pie: Cancelar outline + una primaria Yema. Sin footer no se renderiza.',
   },
   {
     name: 'size',

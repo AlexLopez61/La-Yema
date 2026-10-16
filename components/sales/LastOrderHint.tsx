@@ -47,7 +47,7 @@ export function LastOrderHint({
   return (
     <div className="text-text-secondary animate-in fade-in-0 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm duration-300">
       <span className="min-w-0">
-        <span className="text-text-primary font-medium">Último pedido</span>
+        <span className="text-text-primary font-semibold">Último pedido</span>
         <span className="tabular-nums">
           {' '}
           · {formatDate(order.date)} ·{' '}

@@ -74,7 +74,7 @@ export function ConfirmDeleteModal({
             <AlertTriangle className="size-[22px]" strokeWidth={1.5} />
           </span>
           <div className="space-y-1.5">
-            <AlertDialogTitle className="text-base font-medium text-foreground">
+            <AlertDialogTitle className="text-base font-semibold text-foreground">
               {title}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm text-muted-foreground">
@@ -86,8 +86,9 @@ export function ConfirmDeleteModal({
         {needsTyped && (
           <div className="space-y-2 text-left">
             <Label htmlFor="confirm-delete-input" className="text-muted-foreground">
-              Escribe <span className="font-mono text-foreground">{requireTypedConfirmation}</span>{' '}
-              para confirmar
+              Escribe{' '}
+              <span className="text-foreground font-semibold">{requireTypedConfirmation}</span> para
+              confirmar
             </Label>
             <Input
               id="confirm-delete-input"

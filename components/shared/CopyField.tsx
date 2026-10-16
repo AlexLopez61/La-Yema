@@ -42,7 +42,7 @@ export function CopyField({
         <code
           className={cn(
             'min-w-0 flex-1 truncate rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground',
-            mono && 'font-mono',
+            mono && 'tabular-nums',
           )}
         >
           {value}

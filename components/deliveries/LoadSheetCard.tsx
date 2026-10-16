@@ -102,7 +102,7 @@ export function LoadSheetCard({
           {checklistKey && items.length > 0 && (
             <span
               className={cn(
-                'text-xs font-medium tabular-nums',
+                'text-xs font-semibold tabular-nums',
                 done === items.length ? 'text-success-text' : 'text-text-secondary',
               )}
             >
@@ -147,7 +147,7 @@ export function LoadSheetCard({
                   {item.productName} · {item.presentationName}
                 </span>
                 <span className="text-right tabular-nums">
-                  <span className="text-text-primary block text-sm font-medium">
+                  <span className="text-text-primary block text-sm font-semibold">
                     {formatQty(item.qty)}
                   </span>
                   <span className="text-text-tertiary block text-xs">

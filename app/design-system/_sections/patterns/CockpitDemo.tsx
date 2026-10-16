@@ -85,7 +85,7 @@ export function CockpitDemo() {
                               <span className="text-muted-foreground">
                                 {account?.name ?? String(name)}
                               </span>
-                              <span className="font-medium text-foreground tabular-nums">
+                              <span className="font-semibold text-foreground tabular-nums">
                                 {formatCurrency(amount)}
                               </span>
                             </span>
@@ -145,7 +145,7 @@ export function CockpitDemo() {
                       />
                       <span className="min-w-0 flex-1 truncate text-text-primary">{a.name}</span>
                       <span className="text-xs text-text-tertiary tabular-nums">{pct} %</span>
-                      <span className="w-24 text-right font-medium text-text-primary tabular-nums">
+                      <span className="w-24 text-right font-semibold text-text-primary tabular-nums">
                         {formatCurrency(a.balance)}
                       </span>
                     </button>

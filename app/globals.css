@@ -4,78 +4,104 @@
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
-  /* ── Tema La Yema (24/09/2026) ───────────────────────────────────────
-     Fuente: especificación «La Yema — Tema (claro/oscuro) y Dashboard de
-     Inicio», §2. Interfaz neutra y cálida (escala «Tinta»); los cuatro
-     colores de marca son acentos (azul = acción, menta = positivo, coral =
-     alerta, crema = identidad). Esta es la ÚNICA capa con valores de color:
-     todo lo demás (alias --ds-*, @theme) apunta aquí. */
+  /* ── Marca Doña Huevos (16/10/2026) ──────────────────────────────────
+     Fuente: docs/design/marca-dona-huevos.md (manual de identidad v2.0), §2.
+     Interfaz neutra (Cascarón, blanco, Tinta, Café tostado y sus derivados)
+     con un solo acento fuerte: la Yema, que como relleno es solo del botón
+     primario y siempre lleva texto Tinta. Pastoreo = positivo, Achiote =
+     alerta. Esta es la ÚNICA capa con valores de color: todo lo demás (alias
+     --ds-*, @theme) apunta aquí. Derivación y contraste de cada valor:
+     apéndices A y B de la especificación. */
+
+  /* Paleta oficial · manual, pág. 10. Solo se usa dentro de este archivo:
+     no se mapea en @theme. */
   :root {
+    --dh-tinta: #231c15;
+    --dh-yema: #f0a01c;
+    --dh-achiote: #a8381f;
+    --dh-pastoreo: #2e4a34;
+    --dh-cafe: #5a3825;
+    --dh-cascaron: #fff9f0;
+  }
+
+  /* `.light` además de `:root`: una superficie puede fijar el tema claro
+     dentro del oscuro (la vitrina pone los dos lado a lado). next-themes
+     también pone `light` en <html>: son los mismos valores. */
+  :root,
+  .light {
+    color-scheme: light;
     --radius: 0.625rem; /* 10px: base de la escala. Tarjetas usan rounded-2xl (16px) */
 
     /* Superficies */
-    --background: #fbf7f4;
+    --background: var(--dh-cascaron); /* «Fondo principal» del manual */
     --card: #ffffff;
-    --card-foreground: #36302d;
+    --card-foreground: var(--dh-tinta);
     --popover: #ffffff;
-    --popover-foreground: #36302d;
-    --muted: #f5efea;
-    --secondary: #f5efea;
-    --secondary-foreground: #36302d;
-    --accent: #f5efea;
-    --accent-foreground: #36302d;
-    --border: #e7e0da;
-    --input: #e7e0da;
+    --popover-foreground: var(--dh-tinta);
+    --muted: #f3ebe2; /* Cascarón + 7 % Café */
+    --secondary: #f3ebe2;
+    --secondary-foreground: var(--dh-tinta);
+    --accent: #f3ebe2; /* en shadcn «accent» es el hover, no el acento de marca */
+    --accent-foreground: var(--dh-tinta);
+    --border: #e5dad0; /* Cascarón + 16 % Café */
+    --input: #e5dad0;
 
     /* Texto */
-    --foreground: #36302d;
-    --soft-foreground: #4e4843; /* navegación, etiquetas de estado, badges */
-    --muted-foreground: #67605b; /* texto secundario */
-    --subtle-foreground: #a09892; /* íconos decorativos; como texto solo placeholders */
+    --foreground: var(--dh-tinta);
+    --soft-foreground: #3e2a1d; /* navegación, etiquetas de estado, badges */
+    --muted-foreground: var(--dh-cafe); /* «Textos secundarios» del manual */
+    --subtle-foreground: #9f897a; /* íconos decorativos; como texto solo placeholders */
 
     /* Acción */
-    --primary: #31688a;
-    --primary-foreground: #ffffff;
-    --primary-hover: #204e6b;
-    --link: #31688a;
-    --ring: #67a2c5;
+    --primary: var(--dh-yema);
+    --primary-foreground: var(--dh-tinta); /* sobre Yema, siempre Tinta */
+    --primary-hover: #de941d;
+    --link: #935f04; /* Yema profunda: la Yema pura sobre fondo claro da 2.1:1 */
+    --ring: #935f04;
 
     /* Estados */
-    --success: #2e6e65;
-    --success-dot: #63a99b;
-    --destructive: #98443a; /* texto de alerta */
-    --destructive-dot: #de7966;
-    --destructive-soft: #ffebe7; /* solo avisos */
-    --destructive-soft-foreground: #74322b;
-    --info-dot: #67a2c5;
-    --neutral-dot: #a09892;
+    --success: var(--dh-pastoreo);
+    --success-dot: #4b8b5a;
+    --destructive: var(--dh-achiote); /* texto de alerta */
+    --destructive-dot: var(--dh-achiote);
+    --destructive-soft: #f5e2d7; /* solo avisos */
+    --destructive-soft-foreground: #792e1c;
+    --info-dot: var(--dh-yema);
+    --neutral-dot: #9f897a;
+
+    /* Código de producto (manual, pág. 12): crema = blanco, Achiote = rojo */
+    --producto-blanco: var(--dh-cascaron);
+    --producto-blanco-borde: var(--dh-tinta);
+    --producto-rojo: var(--dh-achiote);
+    --producto-rojo-borde: var(--dh-achiote);
 
     /* Gráficas */
-    --chart-1: #67a2c5; /* serie actual */
-    --chart-2: #d3cac4; /* comparativo */
-    --chart-3: #a09892; /* barras neutras */
-    --chart-4: #de7966; /* excepción */
-    --chart-5: #31688a; /* resaltado (p. ej. "hoy") */
+    --chart-1: var(--dh-yema); /* serie actual */
+    --chart-2: #d7cbbf; /* comparativo */
+    --chart-3: #9f897a; /* barras neutras */
+    --chart-4: var(--dh-achiote); /* excepción */
+    --chart-5: #935f04; /* resaltado (p. ej. "hoy") */
 
     /* Barra lateral (shadcn Sidebar) */
     --sidebar: #ffffff;
-    --sidebar-foreground: #4e4843;
-    --sidebar-primary: #31688a;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #f5efea;
-    --sidebar-accent-foreground: #36302d;
-    --sidebar-border: #e7e0da;
-    --sidebar-ring: #67a2c5;
+    --sidebar-foreground: #3e2a1d;
+    --sidebar-primary: var(--dh-yema);
+    --sidebar-primary-foreground: var(--dh-tinta);
+    --sidebar-accent: #f3ebe2;
+    --sidebar-accent-foreground: var(--dh-tinta);
+    --sidebar-border: #e5dad0;
+    --sidebar-ring: #935f04;
 
-    /* Marca (solo logotipo) */
-    --brand: #ffebd3;
-    --brand-yolk: #e3a664;
+    /* Logotipo provisional: se retira en la Fase 2 de marca, cuando el
+       logotipo sea el archivo oficial del kit. */
+    --brand: var(--dh-cascaron);
+    --brand-yolk: var(--dh-yema);
 
-    /* Propios de La Yema (no vienen en la especificación; docs/01-sistema §3) */
-    --border-strong: #d3cac4; /* Tinta 300: chips activos, contorno de foco */
-    /* Filas alternas y campos (buscadores, inputs recesados): un paso de card
-       hacia el fondo, más claro que el fondo y distinto de él (Alex 24/09). */
-    --recessed: #fdfbf9;
+    /* Propios (no vienen en la especificación; docs/01-sistema §3) */
+    --border-strong: #d7cbbf; /* = chart-2: chips activos, contorno de foco */
+    /* Filas alternas y campos (buscadores, inputs recesados): a medio camino
+       entre card y el fondo, distinto de los dos (Alex 24/09). Cascarón + 50 % blanco. */
+    --recessed: #fffcf8;
     --ink-filter: none; /* imágenes de tinta oscura sobre transparente (firma) */
     /* Teselado del mapa (Leaflet + OSM): claro de origen; en oscuro se invierte
        con un filtro, como la firma. Se aplica solo al panel de tiles. */
@@ -95,7 +121,7 @@
     --ds-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
     --ds-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
     --ds-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14);
-    /* Foco tipo GLOW (Alex 02/09/2026): contorno tenue + halo difuso del azul --ring; sin línea dura */
+    /* Foco tipo GLOW (Alex 02/09/2026): contorno tenue + halo difuso del --ring; sin línea dura */
     --ds-shadow-focus:
       0 0 0 1px color-mix(in oklab, var(--ring) 25%, transparent),
       0 0 6px 2px color-mix(in oklab, var(--ring) 20%, transparent);
@@ -107,59 +133,68 @@
   }
 
   .dark {
-    --background: #13100e; /* nivel 0 */
-    --card: #1c1916; /* nivel 1 */
-    --card-foreground: #efeae6;
-    --popover: #1c1916;
-    --popover-foreground: #efeae6;
-    --muted: #272320; /* nivel 2 */
-    --secondary: #272320;
-    --secondary-foreground: #efeae6;
-    --accent: #272320;
-    --accent-foreground: #efeae6;
-    --border: #332e2b; /* nivel 3 */
-    --input: #332e2b;
+    color-scheme: dark;
 
-    --foreground: #efeae6;
-    --soft-foreground: #d6cfca;
-    --muted-foreground: #b1a9a3;
-    --subtle-foreground: #867f79;
+    --background: var(--dh-tinta); /* nivel 0 */
+    --card: #2d261f; /* nivel 1: Tinta + 4.5 % Cascarón */
+    --card-foreground: var(--dh-cascaron);
+    --popover: #2d261f;
+    --popover-foreground: var(--dh-cascaron);
+    --muted: #38312a; /* nivel 2: Tinta + 9.5 % Cascarón */
+    --secondary: #38312a;
+    --secondary-foreground: var(--dh-cascaron);
+    --accent: #38312a;
+    --accent-foreground: var(--dh-cascaron);
+    --border: #443d36; /* nivel 3: Tinta + 15 % Cascarón */
+    --input: #443d36;
 
-    --primary: #67a2c5; /* el azul de marca, con texto oscuro */
-    --primary-foreground: #13100e;
-    --primary-hover: #89bcdb;
-    --link: #89bcdb;
-    --ring: #89bcdb;
+    --foreground: var(--dh-cascaron);
+    --soft-foreground: #e0dad1;
+    --muted-foreground: #bdb7ae;
+    --subtle-foreground: #8d867e;
 
-    --success: #9bcec1; /* menta de marca como texto */
-    --success-dot: #84c3b4;
-    --destructive: #ffb6a6; /* coral de marca como texto */
-    --destructive-dot: #f49885;
-    --destructive-soft: #3a211d;
-    --destructive-soft-foreground: #ffd7ce;
-    --info-dot: #67a2c5;
-    --neutral-dot: #807973;
+    --primary: var(--dh-yema);
+    --primary-foreground: var(--dh-tinta);
+    --primary-hover: #f3b44b;
+    --link: var(--dh-yema);
+    --ring: var(--dh-yema);
 
-    --chart-1: #67a2c5;
-    --chart-2: #514c48;
-    --chart-3: #807973;
-    --chart-4: #f49885;
-    --chart-5: #a8d3ed;
+    /* Verde de la hoja del logotipo sobre fondo oscuro (medido en el manual,
+       aproximado): si el SVG oficial trae otro hex para la hoja, va ese. */
+    --success: #a6ca9b;
+    --success-dot: #a6ca9b;
+    --destructive: #e58872; /* Achiote aclarado para texto */
+    --destructive-dot: #e1755c;
+    --destructive-soft: #432317;
+    --destructive-soft-foreground: #f1dacf;
+    --info-dot: var(--dh-yema);
+    --neutral-dot: #8d867e;
 
-    --sidebar: #1c1916;
-    --sidebar-foreground: #d6cfca;
-    --sidebar-primary: #67a2c5;
-    --sidebar-primary-foreground: #13100e;
-    --sidebar-accent: #272320;
-    --sidebar-accent-foreground: #efeae6;
-    --sidebar-border: #272320;
-    --sidebar-ring: #89bcdb;
+    --producto-blanco: var(--dh-cascaron);
+    --producto-blanco-borde: var(--dh-cascaron);
+    --producto-rojo: var(--dh-achiote);
+    --producto-rojo-borde: #e1755c; /* el Achiote solo da 2.3:1 sobre la card oscura */
 
-    --brand: #ffebd3;
-    --brand-yolk: #e3a664;
+    --chart-1: var(--dh-yema);
+    --chart-2: #534d45;
+    --chart-3: #867f78;
+    --chart-4: #e1755c;
+    --chart-5: #f6c575;
 
-    --border-strong: #514c48;
-    --recessed: #181512;
+    --sidebar: #2d261f;
+    --sidebar-foreground: #e0dad1;
+    --sidebar-primary: var(--dh-yema);
+    --sidebar-primary-foreground: var(--dh-tinta);
+    --sidebar-accent: #38312a;
+    --sidebar-accent-foreground: var(--dh-cascaron);
+    --sidebar-border: #38312a;
+    --sidebar-ring: var(--dh-yema);
+
+    --brand: var(--dh-cascaron);
+    --brand-yolk: var(--dh-yema);
+
+    --border-strong: #534d45;
+    --recessed: #28211a; /* Tinta + 50 % del nivel 1 */
     --ink-filter: invert(1);
     --map-filter: invert(0.9) hue-rotate(180deg) brightness(0.95) saturate(0.55);
     --glass-bg: color-mix(in oklab, var(--card) 45%, transparent);
@@ -184,10 +219,11 @@
   /* ── Alias del kit (--ds-*) ──────────────────────────────────────────
      Sin valores propios: apuntan a la paleta de arriba para que las clases
      del kit que ya usan las vistas (bg-bg-*, text-text-*, border-border-*,
-     semánticos) y los pines del mapa (var(--ds-*)) tomen el tema de La Yema.
-     Van en `:root, .dark` para que un `.dark` anidado también los recalcule.
-     Código nuevo: familia shadcn / La Yema directamente (docs/01-sistema §3.1). */
+     semánticos) y los pines del mapa (var(--ds-*)) tomen la paleta de la marca.
+     Van en `:root, .light, .dark` para que un tema anidado también los
+     recalcule. Código nuevo: familia shadcn directamente (docs/01-sistema §3.1). */
   :root,
+  .light,
   .dark {
     --ds-bg-base: var(--recessed); /* zebra e inputs recesados; el piso es bg-background */
     --ds-bg-surface: var(--card);
@@ -204,7 +240,7 @@
     --ds-text-tertiary: var(--muted-foreground);
     --ds-text-disabled: var(--subtle-foreground);
 
-    /* `brand` del kit era su acento: pasa al azul de acción. Las pastillas
+    /* `brand` del kit era su acento: pasa a la Yema de acción. Las pastillas
        *-subtle quedan neutras hasta que Badge sea punto + texto (Fase 3). */
     --ds-brand: var(--primary);
     --ds-brand-hover: var(--primary-hover);
@@ -214,7 +250,7 @@
     --ds-success: var(--success-dot);
     --ds-success-subtle: var(--muted);
     --ds-success-text: var(--success);
-    /* La especificación define una sola «alerta»: atención y peligro comparten el coral. */
+    /* La especificación define una sola «alerta»: atención y peligro comparten el Achiote. */
     --ds-warning: var(--destructive-dot);
     --ds-warning-subtle: var(--muted);
     --ds-warning-text: var(--destructive);
@@ -233,12 +269,7 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family:
-      var(--font-geist-sans),
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      sans-serif;
+    font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
   }
 
   /* Cursor pointer en TODO lo clickeable. El preflight de Tailwind v4 dejó
@@ -436,7 +467,7 @@
 }
 
 @theme inline {
-  /* ── Paleta de La Yema (nombres shadcn + tokens de la especificación) ── */
+  /* ── Paleta de la marca (nombres shadcn + tokens de la especificación) ── */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -462,6 +493,11 @@
   --color-success-dot: var(--success-dot);
   --color-info-dot: var(--info-dot);
   --color-neutral-dot: var(--neutral-dot);
+  /* Código de producto: huevo blanco y huevo rojo (ProductoSwatch, Fase 3 de marca) */
+  --color-producto-blanco: var(--producto-blanco);
+  --color-producto-blanco-borde: var(--producto-blanco-borde);
+  --color-producto-rojo: var(--producto-rojo);
+  --color-producto-rojo-borde: var(--producto-rojo-borde);
   --color-link: var(--link);
   --color-recessed: var(--recessed);
   --color-border: var(--border);
@@ -480,7 +516,8 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  /* Crema: solo el logotipo. Ya no es el acento del kit (ese es `primary`). */
+  /* Logotipo provisional: se van en la Fase 2 de marca, cuando el logotipo
+     ya sea archivo. No es el acento del kit (ese es `primary`). */
   --color-brand: var(--brand);
   --color-brand-yolk: var(--brand-yolk);
 
@@ -489,13 +526,14 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-fraunces);
-  /* Mono — Geist Mono oficial (paquete `geist`); los fallbacks solo aplican
-     si la variable no cargó. */
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas,
-    monospace;
+  /* Fuentes de la marca (next/font/google en app/layout.tsx) */
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Bricolage: H1 de PageHeader y cifras de KPI; siempre con font-extrabold (solo se carga el 800) */
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  /* La voz de la doña: frases cortas en estados vacíos y 404, siempre con `italic` */
+  --font-voz: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  /* Solo el código de la vitrina y una contraseña generada */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* ── Alias del kit — referencian --ds-* (que apuntan a la paleta) ──── */
 
@@ -543,8 +581,8 @@
   --shadow-lg: var(--ds-shadow-lg);
   --shadow-focus: var(--ds-shadow-focus);
 
-  /* Tipografía — escala compacta del kit (se conserva en La Yema: los
-     tamaños exactos del mockup se escriben en su componente). */
+  /* Tipografía — escala compacta del kit (se conserva: los tamaños exactos
+     del mockup se escriben en su componente). */
   --text-xs: 11px;
   --text-xs--line-height: 1.4;
   --text-sm: 13px;

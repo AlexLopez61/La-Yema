@@ -49,7 +49,7 @@ export function OrderTimeline({ events }: { events: TimelineEvent[] }) {
                   <Icon aria-hidden className="size-3.5" strokeWidth={1.5} />
                 </span>
                 <div className="min-w-0 pt-0.5">
-                  <p className="text-foreground text-sm font-medium">{title}</p>
+                  <p className="text-foreground text-sm font-semibold">{title}</p>
                   {detail && <p className="text-soft-foreground text-xs tabular-nums">{detail}</p>}
                   <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
                     {event.user ?? 'Sistema'} · {formatDateTime(event.at)}

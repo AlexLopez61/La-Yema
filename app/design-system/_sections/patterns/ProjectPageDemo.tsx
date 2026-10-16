@@ -3,7 +3,7 @@
 /**
  * M4 · Ficha en página (encabezado "project page"): migaja, h1 + Badge
  * neutral, meta con folio mono y autoría con avatar de 20 px, acciones
- * [Editar] outline · [Primaria | ⌄] azul · [⋯]; después tabs `line` y un grid
+ * [Editar] outline · [Primaria | ⌄] Yema · [⋯]; después tabs `line` y un grid
  * de `DetailCard`s. Sin hero card.
  */
 
@@ -88,7 +88,7 @@ export function ProjectPageDemo() {
               <Badge tone="neutral">Servicio</Badge>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-tertiary">
-              <span className="font-mono">{PROJECT.folio}</span>
+              <span className="tabular-nums">{PROJECT.folio}</span>
               <span aria-hidden>·</span>
               <button
                 type="button"
@@ -194,7 +194,7 @@ export function ProjectPageDemo() {
                       }
                       title={c.concept}
                       sub={c.detail}
-                      right={<SignedAmount value={c.amount} className="text-sm font-medium" />}
+                      right={<SignedAmount value={c.amount} className="text-sm font-semibold" />}
                       onClick={noop}
                     />
                   ))}

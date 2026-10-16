@@ -10,7 +10,7 @@
  *   toda lista o tabla (Todo / Abiertas / …, Lista / Kanban). El texto activo es
  *   neutro (`text-foreground`) salvo tono explícito por opción.
  * - `tint`: riel `bg-muted` y pastilla neutra (`bg-card` + ring del borde); el
- *   tono va solo en el texto (menta y coral nunca como relleno).
+ *   tono va solo en el texto (Pastoreo y Achiote nunca como relleno).
  *   Solo para opciones excluyentes dentro de un formulario.
  * - `glass`: riel `bg-muted` en cápsula (sin vidrio) y la pastilla activa como
  *   gota de liquid glass (`.liquid-glass-thumb`) ENCIMA de las etiquetas: en
@@ -143,7 +143,7 @@ export function SegmentedControl<T extends string>({
     <span aria-hidden className="pointer-events-none absolute top-0 left-0 size-0 overflow-hidden">
       <span ref={ghostRef} className="flex whitespace-nowrap">
         {options.map((opt) => (
-          <span key={opt.value} className="px-3 py-1.5 text-sm font-medium">
+          <span key={opt.value} className="px-3 py-1.5 text-sm font-semibold">
             {opt.icon && <span className="mr-1.5 inline-block size-3.5" />}
             {opt.label}
           </span>
@@ -240,7 +240,7 @@ export function SegmentedControl<T extends string>({
               glass ? 'rounded-full' : 'rounded-md',
               active
                 ? cn(
-                    'font-medium',
+                    'font-semibold',
                     variant !== 'tint' && !opt.tone
                       ? 'text-foreground'
                       : TEXT_TONE[opt.tone ?? 'brand'],
@@ -252,11 +252,11 @@ export function SegmentedControl<T extends string>({
             )}
           >
             {Icon && <Icon className="size-3.5" strokeWidth={1.5} />}
-            {/* Fantasma en font-medium: reserva el ancho de la etiqueta en
+            {/* Fantasma en font-semibold: reserva el ancho de la etiqueta en
                 negritas para que el riel no cambie de tamaño (ni «brinque»)
                 cuando el activo cambia de peso (Alex 10/09). */}
             <span className="relative inline-block whitespace-nowrap">
-              <span aria-hidden className="invisible block font-medium">
+              <span aria-hidden className="invisible block font-semibold">
                 {opt.label}
               </span>
               <span className="absolute inset-0 flex items-center justify-center">{opt.label}</span>

@@ -62,14 +62,14 @@ export function StopList({
                 <StopNumber n={numberOf ? numberOf(stop, index) : index + 1} status={stop.status} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-text-primary truncate text-sm font-medium">
+                    <span className="text-text-primary truncate text-sm font-semibold">
                       {stop.customer.name}
                     </span>
                     <span
                       className={cn(
                         'shrink-0 text-sm tabular-nums',
                         stop.balance > 0 && collectsOnDelivery(stop) && stop.status !== 'entregada'
-                          ? 'text-warning-text font-medium'
+                          ? 'text-warning-text font-semibold'
                           : 'text-text-secondary',
                       )}
                     >
@@ -92,7 +92,8 @@ export function StopList({
                   <span className="mt-1 flex items-center justify-between gap-3">
                     <span className="text-text-tertiary truncate text-xs">
                       {extra && <span className="text-text-secondary">{extra} · </span>}
-                      <span className="font-mono">{stop.folio}</span> · {linesSummary(stop.lines)}
+                      <span className="tabular-nums">{stop.folio}</span> ·{' '}
+                      {linesSummary(stop.lines)}
                     </span>
                     <StopStatus stop={stop} className="shrink-0" />
                   </span>

@@ -65,7 +65,7 @@ function DestructiveConfirm({
         </AlertDialogHeader>
         <div className="space-y-3">
           <p className="text-muted-foreground text-sm">Para confirmar, escribe exactamente:</p>
-          <div className="bg-muted rounded-md p-3 font-mono text-sm">{confirmText}</div>
+          <div className="bg-muted rounded-md p-3 text-sm font-semibold">{confirmText}</div>
           <div className="space-y-2">
             <Label htmlFor="destructive-confirm-input" className="sr-only">
               Confirmación

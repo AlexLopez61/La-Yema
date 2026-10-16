@@ -204,11 +204,11 @@ export function SuppliersView({
                     <span className="flex h-10 min-w-0 items-center gap-3">
                       <Avatar name={s.company ?? s.name} size={32} square tone="neutral" />
                       <span className="min-w-0">
-                        <span className="text-text-primary block truncate text-sm font-medium">
+                        <span className="text-text-primary block truncate text-sm font-semibold">
                           {s.name}
                         </span>
                         <span className="text-text-tertiary block truncate text-xs">
-                          <span className="font-mono">{s.folio}</span>
+                          <span className="tabular-nums">{s.folio}</span>
                           {s.company && ` · ${s.company}`}
                           {s.phone && ` · ${s.phone}`}
                         </span>

@@ -295,7 +295,7 @@ export function SalePaymentFields({
           <HandCoins className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
           <span>
             Queda en cuentas por cobrar como pago pendiente por{' '}
-            <span className="text-text-primary font-medium tabular-nums">
+            <span className="text-text-primary font-semibold tabular-nums">
               {formatCurrency(total)}
             </span>{' '}
             con fecha de hoy. Regístralo cuando llegue el dinero; desde mañana aparece atrasado.
@@ -433,7 +433,7 @@ export function PayModeOption({
         {active && <span className="bg-foreground size-2 rounded-full" />}
       </span>
       <span className="min-w-0">
-        <span className="text-foreground block text-sm font-medium">{title}</span>
+        <span className="text-foreground block text-sm font-semibold">{title}</span>
         <span className="text-muted-foreground block text-xs font-normal">{description}</span>
       </span>
     </button>

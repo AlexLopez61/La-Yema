@@ -54,7 +54,7 @@ const DAY_COLUMNS: ReportColumn<SalesDay>[] = [
     key: 'total',
     header: 'Total',
     align: 'right',
-    cell: (d) => <span className="text-text-primary font-medium">{formatCurrency(d.total)}</span>,
+    cell: (d) => <span className="text-text-primary font-semibold">{formatCurrency(d.total)}</span>,
   },
 ];
 

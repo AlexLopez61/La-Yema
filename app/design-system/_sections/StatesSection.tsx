@@ -463,7 +463,7 @@ function RecordRows({ rows }: { rows: RecordRow[] }) {
         <div key={row.label} className="flex items-center gap-3 px-4 py-3">
           <IconCircle icon={row.icon} />
           <span className="min-w-0 flex-1 text-sm text-muted-foreground">{row.label}</span>
-          <span className="text-right text-sm font-medium text-foreground">{row.value}</span>
+          <span className="text-right text-sm font-semibold text-foreground">{row.value}</span>
         </div>
       ))}
     </div>
@@ -486,12 +486,12 @@ function RoleCard({
       <div className="mt-4 flex items-center gap-3 border-t border-border-subtle pt-4">
         <IconCircle icon={Receipt} tone="success" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-text-primary">Renta de agosto</p>
+          <p className="text-sm font-semibold text-text-primary">Renta de agosto</p>
           <p className="text-xs text-text-tertiary">
             Carla Mendoza · Registrado el {formatDate('2026-08-01')}
           </p>
         </div>
-        <p className="text-sm font-medium tabular-nums text-text-primary">
+        <p className="text-sm font-semibold tabular-nums text-text-primary">
           {formatCurrency(12500)}
         </p>
       </div>

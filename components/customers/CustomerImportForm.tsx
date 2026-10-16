@@ -392,7 +392,7 @@ export function CustomerImportForm({
             </Link>
           </Button>
         </div>
-        <h1 className="text-foreground text-sm font-medium">Importar clientes</h1>
+        <h1 className="text-foreground text-sm font-semibold">Importar clientes</h1>
         <div className="flex items-center justify-end gap-2">
           {done ? (
             <Button size="sm" asChild>
@@ -449,7 +449,7 @@ export function CustomerImportForm({
                       strokeWidth={1.5}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-text-primary truncate text-sm font-medium">
+                      <p className="text-text-primary truncate text-sm font-semibold">
                         {loaded.name}
                       </p>
                       <p className="text-text-tertiary text-xs tabular-nums">
@@ -711,7 +711,7 @@ function ClientCell({ row }: { row: PreviewRow }) {
           : null;
   return (
     <span className="block min-w-0">
-      <span className="text-text-primary block truncate text-sm font-medium">{row.name}</span>
+      <span className="text-text-primary block truncate text-sm font-semibold">{row.name}</span>
       {detail && (
         <span
           className={cn(

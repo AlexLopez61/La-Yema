@@ -139,7 +139,7 @@ export function ImageField({
       </div>
 
       <div className="min-w-0 space-y-1.5">
-        <p className="text-text-primary text-sm font-medium">{label}</p>
+        <p className="text-text-primary text-sm font-semibold">{label}</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"

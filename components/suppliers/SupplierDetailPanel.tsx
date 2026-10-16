@@ -146,7 +146,7 @@ export function SupplierDetailPanel({
           title={supplier.name}
           subtitle={
             <>
-              <span className="font-mono">{supplier.folio}</span>
+              <span className="tabular-nums">{supplier.folio}</span>
               {supplier.company && ` · ${supplier.company}`}
             </>
           }
@@ -224,12 +224,12 @@ export function SupplierDetailPanel({
                       title={<span className="tabular-nums">{formatDate(p.date)}</span>}
                       sub={
                         <>
-                          <span className="font-mono">{p.folio}</span> · {p.lineCount}{' '}
+                          <span className="tabular-nums">{p.folio}</span> · {p.lineCount}{' '}
                           {p.lineCount === 1 ? 'línea' : 'líneas'}
                         </>
                       }
                       right={
-                        <span className="text-text-primary text-sm font-medium tabular-nums">
+                        <span className="text-text-primary text-sm font-semibold tabular-nums">
                           {formatCurrency(p.total)}
                         </span>
                       }
@@ -284,7 +284,7 @@ export function SupplierDetailPanel({
                         </>
                       }
                       right={
-                        <span className="text-text-primary text-sm font-medium tabular-nums">
+                        <span className="text-text-primary text-sm font-semibold tabular-nums">
                           {formatCurrency(last.price)}
                         </span>
                       }
@@ -321,7 +321,7 @@ export function SupplierDetailPanel({
                     title={p.name}
                     sub={
                       <>
-                        <span className="font-mono">{p.folio}</span>
+                        <span className="tabular-nums">{p.folio}</span>
                         {!p.isActive && ' · producto inactivo'}
                       </>
                     }

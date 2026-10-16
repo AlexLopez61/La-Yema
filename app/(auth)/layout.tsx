@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="bg-background flex min-h-svh flex-col">
       <header className="flex h-12 shrink-0 items-center gap-2 px-4 sm:px-6">
         <Egg className="text-text-primary size-5" strokeWidth={1.5} aria-hidden />
-        <span className="text-text-primary text-sm font-medium">LA YEMA</span>
+        <span className="text-text-primary text-sm font-semibold">LA YEMA</span>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 pt-4 pb-[calc(3rem+env(safe-area-inset-bottom))]">
         {children}

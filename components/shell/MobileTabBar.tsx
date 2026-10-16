@@ -11,7 +11,7 @@
  * **buscar y crear** en un solo lugar —el buscador global arriba (el mismo
  * motor del ⌘K de escritorio, `components/shell/GlobalSearch`) y, mientras no
  * haya texto, las acciones de crear que el rol puede usar, con la del módulo
- * en pantalla primero—. Es también la única primaria azul: las listas esconden
+ * en pantalla primero—. Es también la única primaria (Yema): las listas esconden
  * la suya (`TableToolbar actionInBar`) y el Inicio su fila de accesos rápidos.
  *
  * Capas: la barra va en `z-30`, por DEBAJO de la ficha de pantalla completa de
@@ -80,7 +80,7 @@ export function MobileBarProvider({ children }: { children: React.ReactNode }) {
  * Retira la barra mientras `active` esté encendido: la usan la vista que pone
  * su propia primaria fija abajo (Mi ruta) y la ficha de pantalla completa de
  * celular, que manda en toda la pantalla mientras está abierta. Así solo hay
- * una barra y un azul.
+ * una barra y un relleno Yema.
  */
 export function useClaimMobileBar(active = true): void {
   const { claim } = React.useContext(ClaimContext);
@@ -116,7 +116,7 @@ function Slot({
       <span className="max-w-full truncate text-xs leading-none">{item.label}</span>
     </>
   );
-  const className = cn(SLOT_CLASS, active ? 'text-primary' : 'text-muted-foreground');
+  const className = cn(SLOT_CLASS, active ? 'text-link' : 'text-muted-foreground');
   if (!item.href) {
     return (
       <button type="button" onClick={onClick} className={className}>

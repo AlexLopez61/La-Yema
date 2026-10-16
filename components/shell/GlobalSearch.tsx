@@ -118,9 +118,9 @@ export function GlobalSearchGroups({
             >
               <Users strokeWidth={1.5} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{customer.name}</span>
+                <span className="block truncate font-semibold">{customer.name}</span>
                 <span className="text-muted-foreground block truncate text-xs">
-                  <span className="font-mono">{customer.folio}</span>
+                  <span className="tabular-nums">{customer.folio}</span>
                   {customer.phone && ` · ${customer.phone}`}
                 </span>
               </span>
@@ -139,9 +139,9 @@ export function GlobalSearchGroups({
             >
               <Truck strokeWidth={1.5} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{supplier.name}</span>
+                <span className="block truncate font-semibold">{supplier.name}</span>
                 <span className="text-muted-foreground block truncate text-xs">
-                  <span className="font-mono">{supplier.folio}</span>
+                  <span className="tabular-nums">{supplier.folio}</span>
                   {supplier.phone && ` · ${supplier.phone}`}
                 </span>
               </span>
@@ -160,13 +160,13 @@ export function GlobalSearchGroups({
             >
               <Receipt strokeWidth={1.5} />
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-mono">{sale.folio}</span>
+                <span className="tabular-nums">{sale.folio}</span>
                 <span className="text-muted-foreground"> · {sale.customer}</span>
               </span>
               {sale.status === 'cancelada' && (
                 <span className="text-text-tertiary shrink-0 text-xs">Cancelada</span>
               )}
-              <span className="shrink-0 font-medium tabular-nums">
+              <span className="shrink-0 font-semibold tabular-nums">
                 {formatCurrency(sale.total)}
               </span>
             </CommandItem>
@@ -184,10 +184,10 @@ export function GlobalSearchGroups({
             >
               <ShoppingBag strokeWidth={1.5} />
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-mono">{purchase.folio}</span>
+                <span className="tabular-nums">{purchase.folio}</span>
                 <span className="text-muted-foreground"> · {purchase.supplier}</span>
               </span>
-              <span className="shrink-0 font-medium tabular-nums">
+              <span className="shrink-0 font-semibold tabular-nums">
                 {formatCurrency(purchase.total)}
               </span>
             </CommandItem>

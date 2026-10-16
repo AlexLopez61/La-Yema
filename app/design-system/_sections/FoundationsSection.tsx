@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, X } from 'lucide-react';
+import { Check, Egg, X } from 'lucide-react';
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { DETAIL_CARD_CLASS } from '@/components/shared/DetailCard';
+import { DETAIL_CARD_CLASS, KpiTile } from '@/components/shared/DetailCard';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
+import { StatusPill } from '@/components/shared/StatusPill';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/i18n/formatters';
@@ -67,7 +68,7 @@ type TokenGroup = {
 const COLOR_GROUPS: TokenGroup[] = [
   {
     title: 'Superficies',
-    hint: 'Base neutra y cálida (escala Tinta). Background es el piso de la app; card el de tarjetas, KPIs, tablas y barra lateral; recessed las filas alternas y los campos sobre una card; muted la fila seleccionada, el panel, los chips y las pistas; border separa. Tarjetas sin borde ni sombra: se separan por el tono.',
+    hint: 'Base neutra y cálida: Cascarón y blanco en claro, Tinta y sus niveles en oscuro. Background es el piso de la app; card el de tarjetas, KPIs, tablas y barra lateral; recessed las filas alternas y los campos sobre una card; muted la fila seleccionada, el panel, los chips y las pistas; border separa. Tarjetas sin borde ni sombra: se separan por el tono.',
     swatches: [
       { token: '--background', utility: 'bg-background', preview: 'fill' },
       { token: '--card', utility: 'bg-card', preview: 'fill' },
@@ -79,7 +80,7 @@ const COLOR_GROUPS: TokenGroup[] = [
   },
   {
     title: 'Texto',
-    hint: 'Nunca blanco puro. Foreground para títulos y valores; soft para navegación, labels y estados; muted para texto secundario y encabezados de tabla; subtle solo iconos decorativos y placeholders; link para enlaces.',
+    hint: 'Nunca blanco puro, nunca Yema como texto sobre fondo claro. Foreground (Tinta / Cascarón) para títulos y valores; soft para navegación, labels y estados; muted (Café tostado en claro) para texto secundario, encabezados de tabla y folios; subtle solo iconos decorativos y placeholders; link (Yema profunda en claro, Yema en oscuro) para enlaces y el icono del menú activo.',
     swatches: [
       { token: '--foreground', utility: 'text-foreground', preview: 'text' },
       { token: '--soft-foreground', utility: 'text-soft-foreground', preview: 'text' },
@@ -90,16 +91,17 @@ const COLOR_GROUPS: TokenGroup[] = [
   },
   {
     title: 'Acción',
-    hint: 'El azul es el único acento fuerte: botón primario (uno por vista, el único relleno azul), icono del menú activo, enlaces, foco y la serie de datos actual. Nunca texto blanco sobre el azul de marca claro.',
+    hint: 'La Yema es el único acento fuerte: como relleno, solo el botón primario (uno por vista), siempre con texto Tinta (primary-foreground). Los enlaces, el icono del menú activo y el foco usan link y ring; la serie de datos actual, chart-1. Nunca texto blanco o Cascarón sobre Yema.',
     swatches: [
       { token: '--primary', utility: 'bg-primary', preview: 'fill' },
+      { token: '--primary-foreground', utility: 'bg-primary-foreground', preview: 'fill' },
       { token: '--primary-hover', utility: 'bg-primary-hover', preview: 'fill' },
       { token: '--ring', utility: 'bg-ring', preview: 'fill' },
     ],
   },
   {
     title: 'Estados',
-    hint: 'Menta = positivo y coral = alerta (atención y peligro comparten el coral), solo como texto o punto pequeño; nunca de fondo de tarjeta ni pastilla rellena. destructive-soft es solo para avisos. Estados en tablas: punto + texto.',
+    hint: 'Pastoreo = positivo y Achiote = alerta (atención y peligro comparten el Achiote), solo como texto, punto pequeño o el huevo del código de producto; nunca de fondo de tarjeta ni pastilla rellena. info-dot es la Yema («en ruta»). destructive-soft es solo para avisos. Estados en tablas: punto + texto.',
     swatches: [
       { token: '--success', utility: 'text-success', preview: 'text' },
       { token: '--success-dot', utility: 'bg-success-dot', preview: 'fill' },
@@ -111,22 +113,24 @@ const COLOR_GROUPS: TokenGroup[] = [
     ],
   },
   {
+    title: 'Código de producto',
+    hint: 'Un huevo pequeño junto al nombre del producto, tan discreto como un punto de estado: blanco = crema con contorno Tinta, rojo = Achiote. En oscuro el contorno del rojo se aclara porque el Achiote da 2.3:1 sobre la card. Nunca una pastilla de color.',
+    swatches: [
+      { token: '--producto-blanco', utility: 'bg-producto-blanco', preview: 'fill' },
+      { token: '--producto-blanco-borde', utility: 'bg-producto-blanco-borde', preview: 'fill' },
+      { token: '--producto-rojo', utility: 'bg-producto-rojo', preview: 'fill' },
+      { token: '--producto-rojo-borde', utility: 'bg-producto-rojo-borde', preview: 'fill' },
+    ],
+  },
+  {
     title: 'Gráficas',
-    hint: '1 serie actual, 2 comparativo, 3 barras neutras, 4 excepción, 5 resaltado («hoy»). Reportes: ingresos y ventas en chart-5, egresos en chart-3 (par validado).',
+    hint: '1 serie actual (Yema), 2 comparativo, 3 barras neutras (café), 4 excepción (Achiote), 5 resaltado («hoy»). Reportes: ingresos y ventas en chart-1, egresos en chart-3 (par revalidado el 16/10/2026).',
     swatches: [
       { token: '--chart-1', utility: 'bg-chart-1', preview: 'fill' },
       { token: '--chart-2', utility: 'bg-chart-2', preview: 'fill' },
       { token: '--chart-3', utility: 'bg-chart-3', preview: 'fill' },
       { token: '--chart-4', utility: 'bg-chart-4', preview: 'fill' },
       { token: '--chart-5', utility: 'bg-chart-5', preview: 'fill' },
-    ],
-  },
-  {
-    title: 'Marca',
-    hint: 'La crema es identidad: solo el logotipo y materiales de marca, nunca una superficie de la app.',
-    swatches: [
-      { token: '--brand', utility: 'bg-brand', preview: 'fill' },
-      { token: '--brand-yolk', utility: 'bg-brand-yolk', preview: 'fill' },
     ],
   },
   {
@@ -143,7 +147,7 @@ const COLOR_GROUPS: TokenGroup[] = [
   },
   {
     title: 'Alias del kit · texto y semánticos',
-    hint: 'text-text-* resuelve a foreground, soft, muted y subtle. Los *-subtle son neutros (muted) hasta que Badge pase a punto + texto; *-text conserva el color; warning y danger son el mismo coral.',
+    hint: 'text-text-* resuelve a foreground, soft, muted y subtle. Los *-subtle son neutros (muted) hasta que Badge pase a punto + texto; *-text conserva el color; warning y danger son el mismo Achiote.',
     swatches: [
       { token: '--ds-text-primary', utility: 'text-text-primary', preview: 'text' },
       { token: '--ds-text-secondary', utility: 'text-text-secondary', preview: 'text' },
@@ -175,27 +179,78 @@ const SHADCN_FAMILY = [
   'bg-destructive-dot',
 ];
 
+/** Paleta oficial del manual (pág. 10), leída de los tokens del tema claro que
+    la usan tal cual: `--dh-*` solo se usa dentro de globals.css. */
+const BRAND_PALETTE = [
+  {
+    name: 'Tinta',
+    token: '--foreground',
+    fill: 'bg-foreground',
+    role: 'Logotipo y textos. Texto principal en claro, fondo de la app en oscuro, texto sobre Yema.',
+  },
+  {
+    name: 'Yema',
+    token: '--primary',
+    fill: 'bg-primary',
+    role: 'El único acento fuerte: relleno del botón primario y serie de datos actual.',
+  },
+  {
+    name: 'Achiote',
+    token: '--destructive',
+    fill: 'bg-destructive',
+    role: 'Alertas, como texto o punto. Huevo rojo del código de producto.',
+  },
+  {
+    name: 'Pastoreo',
+    token: '--success',
+    fill: 'bg-success',
+    role: 'Positivo, como texto o punto.',
+  },
+  {
+    name: 'Café tostado',
+    token: '--muted-foreground',
+    fill: 'bg-muted-foreground',
+    role: 'Textos secundarios en claro.',
+  },
+  {
+    name: 'Cascarón',
+    token: '--background',
+    fill: 'bg-background',
+    role: 'Fondo principal en claro, texto principal en oscuro. Huevo blanco.',
+  },
+];
+
+/** Proporción del manual para piezas de marca; en la interfaz manda ≈ 95/5. */
+const BRAND_PROPORTION = [
+  { name: 'Cascarón', pct: 50, fill: 'bg-background' },
+  { name: 'Tinta', pct: 22, fill: 'bg-foreground' },
+  { name: 'Yema', pct: 12, fill: 'bg-primary' },
+  { name: 'Achiote', pct: 8, fill: 'bg-destructive' },
+  { name: 'Pastoreo', pct: 5, fill: 'bg-success' },
+  { name: 'Café', pct: 3, fill: 'bg-muted-foreground' },
+];
+
 const FONT_FAMILIES = [
   {
     utility: 'font-sans',
-    family: 'Geist',
-    use: 'Interfaz: 400 texto, 500 títulos y énfasis, 600 cifras de KPI',
-    sampleClass: 'font-sans text-2xl font-medium',
-    sample: 'Pedidos recientes',
+    family: 'Instrument Sans',
+    use: 'Texto de interfaz: 400 texto; 600 títulos de card, énfasis, botones, ítem activo y encabezados de tabla; 700 solo si hace falta un nivel más. Nunca 500.',
+    sampleClass: 'font-sans text-2xl font-semibold',
+    sample: 'Pedidos de hoy',
   },
   {
-    utility: 'font-mono',
-    family: 'Geist Mono',
-    use: 'Folios y códigos: 12 px, text-muted-foreground',
-    sampleClass: 'font-mono text-[12px] text-muted-foreground',
-    sample: 'VTA-000142 · COT-000031',
+    utility: 'font-display font-extrabold',
+    family: 'Bricolage Grotesque 800',
+    use: 'H1 de PageHeader (30 px, tracking-tight) y cifras de KPI (text-xl md:text-3xl, tabular-nums). Siempre con font-extrabold: solo se carga el 800.',
+    sampleClass: 'font-display text-[30px] font-extrabold tracking-tight',
+    sample: 'Configuración',
   },
   {
-    utility: 'font-display',
-    family: 'Fraunces',
-    use: 'Solo marca: logotipo (22 px / 600) y saludo del Inicio (30 px / 500, tracking-tight)',
-    sampleClass: 'font-display text-[30px] font-medium tracking-tight',
-    sample: 'Buenos días',
+    utility: 'font-voz italic',
+    family: 'Instrument Serif itálica',
+    use: 'La voz de la doña: frases cortas en estados vacíos y 404. Nunca párrafos, tablas, formularios, botones ni cifras.',
+    sampleClass: 'font-voz text-2xl italic',
+    sample: 'Hoy todavía no hay pedidos.',
   },
 ];
 
@@ -215,7 +270,7 @@ const TYPE_SCALE: TypeStep[] = [
     size: 11,
     leading: 1.4,
     weights: '400',
-    use: 'Metadata, encabezados de tabla, sublines, badges',
+    use: 'Metadata, encabezados de tabla, sublines, badges, folios',
     sampleClass: 'text-xs',
     sample: 'Creado el 12/09/2026 por María Pérez',
   },
@@ -223,9 +278,9 @@ const TYPE_SCALE: TypeStep[] = [
     utility: 'text-sm',
     size: 13,
     leading: 1.5,
-    weights: '400 · 500',
+    weights: '400 · 600',
     use: 'Cuerpo en listas, labels, títulos de card',
-    sampleClass: 'text-sm font-medium',
+    sampleClass: 'text-sm font-semibold',
     sample: 'Pintura de fachada · Casa Montejo',
   },
   {
@@ -241,37 +296,37 @@ const TYPE_SCALE: TypeStep[] = [
     utility: 'text-lg',
     size: 16,
     leading: 1.5,
-    weights: '500',
+    weights: '600',
     use: 'Títulos de modal',
-    sampleClass: 'text-lg font-medium',
+    sampleClass: 'text-lg font-semibold',
     sample: 'Registrar cobro',
   },
   {
     utility: 'text-xl',
     size: 18,
     leading: 1.4,
-    weights: '500',
-    use: 'Heading 3',
-    sampleClass: 'text-xl font-medium',
+    weights: '600 · 800',
+    use: 'Heading 3 (600); cifra de KPI en celular (Bricolage 800)',
+    sampleClass: 'text-xl font-semibold',
     sample: 'Cotizaciones aprobadas',
   },
   {
     utility: 'text-2xl',
     size: 22,
     leading: 1.3,
-    weights: '500 · 600',
-    use: 'Heading 2 (500), valor de KPI (600)',
-    sampleClass: 'text-2xl font-semibold tracking-tight tabular-nums',
-    sample: formatCurrency(48250),
+    weights: '600',
+    use: 'Heading 2',
+    sampleClass: 'text-2xl font-semibold tracking-tight',
+    sample: 'Resumen del mes',
   },
   {
     utility: 'text-3xl',
     size: 28,
     leading: 1.2,
-    weights: '500 · 600',
-    use: 'Heading 1 y tile de monto (500), cifra de KPI (600)',
-    sampleClass: 'text-3xl font-medium tracking-tight',
-    sample: 'Proyectos',
+    weights: '800',
+    use: 'Cifra de KPI desde md y tile de monto (Bricolage 800, tabular-nums)',
+    sampleClass: 'font-display text-3xl font-extrabold tracking-tight tabular-nums',
+    sample: formatCurrency(48720),
   },
   {
     utility: 'text-4xl',
@@ -287,16 +342,52 @@ const TYPE_SCALE: TypeStep[] = [
 const WEIGHTS = [
   { utility: 'font-normal', weight: 400, use: 'Cuerpo y sublines' },
   {
-    utility: 'font-medium',
-    weight: 500,
-    use: 'Labels, valores, montos, nombres dentro de filas, botones y títulos',
-  },
-  {
     utility: 'font-semibold',
     weight: 600,
-    use: 'Cifras de KPI y el logotipo. Los títulos viejos en 600 pasan a 500 al tocar su pantalla',
+    use: 'Labels, valores, montos, nombres dentro de filas, botones, ítem activo, encabezados de tabla y títulos',
+  },
+  {
+    utility: 'font-bold',
+    weight: 700,
+    use: 'Solo si hace falta un nivel más sobre el 600',
+  },
+  {
+    utility: 'font-display font-extrabold',
+    weight: 800,
+    use: 'Solo Bricolage: H1 de PageHeader y cifras de KPI',
   },
 ];
+
+/** Pares de texto que la especificación mide (apéndice A), calculados en vivo. */
+const CONTRAST_PAIRS = [
+  { label: 'Texto principal sobre fondo', fg: '--foreground', bg: '--background' },
+  { label: 'Texto principal sobre tarjeta', fg: '--foreground', bg: '--card' },
+  { label: 'Texto secundario sobre tarjeta', fg: '--muted-foreground', bg: '--card' },
+  { label: 'Texto secundario sobre muted', fg: '--muted-foreground', bg: '--muted' },
+  { label: 'Enlace sobre tarjeta', fg: '--link', bg: '--card' },
+  { label: 'Enlace sobre muted', fg: '--link', bg: '--muted' },
+  { label: 'Positivo sobre tarjeta', fg: '--success', bg: '--card' },
+  { label: 'Alerta sobre tarjeta', fg: '--destructive', bg: '--card' },
+  { label: 'Alerta sobre muted', fg: '--destructive', bg: '--muted' },
+  {
+    label: 'Aviso sobre destructive-soft',
+    fg: '--destructive-soft-foreground',
+    bg: '--destructive-soft',
+  },
+  { label: 'Tinta sobre Yema (botón primario)', fg: '--primary-foreground', bg: '--primary' },
+];
+
+const STATE_DOTS = [
+  { label: 'Entregado', dot: 'bg-success-dot' },
+  { label: 'En ruta', dot: 'bg-info-dot' },
+  { label: 'Atrasado', dot: 'bg-destructive-dot' },
+  { label: 'Por confirmar', dot: 'bg-neutral-dot' },
+];
+
+const THEMES = [
+  { theme: 'light', label: 'Claro' },
+  { theme: 'dark', label: 'Oscuro' },
+] as const;
 
 const RADII = [
   { utility: 'rounded-sm', token: '--radius-sm', use: 'Badges, chips, kbd' },
@@ -375,9 +466,10 @@ export function FoundationsSection() {
       <Subsection
         id="colores"
         title="Colores"
-        caption="Tema de La Yema: interfaz neutra y cálida con cuatro colores de marca como acento (≈ 95 % neutros, ≈ 5 % acento). Cada muestra está pintada con su utilidad; el valor de abajo es el resuelto en el tema activo. Sin clases dark: el tema cambia solo por variables."
+        caption="Marca Doña Huevos: interfaz neutra y cálida con la Yema como único acento fuerte (≈ 95 % neutros, ≈ 5 % acento). Cada grupo se ve en claro y en oscuro a la vez: la muestra está pintada con su utilidad y el valor de abajo es el que resuelve en ese tema. Sin clases dark: el tema cambia solo por variables."
       >
         <div className="space-y-10">
+          <BrandPalette />
           <TwoFamiliesNote />
           {COLOR_GROUPS.map((group) => (
             <div key={group.title} className="space-y-3">
@@ -385,20 +477,32 @@ export function FoundationsSection() {
                 <h4 className="text-sm font-semibold text-text-primary">{group.title}</h4>
                 <p className="mt-0.5 max-w-3xl text-xs text-text-tertiary">{group.hint}</p>
               </div>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-5 gap-y-6">
-                {group.swatches.map((swatch) => (
-                  <TokenSwatch key={swatch.token} {...swatch} />
-                ))}
-              </div>
+              <ThemePanels>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-x-4 gap-y-5">
+                  {group.swatches.map((swatch) => (
+                    <TokenSwatch key={swatch.token} {...swatch} />
+                  ))}
+                </div>
+              </ThemePanels>
             </div>
           ))}
         </div>
       </Subsection>
 
       <Subsection
+        id="botones-estados"
+        title="Botones y estados"
+        caption="Las piezas que más cargan la marca, en claro y en oscuro: la única primaria (Yema con texto Tinta), las demás acciones, cifras de KPI, estados como punto + texto, el aviso, el código de producto y la voz de la doña. El contraste de cada par de texto se calcula aquí mismo con los valores del tema (WCAG AA: 4.5:1)."
+      >
+        <ThemePanels>
+          <BrandStatesDemo />
+        </ThemePanels>
+      </Subsection>
+
+      <Subsection
         id="tipografia"
         title="Tipografía"
-        caption="Geist, Geist Mono y Fraunces (solo marca). Escala del kit un paso más chica que la de Tailwind; los tamaños exactos del mockup se escriben con text-[…px]. Pesos 400, 500 y 600, nunca 700. Sentence case siempre."
+        caption="Instrument Sans (interfaz), Bricolage Grotesque 800 (H1 de PageHeader y cifras de KPI) e Instrument Serif itálica (la voz de la doña). Escala del kit un paso más chica que la de Tailwind; los tamaños exactos del mockup se escriben con text-[…px]. Pesos 400 y 600, 700 solo si hace falta otro nivel y 800 solo en Bricolage; nunca 500. Sentence case siempre."
       >
         <div className="space-y-10">
           <div className="grid gap-4 md:grid-cols-3">
@@ -435,9 +539,9 @@ export function FoundationsSection() {
 
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-text-primary">Pesos</h4>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {WEIGHTS.map((w) => (
-                <DemoTile key={w.utility}>
+                <DemoTile key={w.weight}>
                   <p className={cn('text-lg text-text-primary', w.utility)}>Cotización aprobada</p>
                   <code className="mt-2 block font-mono text-xs text-text-secondary">
                     {w.utility} · {w.weight}
@@ -470,14 +574,16 @@ export function FoundationsSection() {
               </p>
             </DemoTile>
             <DemoTile>
-              <DemoTileHeader tone="success" label="font-mono" />
-              <div className="mt-3 space-y-1 font-mono text-sm text-text-primary">
-                <div>COT-2026-0142</div>
-                <div>ART-00021</div>
-                <div className="tabular-nums">012 345 678 901 234 567</div>
+              <DemoTileHeader tone="success" label="Folios en Instrument Sans" />
+              <div className="mt-3 space-y-1 text-xs text-muted-foreground tabular-nums">
+                <div>VTA-000142 · 16/10/2026</div>
+                <div>COT-000031 · 15/10/2026</div>
+                <div>CLABE 012 345 678 901 234 567</div>
               </div>
               <p className="mt-2 text-xs text-text-tertiary">
-                Geist Mono para identificadores: folios, SKU, CLABE, coordenadas, atajos.
+                Folios, SKU, CLABE, RFC y coordenadas: text-xs tabular-nums text-muted-foreground,
+                sin mono. font-mono queda para el código de esta vitrina y las contraseñas
+                generadas.
               </p>
             </DemoTile>
           </div>
@@ -655,7 +761,7 @@ export function FoundationsSection() {
       <Subsection
         id="interaccion"
         title="Interacción"
-        caption="Foco con glow azul, nunca línea. Hover de fila con tinte, nunca halo; el halo es solo de la fila seleccionada. 150 ms para color y fondo, 300 ms para paneles y tabs."
+        caption="Foco con glow de la Yema, nunca línea. Hover de fila con tinte, nunca halo; el halo es solo de la fila seleccionada. 150 ms para color y fondo, 300 ms para paneles y tabs."
       >
         <div className="space-y-8">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -668,7 +774,7 @@ export function FoundationsSection() {
               <Recipe code={FOCUS_CLASS} />
               <p className="text-xs text-text-tertiary">
                 Ya viene en todas las primitivas; un control custom lo copia. Prohibido ring-2,
-                ring-[3px], ring-brand y el borde azul al 100 %. Un input sin caja lleva border
+                ring-[3px], ring-brand y el borde Yema al 100 %. Un input sin caja lleva border
                 border-transparent border-b-border-subtle en reposo y al enfocar muestra la caja
                 completa con glow.
               </p>
@@ -720,15 +826,16 @@ function TwoFamiliesNote() {
     <div className="rounded-lg border border-border-subtle bg-bg-surface p-5">
       <h4 className="text-sm font-semibold text-text-primary">Regla de las dos familias</h4>
       <p className="mt-1 max-w-3xl text-xs text-text-secondary">
-        Tres capas en globals.css: la paleta de La Yema en :root y .dark (la única con valores), los
-        alias del kit (--ds-*) que apuntan a ella, y @theme inline que expone ambas como colores de
-        Tailwind. Las dos familias resuelven a los mismos valores.
+        Tres capas en globals.css: la paleta de la marca en :root, .light y .dark (la única con
+        valores, hecha de la paleta oficial --dh-* y sus derivados), los alias del kit (--ds-*) que
+        apuntan a ella, y @theme inline que expone ambas como colores de Tailwind. Las dos familias
+        resuelven a los mismos valores.
       </p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <p className="text-xs font-medium text-text-primary">Alias del kit</p>
+          <p className="text-xs font-semibold text-text-primary">Alias del kit</p>
           <p className="mt-0.5 text-xs text-text-tertiary">
-            Vistas existentes; pasan a la familia de La Yema al tocar su módulo.
+            Vistas existentes; pasan a la familia shadcn al tocar su módulo.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {SYSTEM_FAMILY.map((u) => (
@@ -737,7 +844,7 @@ function TwoFamiliesNote() {
           </div>
         </div>
         <div>
-          <p className="text-xs font-medium text-text-primary">Familia de La Yema</p>
+          <p className="text-xs font-semibold text-text-primary">Familia shadcn</p>
           <p className="mt-0.5 text-xs text-text-tertiary">
             Código nuevo, primitivas de components/ui e interior de modales.
           </p>
@@ -766,10 +873,207 @@ function CodeChip({ children }: { children: ReactNode }) {
   );
 }
 
-function TokenSwatch({ token, utility, preview }: TokenSwatchDef) {
-  const value = useCssVar(token);
+/**
+ * Lee variables CSS en el nodo que recibe el ref, no en `<html>`: dentro de un
+ * panel `.light` o `.dark` (ThemePanels) da el valor de ese tema, que no
+ * cambia con el del resto de la página.
+ */
+function useNodeCssVars(tokens: readonly string[]) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const key = tokens.join('|');
+  const ref = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return;
+      const style = getComputedStyle(node);
+      setValues(
+        Object.fromEntries(key.split('|').map((t) => [t, style.getPropertyValue(t).trim()])),
+      );
+    },
+    [key],
+  );
+  return [ref, values] as const;
+}
+
+/** Luminancia relativa (WCAG 2) de un `#rrggbb`; null si el valor no es hex. */
+function luminance(hex: string): number | null {
+  const digits = /^#([0-9a-f]{6})$/i.exec(hex)?.[1];
+  if (!digits) return null;
+  const n = parseInt(digits, 16);
+  const linear = (v: number) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    0.2126 * linear((n >> 16) & 255) + 0.7152 * linear((n >> 8) & 255) + 0.0722 * linear(n & 255)
+  );
+}
+
+function contrastRatio(a: string, b: string): number | null {
+  const la = luminance(a);
+  const lb = luminance(b);
+  if (la === null || lb === null) return null;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** El mismo contenido dos veces, con el tema fijo: claro y oscuro lado a lado. */
+function ThemePanels({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid gap-4 xl:grid-cols-2">
+      {THEMES.map(({ theme, label }) => (
+        <div
+          key={theme}
+          className={cn(
+            theme,
+            'min-w-0 rounded-xl border border-border bg-background p-4 text-foreground',
+          )}
+        >
+          <p className="mb-3 text-xs text-muted-foreground">{label}</p>
+          {children}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BrandPalette() {
+  const [ref, values] = useNodeCssVars(BRAND_PALETTE.map((c) => c.token));
+  return (
+    <div ref={ref} className="light rounded-xl border border-border bg-card p-5 text-foreground">
+      <h4 className="text-sm font-semibold">Paleta oficial</h4>
+      <p className="mt-0.5 max-w-3xl text-xs text-muted-foreground">
+        Manual de identidad Doña Huevos v2.0, pág. 10. En globals.css vive como --dh-* y solo la
+        leen los tokens; los componentes usan las utilidades de abajo.
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+        {BRAND_PALETTE.map((c) => (
+          <div key={c.name} className="min-w-0">
+            <div className={cn('h-16 rounded-lg border border-border', c.fill)} />
+            <p className="mt-2 text-sm font-semibold">{c.name}</p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {values[c.token]?.toUpperCase() || '…'}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{c.role}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5">
+        <div className="flex h-3 overflow-hidden rounded-full border border-border">
+          {BRAND_PROPORTION.map((p) => (
+            <div key={p.name} className={p.fill} style={{ width: `${p.pct}%` }} />
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Proporción del manual para piezas de marca (Cascarón 50 %, Tinta 22 %, Yema 12 %, Achiote
+          8 %, Pastoreo 5 %, Café 3 %). En la interfaz manda ≈ 95 % neutros y ≈ 5 % acento.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function BrandStatesDemo() {
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button>Guardar pedido</Button>
+        <Button variant="outline">Cancelar</Button>
+        <Button variant="ghost">Ver detalle</Button>
+        <Button variant="destructive">Cancelar pedido</Button>
+        <Button variant="link">Ver historial</Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <KpiTile label="Vendido del mes" value={formatCurrency(48720)} detail="32 pedidos" />
+        <KpiTile
+          label="Vencido"
+          value={formatCurrency(3450)}
+          detail="2 notas atrasadas"
+          valueClassName="text-danger-text"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-soft-foreground">
+        {STATE_DOTS.map((s) => (
+          <span key={s.label} className="inline-flex items-center gap-2">
+            <span aria-hidden className={cn('size-2 rounded-full', s.dot)} />
+            {s.label}
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <StatusPill tone="success">Entregado</StatusPill>
+        <StatusPill tone="info">En ruta</StatusPill>
+        <StatusPill tone="danger">Atrasado</StatusPill>
+        <StatusPill tone="neutral">Por confirmar</StatusPill>
+      </div>
+      <p className="rounded-lg bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">
+        No se pudo guardar el pedido. Revisa tu conexión e inténtalo de nuevo.
+      </p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <span className="inline-flex items-center gap-2">
+          <Egg
+            aria-hidden
+            className="size-3.5 shrink-0 fill-producto-blanco text-producto-blanco-borde"
+            strokeWidth={1.75}
+          />
+          Huevo blanco
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <Egg
+            aria-hidden
+            className="size-3.5 shrink-0 fill-producto-rojo text-producto-rojo-borde"
+            strokeWidth={1.75}
+          />
+          Huevo rojo
+        </span>
+      </div>
+      <div className="flex flex-col items-center gap-1 rounded-2xl bg-card py-8 text-center">
+        <p className="font-voz text-2xl text-foreground italic">Hoy todavía no hay pedidos.</p>
+        <p className="text-sm text-muted-foreground">Cuando registres uno, aparece aquí.</p>
+      </div>
+      <ContrastList />
+    </div>
+  );
+}
+
+function ContrastList() {
+  const tokens = [...new Set(CONTRAST_PAIRS.flatMap((p) => [p.fg, p.bg]))];
+  const [ref, values] = useNodeCssVars(tokens);
+  return (
+    <div ref={ref} className="rounded-2xl bg-card px-4 py-2">
+      {CONTRAST_PAIRS.map((pair) => {
+        const ratio = contrastRatio(values[pair.fg] ?? '', values[pair.bg] ?? '');
+        const passes = ratio !== null && ratio >= 4.5;
+        return (
+          <div
+            key={pair.label}
+            className="flex items-center justify-between gap-3 border-b border-border py-1.5 text-xs last:border-0"
+          >
+            <span className="min-w-0 truncate text-soft-foreground">{pair.label}</span>
+            <span
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1 tabular-nums',
+                passes ? 'text-foreground' : 'text-destructive',
+              )}
+            >
+              {ratio === null ? '…' : `${ratio.toFixed(1)}:1`}
+              {ratio !== null &&
+                (passes ? (
+                  <Check aria-label="Cumple AA" className="size-3.5 text-success" strokeWidth={2} />
+                ) : (
+                  <X aria-label="No cumple AA" className="size-3.5" strokeWidth={2} />
+                ))}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TokenSwatch({ token, utility, preview }: TokenSwatchDef) {
+  const [ref, values] = useNodeCssVars([token]);
+  const value = values[token] ?? '';
+  return (
+    <div ref={ref} className="flex min-w-0 flex-col gap-2">
       {preview === 'fill' && (
         <div className={cn('h-14 w-full rounded-md border border-border-subtle', utility)} />
       )}
@@ -779,7 +1083,7 @@ function TokenSwatch({ token, utility, preview }: TokenSwatchDef) {
       {preview === 'text' && (
         <div
           className={cn(
-            'flex h-14 w-full items-center justify-center rounded-md border border-border-subtle bg-bg-surface text-2xl font-medium',
+            'flex h-14 w-full items-center justify-center rounded-md border border-border-subtle bg-bg-surface text-2xl font-semibold',
             utility,
           )}
         >
@@ -922,7 +1226,9 @@ function RowsDemo() {
             >
               {selected && <SelectedStripe />}
               <span className="min-w-0">
-                <span className="block truncate font-medium text-text-primary">{row.concept}</span>
+                <span className="block truncate font-semibold text-text-primary">
+                  {row.concept}
+                </span>
                 <span className="block truncate text-xs text-text-tertiary">{row.meta}</span>
               </span>
               <span
@@ -947,7 +1253,7 @@ function RowsDemo() {
         <code className="font-mono">--ds-row-hover</code> = {rowHover || '…'}. Seleccionada:
         comparte bg-bg-elevated con el panel y lleva la franja bg-success-dot de 3 px dentro de la
         primera celda relative. Clicable = cursor-pointer explícito. Sin bordes verticales; montos a
-        la derecha con la regla del libro: solo las salidas en coral.
+        la derecha con la regla del libro: solo las salidas en Achiote.
       </p>
     </div>
   );

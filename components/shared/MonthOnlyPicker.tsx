@@ -139,7 +139,7 @@ export function MonthOnlyPicker({
             >
               <ChevronLeft className="size-4" strokeWidth={1.5} />
             </button>
-            <span className="text-sm font-medium text-foreground tabular-nums">{gridYear}</span>
+            <span className="text-sm font-semibold text-foreground tabular-nums">{gridYear}</span>
             <button
               type="button"
               onClick={() => setGridYear((y) => y + 1)}
@@ -173,7 +173,7 @@ export function MonthOnlyPicker({
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                     !isSelected &&
                       isCurrent &&
-                      'bg-brand-subtle text-brand-text hover:bg-brand-subtle hover:text-brand-text font-medium',
+                      'bg-brand-subtle text-brand-text hover:bg-brand-subtle hover:text-brand-text font-semibold',
                   )}
                 >
                   {label}

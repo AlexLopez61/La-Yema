@@ -322,7 +322,7 @@ export function PriceAdjustmentForm({
             </Link>
           </Button>
         </div>
-        <h1 className="text-foreground text-sm font-medium">Ajustar precios</h1>
+        <h1 className="text-foreground text-sm font-semibold">Ajustar precios</h1>
         <div className="flex items-center justify-end gap-2">
           <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
             <Link href={back}>Cancelar</Link>
@@ -383,7 +383,7 @@ export function PriceAdjustmentForm({
                       className="grid grid-cols-2 items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_112px_132px_128px]"
                     >
                       <div className="col-span-2 min-w-0 sm:col-span-1">
-                        <p className="text-foreground truncate text-sm font-medium">
+                        <p className="text-foreground truncate text-sm font-semibold">
                           {c.presentation.name}
                           <span className="text-muted-foreground text-xs font-normal tabular-nums">
                             {' '}
@@ -510,7 +510,7 @@ export function PriceAdjustmentForm({
                       const rows = (rowsBy.get(c.presentation.id) ?? []).filter(visible);
                       return (
                         <section key={c.presentation.id}>
-                          <h3 className="text-muted-foreground mb-1 text-xs font-medium">
+                          <h3 className="text-muted-foreground mb-1 text-xs font-semibold">
                             {c.presentation.name} · costo {formatCurrency(c.base)} →{' '}
                             {formatCurrency(c.next)}
                           </h3>
@@ -545,7 +545,7 @@ export function PriceAdjustmentForm({
                                     aria-label={`Aplicar a ${row.title}`}
                                   />
                                   <div className="min-w-0">
-                                    <p className="text-foreground truncate text-sm font-medium">
+                                    <p className="text-foreground truncate text-sm font-semibold">
                                       {row.title}
                                     </p>
                                     <p className="text-muted-foreground truncate text-xs">

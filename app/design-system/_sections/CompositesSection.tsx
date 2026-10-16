@@ -69,7 +69,7 @@ const DETAIL_CARD_JSX = `<DetailCard>
       lead={<IconCircle icon={ArrowDownLeft} tone="success" />}
       title="Cobro ORD-2026-0027"
       sub="15/09/2026 · transferencia"
-      right={<SignedAmount value={18500} className="text-sm font-medium" />}
+      right={<SignedAmount value={18500} className="text-sm font-semibold" />}
       href="/cobranza?ver=…"
     />
   </DenseList>
@@ -123,7 +123,7 @@ export function CompositesSection() {
                     lead={<IconCircle icon={m.icon} tone={m.tone} />}
                     title={m.concept}
                     sub={`${formatDate(m.date)} · ${m.detail}`}
-                    right={<SignedAmount value={m.amount} className="text-sm font-medium" />}
+                    right={<SignedAmount value={m.amount} className="text-sm font-semibold" />}
                     onClick={noop}
                   />
                 ))}
@@ -174,7 +174,7 @@ export function CompositesSection() {
       <Subsection
         id="tabla"
         title="Tabla estilo deployments (M1) y Table de shadcn"
-        caption="Card nivel 3 con TABLE_HEAD_CLASS (h-9, text-xs terciario, sin fondo) + tableRowClass(selected, zebra) + TableFooter. Columna principal con IconCircle, nombre font-medium y subline «tipo · Creado el dd/MM/yyyy por Nombre»; estado como punto + texto; folio font-mono; monto a la derecha tabular-nums. La fila seleccionada lleva bg-bg-elevated + SelectedStripe, sin halo. La primitiva Table de shadcn queda para tablas simples dentro de modales (Concepto / Monto con fila total)."
+        caption="Card nivel 3 con TABLE_HEAD_CLASS (h-9, text-xs terciario, sin fondo) + tableRowClass(selected, zebra) + TableFooter. Columna principal con IconCircle, nombre font-semibold y subline «tipo · Creado el dd/MM/yyyy por Nombre»; estado como punto + texto; folio en tabular-nums; monto a la derecha tabular-nums. La fila seleccionada lleva bg-bg-elevated + SelectedStripe, sin halo. La primitiva Table de shadcn queda para tablas simples dentro de modales (Concepto / Monto con fila total)."
       >
         <div className="space-y-6">
           <div className="space-y-4">
@@ -213,7 +213,7 @@ export function CompositesSection() {
       <Subsection
         id="lista-densa"
         title="Listas densas: «Últimos movimientos» y «Por cerrar»"
-        caption="DetailCard + DenseList: filas grid 32px · 1fr · auto con px-5 py-2.5, IconCircle a la izquierda, título font-medium con subline terciaria y monto o pill a la derecha. Cada fila navega a donde se resuelve (hover de tinte, chevron en las de «Por cerrar»)."
+        caption="DetailCard + DenseList: filas grid 32px · 1fr · auto con px-5 py-2.5, IconCircle a la izquierda, título font-semibold con subline terciaria y monto o pill a la derecha. Cada fila navega a donde se resuelve (hover de tinte, chevron en las de «Por cerrar»)."
       >
         <div className="grid gap-4 lg:grid-cols-2">
           <MovementsCard />
@@ -358,7 +358,7 @@ function TilesDemo() {
                   />
                 }
                 title={r.concept}
-                right={<SignedAmount value={r.amount} className="text-sm font-medium" />}
+                right={<SignedAmount value={r.amount} className="text-sm font-semibold" />}
               />
             ))}
           </DenseList>
@@ -373,7 +373,7 @@ function TilesDemo() {
                 lead={<IconCircle icon={r.amount < 0 ? Wallet : Landmark} />}
                 title={r.concept}
                 sub={r.amount < 0 ? 'Saldo deudor' : 'Saldo a favor'}
-                right={<SignedAmount value={r.amount} className="text-sm font-medium" />}
+                right={<SignedAmount value={r.amount} className="text-sm font-semibold" />}
               />
             ))}
           </DenseList>
@@ -422,11 +422,11 @@ function SimpleTableDemo() {
           </TableBody>
           <ShadcnTableFooter className="bg-transparent">
             <TableRow className="hover:bg-transparent">
-              <TableCell className={cn(cellClass, 'font-medium text-text-primary')}>
+              <TableCell className={cn(cellClass, 'font-semibold text-text-primary')}>
                 Total
               </TableCell>
               <TableCell
-                className={cn(cellClass, 'text-right font-medium text-text-primary tabular-nums')}
+                className={cn(cellClass, 'text-right font-semibold text-text-primary tabular-nums')}
               >
                 {formatCurrency(total)}
               </TableCell>
@@ -465,7 +465,9 @@ function SettingsCardDemo() {
       <ul className="-mx-6 divide-y divide-border-subtle border-t border-border-subtle">
         {EXPENSE_CATEGORIES.map((c) => (
           <li key={c.id} className="flex h-10 items-center gap-3 px-6 text-sm">
-            <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{c.name}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold text-text-primary">
+              {c.name}
+            </span>
             <RowPill>{c.count}</RowPill>
             {c.active ? (
               <Badge tone="success">Activa</Badge>
@@ -492,7 +494,7 @@ function DisclosureDemo() {
           <Field label="Colonia">Centro</Field>
           <Field label="Ciudad">Mérida, Yucatán</Field>
           <Field label="Código postal">
-            <span className="font-mono text-xs">97000</span>
+            <span className="text-xs tabular-nums">97000</span>
           </Field>
         </dl>
       </DisclosureRow>
@@ -501,7 +503,7 @@ function DisclosureDemo() {
           <Field label="Banco">Banco genérico</Field>
           <Field label="Titular">Grupo Peninsular, S.A. de C.V.</Field>
           <Field label="CLABE">
-            <span className="font-mono text-xs">0140 1234 5678 9012 34</span>
+            <span className="text-xs tabular-nums">0140 1234 5678 9012 34</span>
           </Field>
           <Field label="Uso">Pagos a proveedores</Field>
         </dl>

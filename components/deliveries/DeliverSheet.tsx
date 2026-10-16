@@ -246,7 +246,7 @@ function DeliverForm({
                 {l.productName} · {l.presentationName}
               </span>
               <span className="text-right tabular-nums">
-                <span className="text-text-primary block font-medium">{formatQty(l.qty)}</span>
+                <span className="text-text-primary block font-semibold">{formatQty(l.qty)}</span>
                 <span className="text-text-tertiary block text-xs">
                   {formatNumber(l.qty * l.factor)} {unitLabel(l.baseUnit, l.qty * l.factor)}
                 </span>
@@ -438,7 +438,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <dd
         className={cn(
           'text-text-primary tabular-nums',
-          strong ? 'text-base font-semibold' : 'font-medium',
+          strong ? 'text-base font-semibold' : 'font-semibold',
         )}
       >
         {value}

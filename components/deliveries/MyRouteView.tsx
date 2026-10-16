@@ -428,7 +428,7 @@ function RouteScreen({
         )}
         {stale.length > 0 && !showMap && (
           <div className="border-border-subtle border-t">
-            <p className="bg-bg-base text-text-secondary px-4 py-2 text-xs font-medium sm:px-5">
+            <p className="bg-bg-base text-text-secondary px-4 py-2 text-xs font-semibold sm:px-5">
               De días anteriores · la oficina las reprograma
             </p>
             <StopList
@@ -521,7 +521,7 @@ function NextStopCard({
       className={cn(DETAIL_CARD_CLASS, 'space-y-3 p-4 sm:p-5 print:hidden')}
       aria-label="Siguiente parada"
     >
-      <p className="text-text-secondary text-xs font-medium">
+      <p className="text-text-secondary text-xs font-semibold">
         {stop.status === 'en_camino' ? 'Vas en camino a' : 'Siguiente parada'}
       </p>
       <button
@@ -583,7 +583,7 @@ function QuickLink({
   external?: boolean;
 }) {
   const cls =
-    'border-border-subtle flex h-12 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors duration-150 outline-none focus-visible:shadow-focus';
+    'border-border-subtle flex h-12 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors duration-150 outline-none focus-visible:shadow-focus';
   if (!href) {
     return (
       <span className={cn(cls, 'text-text-disabled')} aria-disabled>
@@ -634,14 +634,14 @@ function FinishedCard({ route }: { route: DeliveryRoute }) {
       )}
       {toReturn.length > 0 && (
         <div>
-          <p className="text-text-secondary text-xs font-medium">Regresa a la bodega</p>
+          <p className="text-text-secondary text-xs font-semibold">Regresa a la bodega</p>
           <ul className="text-sm">
             {toReturn.map((item) => (
               <li key={item.key} className="flex justify-between gap-3 py-0.5">
                 <span className="text-text-primary">
                   {item.productName} · {item.presentationName}
                 </span>
-                <span className="text-text-primary font-medium tabular-nums">
+                <span className="text-text-primary font-semibold tabular-nums">
                   {formatQty(item.qty)}
                 </span>
               </li>

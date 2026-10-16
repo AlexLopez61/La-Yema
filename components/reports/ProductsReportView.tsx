@@ -54,7 +54,7 @@ const COLUMNS: ReportColumn<TopProduct>[] = [
     key: 'total',
     header: 'Total',
     align: 'right',
-    cell: (p) => <span className="text-text-primary font-medium">{formatCurrency(p.total)}</span>,
+    cell: (p) => <span className="text-text-primary font-semibold">{formatCurrency(p.total)}</span>,
   },
 ];
 

@@ -127,7 +127,7 @@ export function DenseRow({
     <>
       {lead}
       <span className="min-w-0">
-        <span className="text-text-primary block truncate text-sm font-medium">{title}</span>
+        <span className="text-text-primary block truncate text-sm font-semibold">{title}</span>
         {sub && <span className="text-text-tertiary block truncate text-xs">{sub}</span>}
       </span>
       {right && <span className="flex shrink-0 items-center gap-2">{right}</span>}
@@ -225,7 +225,7 @@ export function RowPill({
   return (
     <span
       className={cn(
-        'bg-bg-elevated text-text-secondary rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums',
+        'bg-bg-elevated text-text-secondary rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums',
         className,
       )}
     >
@@ -262,7 +262,9 @@ export function KpiTile({
       </span>
       <span
         className={cn(
-          'text-text-primary mt-1 block text-xl font-semibold tracking-tight tabular-nums md:text-2xl',
+          // Cifra de KPI en Bricolage 800 (marca Doña Huevos); en celular a text-xl para que
+          // quepa en la rejilla de dos del Inicio (Alex, 16/10/2026).
+          'text-text-primary font-display mt-1 block text-xl font-extrabold tracking-tight tabular-nums md:text-3xl',
           valueClassName,
         )}
       >
@@ -327,7 +329,7 @@ export function Meter({
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-text-primary text-sm">{label}</span>
         <span className="flex items-center gap-1.5">
-          <span className="text-sm font-medium tabular-nums">{value}</span>
+          <span className="text-sm font-semibold tabular-nums">{value}</span>
           {onClick && (
             <ChevronRight
               aria-hidden

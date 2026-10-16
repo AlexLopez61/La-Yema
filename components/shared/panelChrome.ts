@@ -2,7 +2,7 @@
  * Chrome compartido de las fichas en panel de la vista híbrida (Finanzas ›
  * Movimientos, Pendientes y Cuentas; Alex 07/09/2026):
  *
- *  - Botón dividido primario azul «Acción | ⌄»: clase del segmento principal
+ *  - Botón dividido primario Yema «Acción | ⌄»: clase del segmento principal
  *    (button o Link); el chevron abre el menú con el resto de acciones.
  *
  * El toolbar dejó de llevar degradado y pasó a ser una cápsula de liquid glass
@@ -13,9 +13,9 @@
  * propios controles; lo que se comparte es la receta visual.
  */
 
-/** Segmento principal del botón dividido azul (`bg-primary text-primary-foreground`). */
+/** Segmento principal del botón dividido Yema (`bg-primary text-primary-foreground`). */
 export const SPLIT_ACTION_CLASS =
-  'inline-flex cursor-pointer items-center gap-1.5 px-3.5 text-sm font-medium outline-none transition-colors duration-150 hover:bg-primary-hover focus-visible:bg-primary-hover disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none';
+  'inline-flex cursor-pointer items-center gap-1.5 px-3.5 text-sm font-semibold outline-none transition-colors duration-150 hover:bg-primary-hover focus-visible:bg-primary-hover disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none';
 
 /** Chevron del botón dividido (trigger del menú). */
 export const SPLIT_MENU_TRIGGER_CLASS =

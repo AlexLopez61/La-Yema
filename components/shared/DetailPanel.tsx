@@ -17,7 +17,7 @@
  *  - `PanelHero`, `PanelHeroHead`, `PanelTile`, `PanelFoot`, `PanelSubCard`:
  *    hero plano (bg-surface sin borde en claro), tile de monto, pie de
  *    auditoría y sub-cards planas. Sin sombra.
- *  - `SplitActionButton`: primario azul «Acción | ⌄» con el resto detrás del
+ *  - `SplitActionButton`: primario Yema «Acción | ⌄» con el resto detrás del
  *    chevron (panelChrome.ts).
  */
 
@@ -327,7 +327,7 @@ export function PanelTile({
       <p className="text-text-secondary text-xs">{label}</p>
       <p
         className={cn(
-          'text-text-primary text-3xl font-medium tracking-tight tabular-nums',
+          'text-text-primary font-display text-3xl font-extrabold tracking-tight tabular-nums',
           valueClassName,
         )}
       >

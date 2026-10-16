@@ -91,7 +91,7 @@ export function NavUser({
                 src={user.avatarUrl ?? undefined}
               />
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{displayName}</span>
+                <span className="truncate font-semibold">{displayName}</span>
                 <span className="text-muted-foreground truncate text-xs">
                   {user.roleLabel ?? user.email}
                 </span>
@@ -114,7 +114,7 @@ export function NavUser({
                   src={user.avatarUrl ?? undefined}
                 />
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{displayName}</span>
+                  <span className="truncate font-semibold">{displayName}</span>
                   <span className="text-muted-foreground truncate text-xs">{user.email}</span>
                 </div>
               </div>

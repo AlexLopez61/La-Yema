@@ -31,7 +31,7 @@ export function OrderProgress({ order, today }: { order: OrderRow; today: string
             aria-current={step.state === 'current' ? 'step' : undefined}
           >
             <div className={cn('h-1 rounded-full', BAR[step.state])} />
-            <p className="mt-2 flex items-center gap-1 text-xs font-medium">
+            <p className="mt-2 flex items-center gap-1 text-xs font-semibold">
               {step.state === 'done' && (
                 <Check aria-hidden className="text-foreground size-3 shrink-0" strokeWidth={2} />
               )}
@@ -69,13 +69,13 @@ export function OrderProgress({ order, today }: { order: OrderRow; today: string
       </ol>
       {order.stage === 'cerrado' && (
         <p className="text-soft-foreground mt-3 text-sm">
-          <span className="text-foreground font-medium">Pedido cerrado: </span>
+          <span className="text-foreground font-semibold">Pedido cerrado: </span>
           entregado y cobrado.
         </p>
       )}
       {next && (
         <p className="text-soft-foreground mt-3 text-sm">
-          <span className="text-foreground font-medium">Siguiente: </span>
+          <span className="text-foreground font-semibold">Siguiente: </span>
           {next}
         </p>
       )}

@@ -159,7 +159,7 @@ function OrderPanel({ order, onClose }: { order: Order; onClose: () => void }) {
             <PanelField label="Vence">{formatDate(order.dueAt)}</PanelField>
             <PanelField label="Ubicación">{order.location}</PanelField>
             <PanelField label="Folio">
-              <span className="font-mono text-xs">{order.folio}</span>
+              <span className="text-xs tabular-nums">{order.folio}</span>
             </PanelField>
           </dl>
         </div>
@@ -183,7 +183,7 @@ function OrderPanel({ order, onClose }: { order: Order; onClose: () => void }) {
           <dl className="space-y-2">
             <InfoRow label="Cliente">{order.client}</InfoRow>
             <InfoRow label="Cotización">
-              <span className="font-mono text-xs">COT-2026-0112</span>
+              <span className="text-xs tabular-nums">COT-2026-0112</span>
             </InfoRow>
             <InfoRow label="Cobrado">
               <span className="tabular-nums">{formatCurrency(order.charged)}</span>

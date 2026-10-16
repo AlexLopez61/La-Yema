@@ -353,7 +353,7 @@ export function NewPurchaseForm({
                         {suppliers.map((s) => (
                           <SelectItem key={s.id} value={s.id} textValue={s.name}>
                             {s.name}
-                            <span className="text-muted-foreground font-mono text-xs">
+                            <span className="text-muted-foreground tabular-nums text-xs">
                               {s.folio}
                             </span>
                           </SelectItem>
@@ -601,7 +601,7 @@ export function NewPurchaseForm({
 
                       <div className="flex h-9 items-center justify-between gap-2 sm:justify-end">
                         <span className="text-muted-foreground text-xs sm:hidden">Subtotal</span>
-                        <span className="text-foreground text-sm font-medium tabular-nums">
+                        <span className="text-foreground text-sm font-semibold tabular-nums">
                           {formatCurrency(c?.subtotal ?? 0)}
                         </span>
                       </div>
@@ -653,7 +653,7 @@ export function NewPurchaseForm({
                       {e.name}
                       {warehouse && ` → ${warehouse.name}`}
                     </dt>
-                    <dd className="text-foreground shrink-0 font-medium tabular-nums">
+                    <dd className="text-foreground shrink-0 font-semibold tabular-nums">
                       {formatNumber(e.qty)} {unitLabel(e.baseUnit, e.qty)}
                     </dd>
                   </div>
@@ -686,7 +686,7 @@ function Topbar({ pending, canSubmit }: { pending: boolean; canSubmit: boolean }
           </Link>
         </Button>
       </div>
-      <h1 className="text-foreground text-sm font-medium">Nueva compra</h1>
+      <h1 className="text-foreground text-sm font-semibold">Nueva compra</h1>
       <div className="flex items-center justify-end gap-2">
         <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
           <Link href={BACK}>Cancelar</Link>

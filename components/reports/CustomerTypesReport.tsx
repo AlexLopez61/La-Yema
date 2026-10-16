@@ -54,7 +54,7 @@ const COLUMNS: ReportColumn<TypeRow>[] = [
     key: 'total',
     header: 'Total',
     align: 'right',
-    cell: (t) => <span className="text-text-primary font-medium">{formatCurrency(t.total)}</span>,
+    cell: (t) => <span className="text-text-primary font-semibold">{formatCurrency(t.total)}</span>,
   },
   { key: 'share', header: '% del total', align: 'right', from: 'md', cell: (t) => t.share },
 ];

@@ -44,7 +44,7 @@ export function AuthCard({
 /**
  * Aviso del formulario. El error va en el bloque `destructive-soft`, el único
  * relleno que el kit permite para avisos (§4.2); la confirmación va como punto
- * + texto en menta, porque menta y coral solo se usan así.
+ * + texto en Pastoreo, porque Pastoreo y Achiote solo se usan así.
  */
 export function AuthNotice({
   tone = 'error',

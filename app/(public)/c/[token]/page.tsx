@@ -74,11 +74,11 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
           <div className="border-border-subtle flex flex-wrap items-start justify-between gap-3 border-b p-5 sm:p-6">
             <div>
               <p className="text-text-tertiary text-xs">Cotización</p>
-              <h1 className="text-text-primary font-mono text-xl font-semibold tabular-nums">
+              <h1 className="text-text-primary text-xl font-semibold tabular-nums">
                 {quote.folio}
               </h1>
               <p className="text-text-secondary mt-1 text-sm">
-                Para <span className="text-text-primary font-medium">{quote.customer.name}</span>
+                Para <span className="text-text-primary font-semibold">{quote.customer.name}</span>
                 {quote.customer.contactName && ` · ${quote.customer.contactName}`}
               </p>
             </div>
@@ -138,7 +138,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-5 py-3 sm:grid-cols-[minmax(0,1fr)_72px_104px_104px] sm:px-6"
                 >
                   <span className="min-w-0">
-                    <span className="text-text-primary block truncate text-sm font-medium">
+                    <span className="text-text-primary block truncate text-sm font-semibold">
                       {line.product} · {line.presentation}
                     </span>
                     <span className="text-text-tertiary block text-xs tabular-nums sm:hidden">
@@ -156,7 +156,7 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ to
                   <span className="text-text-secondary hidden text-right text-sm tabular-nums sm:block">
                     {formatCurrency(line.unitPrice)}
                   </span>
-                  <span className="text-text-primary text-right text-sm font-medium tabular-nums">
+                  <span className="text-text-primary text-right text-sm font-semibold tabular-nums">
                     {formatCurrency(line.subtotal)}
                   </span>
                 </li>

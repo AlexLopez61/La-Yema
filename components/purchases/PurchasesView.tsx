@@ -60,7 +60,7 @@ function detailSections(p: PurchaseRow): DetailSection[] {
           label: `${formatNumber(l.qty)} × ${l.product.name} · ${l.presentation.name}`,
           value: (
             <span className="block">
-              <span className="block font-medium tabular-nums">{formatCurrency(l.subtotal)}</span>
+              <span className="block font-semibold tabular-nums">{formatCurrency(l.subtotal)}</span>
               <span className="text-muted-foreground block text-xs tabular-nums">
                 {formatCurrency(l.unitPrice)} c/u · {formatNumber(l.qty * l.factor)}{' '}
                 {unitLabel(l.product.baseUnit, l.qty * l.factor)}
@@ -229,11 +229,11 @@ export function PurchasesView({
               <span className="flex h-10 min-w-0 items-center gap-3">
                 <IconCircle icon={ShoppingCart} tone="success" />
                 <span className="min-w-0">
-                  <span className="text-text-primary block truncate text-sm font-medium">
+                  <span className="text-text-primary block truncate text-sm font-semibold">
                     {p.supplier.name}
                   </span>
                   <span className="text-text-tertiary block truncate text-xs">
-                    <span className="font-mono">{p.folio}</span> ·{' '}
+                    <span className="tabular-nums">{p.folio}</span> ·{' '}
                     {p.lines.map((l) => `${formatNumber(l.qty)} ${l.presentation.name}`).join(', ')}{' '}
                     → {p.warehouse.name}
                     <span className="md:hidden"> · {formatDate(p.date)}</span>
@@ -256,7 +256,7 @@ export function PurchasesView({
                   <span className="text-text-tertiary text-sm">Sistema</span>
                 )}
               </span>
-              <span className="text-text-primary text-right text-sm font-medium tabular-nums">
+              <span className="text-text-primary text-right text-sm font-semibold tabular-nums">
                 {formatCurrency(p.total)}
               </span>
             </button>

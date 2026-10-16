@@ -170,7 +170,7 @@ export function CashCutView({ preview, canClose }: { preview: CashPreview; canCl
                 </dt>
                 <dd>
                   {closedToday ? (
-                    <span className="text-text-primary font-medium tabular-nums">
+                    <span className="text-text-primary font-semibold tabular-nums">
                       {formatCurrency(preview.openingCash)}
                     </span>
                   ) : (
@@ -205,7 +205,7 @@ export function CashCutView({ preview, canClose }: { preview: CashPreview; canCl
                 sign="−"
               />
               <div className="bg-bg-base flex items-center justify-between gap-3 px-3.5 py-3">
-                <dt className="text-text-primary font-medium">Efectivo esperado</dt>
+                <dt className="text-text-primary font-semibold">Efectivo esperado</dt>
                 <dd className="text-text-primary text-lg font-semibold tabular-nums">
                   {formatCurrency(expected)}
                 </dd>
@@ -246,7 +246,7 @@ export function CashCutView({ preview, canClose }: { preview: CashPreview; canCl
                     </p>
                   )}
                   <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-                    <dt className="text-text-primary font-medium">Diferencia</dt>
+                    <dt className="text-text-primary font-semibold">Diferencia</dt>
                     <dd
                       className={cn(
                         'text-lg font-semibold tabular-nums',
@@ -378,7 +378,7 @@ export function CashCutView({ preview, canClose }: { preview: CashPreview; canCl
                 right={
                   <span
                     className={cn(
-                      'text-sm font-medium tabular-nums',
+                      'text-sm font-semibold tabular-nums',
                       m.kind === 'income' ? 'text-text-primary' : 'text-danger-text',
                     )}
                   >
@@ -412,7 +412,7 @@ function Row({
         {label}
         {hint && <span className="text-text-tertiary block text-xs">{hint}</span>}
       </dt>
-      <dd className="text-text-primary shrink-0 font-medium whitespace-nowrap tabular-nums">
+      <dd className="text-text-primary shrink-0 font-semibold whitespace-nowrap tabular-nums">
         {sign}
         {formatCurrency(value)}
       </dd>

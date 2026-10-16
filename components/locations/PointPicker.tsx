@@ -140,11 +140,11 @@ export function PointPicker({
           type="button"
           disabled={disabled}
           onClick={() => apply(suggestion.point, 'entrega')}
-          className="bg-info-dot/10 hover:bg-info-dot/15 focus-visible:shadow-focus flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-3 text-left outline-none transition-colors"
+          className="bg-muted/60 hover:bg-muted focus-visible:shadow-focus flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-3 text-left outline-none transition-colors"
         >
           <Truck aria-hidden className="text-info-text mt-0.5 size-4 shrink-0" />
           <span className="text-sm">
-            <span className="font-medium">Aquí entregó el repartidor</span>
+            <span className="font-semibold">Aquí entregó el repartidor</span>
             <span className="text-muted-foreground block text-xs">
               {suggestion.folio} · {formatDate(suggestion.at)} · toca para usar esta ubicación
             </span>
@@ -272,7 +272,7 @@ export function PointPicker({
                   >
                     <Crosshair aria-hidden className="text-muted-foreground mt-0.5 size-3.5" />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{place.name}</span>
+                      <span className="block truncate text-sm font-semibold">{place.name}</span>
                       <span className="text-muted-foreground block truncate text-xs">
                         {place.detail}
                       </span>

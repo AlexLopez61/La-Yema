@@ -9,8 +9,8 @@
  * primero y la lista debajo.
  *
  * Una chincheta por dirección ubicada (libreta de la 0013). El color dice el
- * estado —tinta ubicada, coral con vencido—: la zona se filtra y agrupa en la
- * lista, así el azul se queda para la primaria y el foco (§4.2).
+ * estado —tinta ubicada, Achiote con vencido—: la zona se filtra y agrupa en la
+ * lista, así la Yema se queda para la primaria y el foco (§4.2).
  */
 
 import { MapPinned, Maximize, Plus, Search } from 'lucide-react';
@@ -500,7 +500,7 @@ export function LocationsView({
             <div className="max-h-[min(70vh,640px)] space-y-3 overflow-y-auto">
               {groups.map((group) => (
                 <section key={group.id}>
-                  <h2 className="text-soft-foreground bg-card sticky top-0 z-10 flex items-center gap-2 px-2 py-2 text-xs font-medium">
+                  <h2 className="text-soft-foreground bg-card sticky top-0 z-10 flex items-center gap-2 px-2 py-2 text-xs font-semibold">
                     {group.name}
                     <span className="text-muted-foreground ml-auto tabular-nums">
                       {group.members.filter(isLocated).length}/{group.members.length} ubicados
@@ -524,7 +524,7 @@ export function LocationsView({
                         >
                           <span className="flex items-start justify-between gap-2">
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-medium">
+                              <span className="block truncate text-sm font-semibold">
                                 {customer.name}
                               </span>
                               <span className="text-muted-foreground mt-0.5 block truncate text-xs">
@@ -553,7 +553,7 @@ export function LocationsView({
                               <StatusPill tone="info">GPS de entrega</StatusPill>
                             )}
                             {money && money.overdue > 0 && (
-                              <span className="text-destructive text-xs font-medium tabular-nums">
+                              <span className="text-destructive text-xs font-semibold tabular-nums">
                                 Vencido {formatCurrency(money.overdue)}
                               </span>
                             )}
@@ -598,7 +598,7 @@ export function LocationsView({
               <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex items-start justify-between gap-2 py-2 pr-2 pl-12">
                 <p className="bg-card/90 text-muted-foreground pointer-events-auto rounded-lg px-2.5 py-1.5 text-xs shadow-xs">
                   {draft
-                    ? 'Toca el mapa o arrastra el punto azul'
+                    ? 'Toca el mapa o arrastra el punto'
                     : `${pins.length} ${pins.length === 1 ? 'chincheta' : 'chinchetas'}`}
                 </p>
                 <Button

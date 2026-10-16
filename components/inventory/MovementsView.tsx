@@ -263,7 +263,7 @@ export function MovementsView({
                 <span className="flex min-w-0 items-center gap-3 py-2">
                   <IconCircle icon={icon} tone={tone} />
                   <span className="min-w-0">
-                    <span className="text-text-primary block truncate text-sm font-medium">
+                    <span className="text-text-primary block truncate text-sm font-semibold">
                       {m.product.name}
                     </span>
                     <span className="text-text-tertiary block truncate text-xs">
@@ -296,7 +296,7 @@ export function MovementsView({
                 <span className="text-right">
                   <span
                     className={cn(
-                      'block text-sm font-medium tabular-nums',
+                      'block text-sm font-semibold tabular-nums',
                       m.qtyBase < 0 ? 'text-danger-text' : 'text-text-primary',
                     )}
                   >

@@ -45,7 +45,9 @@ export function RatingValue({
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
       <RatingRing value={value} size={size} />
-      <span className="text-text-primary text-xs font-medium tabular-nums">{value.toFixed(1)}</span>
+      <span className="text-text-primary text-xs font-semibold tabular-nums">
+        {value.toFixed(1)}
+      </span>
     </span>
   );
 }

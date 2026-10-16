@@ -259,7 +259,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <dd
         className={cn(
           'text-text-primary tabular-nums',
-          strong ? 'text-base font-semibold' : 'font-medium',
+          strong ? 'text-base font-semibold' : 'font-semibold',
         )}
       >
         {value}

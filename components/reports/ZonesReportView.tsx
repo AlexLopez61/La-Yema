@@ -62,7 +62,7 @@ const COLUMNS: ReportColumn<ZoneRow>[] = [
     key: 'total',
     header: 'Total',
     align: 'right',
-    cell: (z) => <span className="text-text-primary font-medium">{formatCurrency(z.total)}</span>,
+    cell: (z) => <span className="text-text-primary font-semibold">{formatCurrency(z.total)}</span>,
   },
   { key: 'share', header: '% del total', align: 'right', from: 'md', cell: (z) => z.share },
 ];

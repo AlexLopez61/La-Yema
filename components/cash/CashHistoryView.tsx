@@ -54,8 +54,8 @@ function detailSections(c: CashClosingRow, movements: CashMovement[]): DetailSec
         { label: 'Ventas y abonos en efectivo', value: money(c.cashSales, 'text-success-text') },
         { label: 'Otros ingresos en efectivo', value: money(c.otherIncome, 'text-success-text') },
         { label: 'Egresos en efectivo', value: money(c.cashExpenses, 'text-danger-text') },
-        { label: 'Efectivo esperado', value: money(c.expectedCash, 'font-medium') },
-        { label: 'Efectivo contado', value: money(c.countedCash, 'font-medium') },
+        { label: 'Efectivo esperado', value: money(c.expectedCash, 'font-semibold') },
+        { label: 'Efectivo contado', value: money(c.countedCash, 'font-semibold') },
         {
           label: 'Diferencia',
           value: (
@@ -153,11 +153,11 @@ export function CashHistoryView({
             <span className="flex h-10 min-w-0 items-center gap-3">
               <IconCircle icon={Wallet} tone={c.difference < 0 ? 'danger' : 'success'} />
               <span className="min-w-0">
-                <span className="text-text-primary block truncate text-sm font-medium tabular-nums">
+                <span className="text-text-primary block truncate text-sm font-semibold tabular-nums">
                   {formatDate(c.date)}
                 </span>
                 <span className="text-text-tertiary block truncate text-xs">
-                  <span className="font-mono">{c.folio}</span> · efectivo{' '}
+                  <span className="tabular-nums">{c.folio}</span> · efectivo{' '}
                   {formatCurrency(c.cashSales)}
                   {c.transferSales > 0 && ` · transf. ${formatCurrency(c.transferSales)}`}
                   {c.cardSales > 0 && ` · tarjeta ${formatCurrency(c.cardSales)}`}
@@ -182,7 +182,7 @@ export function CashHistoryView({
             </span>
             <span
               className={cn(
-                'text-right text-sm font-medium tabular-nums',
+                'text-right text-sm font-semibold tabular-nums',
                 c.difference < 0 ? 'text-danger-text' : 'text-text-primary',
               )}
             >

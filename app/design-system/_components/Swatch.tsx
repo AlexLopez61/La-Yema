@@ -32,7 +32,7 @@ function SwatchPreview({ cssVar, variant }: { cssVar: string; variant: SwatchVar
       <div className="flex h-20 w-20 items-center justify-center rounded-md border border-border-subtle bg-bg-elevated">
         <span
           className="text-2xl tracking-[-0.01em]"
-          style={{ color: `var(${cssVar})`, fontWeight: 500 }}
+          style={{ color: `var(${cssVar})`, fontWeight: 600 }}
         >
           Aa
         </span>

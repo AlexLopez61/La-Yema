@@ -237,14 +237,14 @@ export function StockView({
                           />
                           <span className="min-w-0">
                             <span className="flex min-w-0 items-center gap-2">
-                              <span className="text-text-primary truncate text-sm font-medium">
+                              <span className="text-text-primary truncate text-sm font-semibold">
                                 {s.name}
                               </span>
                               {s.isLow && <Badge tone="warning">Bajo inventario</Badge>}
                               {!s.isActive && <Badge tone="neutral">Inactivo</Badge>}
                             </span>
                             <span className="text-text-tertiary block truncate text-xs">
-                              <span className="font-mono">{s.folio}</span>
+                              <span className="tabular-nums">{s.folio}</span>
                               {s.minStock > 0 &&
                                 ` · mínimo ${formatNumber(s.minStock)} ${unitLabel(s.baseUnit, s.minStock)}`}
                               {breakdown && (
@@ -287,7 +287,7 @@ export function StockView({
                         <span className="text-right">
                           <span
                             className={cn(
-                              'block text-sm font-medium tabular-nums',
+                              'block text-sm font-semibold tabular-nums',
                               s.total < 0 ? 'text-danger-text' : 'text-text-primary',
                             )}
                           >

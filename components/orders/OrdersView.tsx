@@ -460,17 +460,19 @@ export function OrdersView({
                       <span className="min-w-0">
                         <span
                           className={cn(
-                            'block truncate text-sm font-medium',
+                            'block truncate text-sm font-semibold',
                             closed ? 'text-text-tertiary' : 'text-text-primary',
                           )}
                         >
                           {o.customer.name}
                         </span>
                         <span className="text-text-tertiary block truncate text-xs">
-                          <span className={cn('font-mono', open ? 'hidden' : 'hidden lg:inline')}>
+                          <span
+                            className={cn('tabular-nums', open ? 'hidden' : 'hidden lg:inline')}
+                          >
                             {folios(o)}
                           </span>
-                          <span className={cn('font-mono', !open && 'lg:hidden')}>
+                          <span className={cn('tabular-nums', !open && 'lg:hidden')}>
                             {o.sale?.folio ?? o.quote?.folio}
                           </span>
                           <span className={open ? 'hidden' : 'hidden lg:inline xl:hidden'}>
@@ -504,7 +506,7 @@ export function OrdersView({
                     <span className="text-right">
                       <span
                         className={cn(
-                          'block text-sm font-medium tabular-nums',
+                          'block text-sm font-semibold tabular-nums',
                           closed ? 'text-text-tertiary line-through' : 'text-text-primary',
                         )}
                       >

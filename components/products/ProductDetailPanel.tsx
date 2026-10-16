@@ -214,7 +214,8 @@ export function ProductDetailPanel({
           title={product.name}
           subtitle={
             <>
-              <span className="font-mono">{product.folio}</span> · unidad base: {product.baseUnit}
+              <span className="tabular-nums">{product.folio}</span> · unidad base:{' '}
+              {product.baseUnit}
             </>
           }
           badges={

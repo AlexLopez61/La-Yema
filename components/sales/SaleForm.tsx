@@ -617,7 +617,7 @@ export function SaleForm({
                           />
                         ) : (
                           <p
-                            className="text-foreground flex h-10 items-center text-sm font-medium tabular-nums sm:h-9"
+                            className="text-foreground flex h-10 items-center text-sm font-semibold tabular-nums sm:h-9"
                             aria-label={`Precio unitario de la línea ${index + 1}`}
                           >
                             {line?.unitPrice ? formatCurrency(Number(line.unitPrice)) : '—'}
@@ -662,7 +662,7 @@ export function SaleForm({
 
                       <div className="flex h-10 items-center justify-between gap-2 sm:h-9 sm:justify-end">
                         <span className="text-muted-foreground text-xs sm:hidden">Importe</span>
-                        <span className="text-foreground text-sm font-medium tabular-nums">
+                        <span className="text-foreground text-sm font-semibold tabular-nums">
                           {formatCurrency(amount)}
                         </span>
                       </div>
@@ -926,7 +926,7 @@ export function SaleForm({
               <dl className="divide-y self-start rounded-lg border text-sm sm:col-span-5">
                 <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                   <dt className="text-muted-foreground">Subtotal</dt>
-                  <dd className="text-foreground font-medium tabular-nums">
+                  <dd className="text-foreground font-semibold tabular-nums">
                     {formatCurrency(totals.subtotal)}
                   </dd>
                 </div>
@@ -961,7 +961,7 @@ export function SaleForm({
                 {onCredit && !isEdit && (
                   <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                     <dt className="text-muted-foreground">Queda a crédito</dt>
-                    <dd className="text-foreground font-medium tabular-nums">
+                    <dd className="text-foreground font-semibold tabular-nums">
                       {formatCurrency(owed)}
                     </dd>
                   </div>
@@ -1036,7 +1036,7 @@ function Topbar({
           </Link>
         </Button>
       </div>
-      <h1 className="text-foreground truncate text-sm font-medium">{title}</h1>
+      <h1 className="text-foreground truncate text-sm font-semibold">{title}</h1>
       <div className="flex items-center justify-end gap-2">
         <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
           <Link href={BACK}>Cancelar</Link>

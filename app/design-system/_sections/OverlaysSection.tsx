@@ -97,7 +97,7 @@ export function OverlaysSection() {
     <Section
       id="overlays"
       title="Overlays"
-      description="Capas que flotan sobre la página: nivel 4 (shadow-lg + borde, bg-popover, rounded-md) con la entrada de tw-animate-css. Sin blur, sin gradientes; foco con glow azul. Los drawers viven en «Modales y drawers»."
+      description="Capas que flotan sobre la página: nivel 4 (shadow-lg + borde, bg-popover, rounded-md) con la entrada de tw-animate-css. Sin blur, sin gradientes; foco con glow de la Yema. Los drawers viven en «Modales y drawers»."
     >
       <Subsection
         id="dropdown"
@@ -118,7 +118,7 @@ export function OverlaysSection() {
       <Subsection
         id="popover"
         title="8.3 Popover de filtros"
-        caption="Popover nivel 4 con header, cuerpo de controles y pie en banda gris (Limpiar ghost + Aplicar azul). Los filtros aplicados viven en la URL."
+        caption="Popover nivel 4 con header, cuerpo de controles y pie en banda gris (Limpiar ghost + Aplicar en Yema). Los filtros aplicados viven en la URL."
       >
         <FilterPopoverDemo />
       </Subsection>
@@ -235,7 +235,7 @@ function ContextMenuDemo() {
         <div className="flex max-w-md cursor-default flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-default bg-bg-surface px-6 py-10 text-center">
           <p className="text-sm text-text-primary">Clic derecho para abrir el menú</p>
           <p className="text-xs text-text-tertiary">
-            <span className="font-mono">COT-001</span> · Casa Montejo
+            <span className="tabular-nums">COT-001</span> · Casa Montejo
           </p>
         </div>
       </ContextMenuTrigger>
@@ -408,7 +408,7 @@ function HoverCardDemo() {
         <HoverCardTrigger asChild>
           <button
             type="button"
-            className="rounded-sm font-medium text-text-primary underline decoration-border-strong underline-offset-2 outline-none focus-visible:shadow-focus"
+            className="rounded-sm font-semibold text-text-primary underline decoration-border-strong underline-offset-2 outline-none focus-visible:shadow-focus"
           >
             María Pérez
           </button>
@@ -417,7 +417,7 @@ function HoverCardDemo() {
           <div className="flex items-start gap-3">
             <Avatar name="María Pérez" size={40} />
             <div className="min-w-0">
-              <p className="text-sm font-medium text-text-primary">María Pérez</p>
+              <p className="text-sm font-semibold text-text-primary">María Pérez</p>
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-text-secondary">
                 <Mail className="size-3" strokeWidth={1.5} />
                 maria.perez@example.mx
@@ -479,11 +479,11 @@ function PaletteItems({ onPick }: { onPick?: (label: string) => void }) {
       <CommandGroup heading="Cotizaciones recientes">
         <CommandItem onSelect={pick('COT-001 · Casa Montejo')}>
           <FileText strokeWidth={1.5} />
-          <span className="font-mono text-xs">COT-001</span> · Casa Montejo
+          <span className="text-xs tabular-nums">COT-001</span> · Casa Montejo
         </CommandItem>
         <CommandItem onSelect={pick('COT-007 · Casa Tulum')}>
           <FileText strokeWidth={1.5} />
-          <span className="font-mono text-xs">COT-007</span> · Casa Tulum
+          <span className="text-xs tabular-nums">COT-007</span> · Casa Tulum
         </CommandItem>
       </CommandGroup>
     </>

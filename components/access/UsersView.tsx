@@ -262,7 +262,7 @@ export function UsersView({
                     <span className="flex h-10 min-w-0 items-center gap-3">
                       <Avatar name={u.fullName} size={32} />
                       <span className="min-w-0">
-                        <span className="text-text-primary block truncate text-sm font-medium">
+                        <span className="text-text-primary block truncate text-sm font-semibold">
                           {u.fullName}
                           {u.id === me.id && (
                             <span className="text-text-tertiary ml-1.5 text-xs font-normal">

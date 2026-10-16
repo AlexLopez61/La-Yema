@@ -23,8 +23,10 @@ export default function DesignSystemPage() {
         <ShowcaseShell>
           <header className="flex items-start justify-between gap-4 px-6 py-5">
             <div>
-              <p className="text-xs text-text-tertiary">Kit Estilo NAJA · v1.0</p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-[-0.01em]">Sistema de diseño</h1>
+              <p className="text-xs text-text-tertiary">Kit Estilo NAJA · marca Doña Huevos</p>
+              <h1 className="font-display mt-1 text-[30px] leading-tight font-extrabold tracking-tight">
+                Sistema de diseño
+              </h1>
               <p className="mt-2 max-w-2xl text-sm text-text-secondary">
                 Catálogo de tokens, primitivas y moldes de pantalla del kit. Es la versión visual de{' '}
                 <code className="rounded-sm bg-bg-elevated px-1.5 py-0.5 font-mono text-xs">

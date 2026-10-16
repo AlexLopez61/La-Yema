@@ -7,7 +7,7 @@
  * Vive DENTRO de la tarjeta, pegado arriba de la fila de columnas, y reúne en
  * un solo bloque lo que antes flotaba suelto encima de la tarjeta:
  *
- *  1. Título del módulo (`h2`, 500) y la única primaria azul a la derecha.
+ *  1. Título del módulo (`h2`, 600) y la única primaria (Yema) a la derecha.
  *  2. Fila de controles: buscador recesado con atajo «F», el periodo
  *     (`MonthPicker` / `DateRangePicker` en `controls`) y «Filtros» en un
  *     popover con el conteo de los aplicados.
@@ -78,7 +78,7 @@ export function TableToolbar({
   action?: React.ReactNode;
   /**
    * La primaria ya vive en el «+» de la barra de celular (`MobileTabBar`): se
-   * esconde por debajo de `md` para no duplicar el azul. Solo la encienden los
+   * esconde por debajo de `md` para no duplicar el relleno Yema. Solo la encienden los
    * módulos cuya primaria es una de las acciones de crear (`QUICK_ACTIONS`);
    * un módulo con su propio menú de operaciones conserva la suya.
    */
@@ -106,7 +106,7 @@ export function TableToolbar({
     <div className="border-border-subtle space-y-4 border-b p-4" aria-busy={busy}>
       {(title || action) && (
         <div className={cn('flex items-center gap-3', title ? 'justify-between' : 'justify-end')}>
-          {title && <h2 className="text-text-primary text-base font-medium">{title}</h2>}
+          {title && <h2 className="text-text-primary text-base font-semibold">{title}</h2>}
           {action && <div className={cn(actionInBar && 'hidden md:block')}>{action}</div>}
         </div>
       )}
@@ -195,7 +195,7 @@ export function TableToolbar({
                 aria-label={filtersTitle}
               >
                 <div>
-                  <h3 className="text-sm font-medium">{filtersTitle}</h3>
+                  <h3 className="text-sm font-semibold">{filtersTitle}</h3>
                   {filtersHint && <p className="text-text-tertiary mt-1 text-xs">{filtersHint}</p>}
                 </div>
                 <div className={FILTERS_LAYOUT_CLASS}>{filters}</div>

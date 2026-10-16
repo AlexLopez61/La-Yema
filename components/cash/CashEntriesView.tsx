@@ -337,7 +337,7 @@ export function CashEntriesView({
                   <span className="min-w-0">
                     <span
                       className={cn(
-                        'block truncate text-sm font-medium',
+                        'block truncate text-sm font-semibold',
                         voided ? 'text-text-tertiary' : 'text-text-primary',
                       )}
                     >
@@ -373,7 +373,7 @@ export function CashEntriesView({
                 </span>
                 <span
                   className={cn(
-                    'text-right text-sm font-medium tabular-nums',
+                    'text-right text-sm font-semibold tabular-nums',
                     voided ? 'text-text-tertiary line-through' : 'text-text-primary',
                   )}
                 >

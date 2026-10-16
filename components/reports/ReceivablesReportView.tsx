@@ -77,7 +77,9 @@ const COLUMNS: ReportColumn<DebtorRow>[] = [
     key: 'balance',
     header: 'Saldo',
     align: 'right',
-    cell: (c) => <span className="text-text-primary font-medium">{formatCurrency(c.balance)}</span>,
+    cell: (c) => (
+      <span className="text-text-primary font-semibold">{formatCurrency(c.balance)}</span>
+    ),
   },
   {
     key: 'overdue',

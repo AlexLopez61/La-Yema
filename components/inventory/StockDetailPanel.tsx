@@ -201,7 +201,7 @@ export function StockDetailPanel({
           title={row.name}
           subtitle={
             <>
-              <span className="font-mono">{row.folio}</span> · unidad base: {row.baseUnit}
+              <span className="tabular-nums">{row.folio}</span> · unidad base: {row.baseUnit}
             </>
           }
           badges={

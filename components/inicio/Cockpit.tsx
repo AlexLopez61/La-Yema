@@ -297,7 +297,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                         href={p.href}
                         right={
                           p.right && (
-                            <span className="text-danger-text text-sm font-medium tabular-nums">
+                            <span className="text-danger-text text-sm font-semibold tabular-nums">
                               {p.right}
                             </span>
                           )
@@ -389,7 +389,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                           title={s.customer}
                           sub={
                             <>
-                              <span className="font-mono">{s.folio}</span> · {formatDate(s.date)}
+                              <span className="tabular-nums">{s.folio}</span> · {formatDate(s.date)}
                               {/* En celular el renglón no alcanza para la forma de pago y el
                                   estado: se cortaban con puntos suspensivos. Solo sobrevive
                                   «cancelada», que cambia cómo se lee la fila. */}
@@ -412,7 +412,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                           right={
                             <span
                               className={cn(
-                                'text-sm font-medium tabular-nums',
+                                'text-sm font-semibold tabular-nums',
                                 cancelled ? 'text-text-tertiary line-through' : 'text-text-primary',
                               )}
                             >
@@ -448,12 +448,12 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                         title={p.supplier}
                         sub={
                           <>
-                            <span className="font-mono">{p.folio}</span> · {formatDate(p.date)}
+                            <span className="tabular-nums">{p.folio}</span> · {formatDate(p.date)}
                           </>
                         }
                         href={`/compras?ver=${p.id}` as Route}
                         right={
-                          <span className="text-text-primary text-sm font-medium tabular-nums">
+                          <span className="text-text-primary text-sm font-semibold tabular-nums">
                             {formatCurrency(p.total)}
                           </span>
                         }

@@ -252,7 +252,7 @@ function PricesForm({
       ) : (
         [...groups.entries()].map(([productName, items]) => (
           <section key={productName}>
-            <h4 className="text-text-secondary mb-1 text-xs font-medium">{productName}</h4>
+            <h4 className="text-text-secondary mb-1 text-xs font-semibold">{productName}</h4>
             <ul className="divide-border-subtle border-border-subtle divide-y border-y">
               {items.map((p) => {
                 const raw = values[p.id] ?? '';
@@ -263,7 +263,7 @@ function PricesForm({
                 return (
                   <li key={p.id} className="flex items-center gap-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-text-primary truncate text-sm font-medium">
+                      <p className="text-text-primary truncate text-sm font-semibold">
                         {p.presentationName}
                       </p>
                       <p className="text-text-tertiary truncate text-xs tabular-nums">

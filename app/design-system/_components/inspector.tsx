@@ -74,7 +74,7 @@ const TOKEN_PREFIXES = [
   'shadow-sm',
   'shadow-md',
   'shadow-lg',
-  'font-medium',
+  'font-semibold',
   'font-normal',
 ];
 

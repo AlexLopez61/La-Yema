@@ -211,7 +211,7 @@ export function NoteProducts({
                     className="tabular-nums"
                   />
                 ) : (
-                  <p className="text-foreground flex h-9 items-center text-sm font-medium tabular-nums">
+                  <p className="text-foreground flex h-9 items-center text-sm font-semibold tabular-nums">
                     {line.unitPrice ? formatCurrency(Number(line.unitPrice)) : '—'}
                   </p>
                 )}
@@ -266,7 +266,7 @@ export function NoteProducts({
 
               <div className="flex h-9 items-center justify-between gap-2 sm:justify-end">
                 <span className="text-muted-foreground text-xs sm:hidden">Importe</span>
-                <span className="text-foreground text-sm font-medium tabular-nums">
+                <span className="text-foreground text-sm font-semibold tabular-nums">
                   {formatCurrency(amount)}
                 </span>
               </div>

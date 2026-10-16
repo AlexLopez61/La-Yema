@@ -67,7 +67,7 @@ function money(amount: number, muted = false) {
       className={
         muted
           ? 'text-text-tertiary text-sm tabular-nums line-through'
-          : 'text-text-primary text-sm font-medium tabular-nums'
+          : 'text-text-primary text-sm font-semibold tabular-nums'
       }
     >
       {formatCurrency(amount)}
@@ -117,7 +117,7 @@ export function CustomerHistoryTab({
               title={<span className="tabular-nums">{formatDate(s.date)}</span>}
               sub={
                 <>
-                  <span className="font-mono">{s.folio}</span> ·{' '}
+                  <span className="tabular-nums">{s.folio}</span> ·{' '}
                   {s.status === 'cancelada'
                     ? 'cancelada'
                     : SALE_PAYMENT_STATUS_LABEL[s.paymentStatus].toLowerCase()}
@@ -138,7 +138,7 @@ export function CustomerHistoryTab({
               key={c.id}
               lead={<IconCircle icon={FileText} />}
               title={<span className="tabular-nums">{formatDate(c.date)}</span>}
-              sub={<span className="font-mono">{c.folio}</span>}
+              sub={<span className="tabular-nums">{c.folio}</span>}
               right={money(c.total)}
               href={canSeeQuotes ? (`/pedidos?ver=${c.id}` as Route) : undefined}
               ariaLabel={`Ver la cotización ${c.folio}`}
@@ -162,7 +162,8 @@ export function CustomerHistoryTab({
               sub={
                 <>
                   {p.kind === 'devolucion' ? 'Devolución · ' : ''}
-                  {MONEY_METHOD_LABEL[p.method]} · <span className="font-mono">{p.saleFolio}</span>
+                  {MONEY_METHOD_LABEL[p.method]} ·{' '}
+                  <span className="tabular-nums">{p.saleFolio}</span>
                 </>
               }
               right={money(p.kind === 'devolucion' ? -p.amount : p.amount)}
@@ -238,7 +239,7 @@ export function CustomerDebtsTab({
             }
             sub={
               <>
-                <span className="font-mono">{r.folio}</span> · {r.installmentsDone}/
+                <span className="tabular-nums">{r.folio}</span> · {r.installmentsDone}/
                 {r.installmentsCount} pagos ·{' '}
                 {r.daysLate > 0
                   ? `${r.daysLate} ${r.daysLate === 1 ? 'día' : 'días'} de atraso`

@@ -210,7 +210,7 @@ export function QuoteDetailPanel({
           title={quote.customer.name}
           subtitle={
             <>
-              <span className="font-mono">{quote.folio}</span>
+              <span className="tabular-nums">{quote.folio}</span>
               {quote.customer.contactName && ` · ${quote.customer.contactName}`}
             </>
           }
@@ -221,7 +221,7 @@ export function QuoteDetailPanel({
         <div className="space-y-4 p-4">
           {quote.saleId ? (
             <div className="bg-bg-overlay space-y-2 rounded-xl p-3">
-              <p className="text-sm font-medium">Esta cotización ya se confirmó como venta</p>
+              <p className="text-sm font-semibold">Esta cotización ya se confirmó como venta</p>
               {canSeeSales && (
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/pedidos?ver=${quote.saleId}` as Route}>
@@ -233,7 +233,7 @@ export function QuoteDetailPanel({
             </div>
           ) : lost && quote.lost ? (
             <div className="bg-bg-overlay space-y-1 rounded-xl p-3">
-              <p className="text-sm font-medium">
+              <p className="text-sm font-semibold">
                 Perdida · {LOST_REASON_LABEL[quote.lost.reason]}
               </p>
               {quote.lost.notes && (
@@ -324,7 +324,7 @@ export function QuoteDetailPanel({
           {quote.lines.map((l) => (
             <li key={l.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
               <span className="min-w-0">
-                <span className="text-text-primary block truncate text-sm font-medium">
+                <span className="text-text-primary block truncate text-sm font-semibold">
                   {l.product.name} · {l.presentation.name}
                 </span>
                 <span className="text-text-tertiary block text-xs tabular-nums">
@@ -333,7 +333,7 @@ export function QuoteDetailPanel({
                   {l.lineDiscountPct > 0 && ` · −${formatNumber(l.lineDiscountPct)} %`}
                 </span>
               </span>
-              <span className="text-text-primary shrink-0 text-sm font-medium tabular-nums">
+              <span className="text-text-primary shrink-0 text-sm font-semibold tabular-nums">
                 {formatCurrency(l.subtotal)}
               </span>
             </li>
@@ -351,7 +351,7 @@ export function QuoteDetailPanel({
             </li>
           )}
           <li className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-            <span className="text-text-primary font-medium">Total</span>
+            <span className="text-text-primary font-semibold">Total</span>
             <span className="text-text-primary font-semibold tabular-nums">
               {formatCurrency(quote.total)}
             </span>

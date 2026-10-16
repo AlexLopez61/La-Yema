@@ -3,7 +3,7 @@
 /**
  * M0 · Anatomía de página. Recrea el marco de la app (gris) con la vista
  * flotante y un `PageContainer` simulado: tabs de módulo `line` como primera
- * fila útil (sin `PageHeader`), acción global azul a la derecha y contenido
+ * fila útil (sin `PageHeader`), acción global Yema a la derecha y contenido
  * que entra con `animate-in fade-in-0 slide-in-from-bottom-1 duration-300`.
  */
 
@@ -107,7 +107,7 @@ export function PageAnatomyDemo() {
                       lead={<IconCircle icon={m.icon} tone={m.tone} />}
                       title={m.concept}
                       sub={`${formatDate(m.date)} · ${m.detail}`}
-                      right={<SignedAmount value={m.amount} className="text-sm font-medium" />}
+                      right={<SignedAmount value={m.amount} className="text-sm font-semibold" />}
                       onClick={noop}
                     />
                   ))}

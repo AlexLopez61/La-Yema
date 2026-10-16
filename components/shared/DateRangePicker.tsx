@@ -219,7 +219,7 @@ export function DateRangePicker({
                   onClick={() => applyPreset(p)}
                   className={cn(
                     'hover:bg-muted/60 rounded-md px-3 py-1.5 text-left text-sm transition-colors',
-                    isActive && 'bg-muted font-medium',
+                    isActive && 'bg-muted font-semibold',
                   )}
                 >
                   {PRESET_LABELS[p]}

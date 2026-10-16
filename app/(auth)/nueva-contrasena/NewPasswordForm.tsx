@@ -32,7 +32,7 @@ export function NewPasswordForm({ email }: { email: string }) {
       description={
         email ? (
           <>
-            Vas a entrar como <span className="text-text-primary font-medium">{email}</span>.
+            Vas a entrar como <span className="text-text-primary font-semibold">{email}</span>.
           </>
         ) : (
           'Elige una contraseña nueva para entrar.'

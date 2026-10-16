@@ -88,7 +88,7 @@ export function PermissionMatrix({
             className="grid gap-x-6 gap-y-2 py-3 sm:grid-cols-[176px_minmax(0,1fr)] sm:items-start"
           >
             <div className="flex items-center justify-between gap-2 sm:block">
-              <p className="text-text-primary text-sm font-medium">{moduleLabel(module)}</p>
+              <p className="text-text-primary text-sm font-semibold">{moduleLabel(module)}</p>
               <p className="text-text-tertiary text-xs tabular-nums">
                 {activeCount} de {items.length}
               </p>

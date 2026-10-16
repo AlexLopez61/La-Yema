@@ -95,7 +95,7 @@ export function LogoUploader({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="flex size-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-foreground/20 text-muted-foreground outline-none transition-colors hover:border-primary hover:text-muted-foreground focus-visible:shadow-focus"
+          className="flex size-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-foreground/20 text-muted-foreground outline-none transition-colors hover:border-foreground/40 hover:text-muted-foreground focus-visible:shadow-focus"
         >
           <ImagePlus className="size-5" strokeWidth={1.5} />
           <span className="text-[11px] leading-none">{label}</span>

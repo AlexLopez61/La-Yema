@@ -5,7 +5,7 @@
  *
  * Una chincheta POR DIRECCIÓN ubicada: la bodega y la casa del mismo cliente son
  * dos paradas distintas. El color dice el estado, no la zona (la zona se filtra
- * y agrupa en la lista): tinta = ubicada, coral = tiene vencido, azul = el punto
+ * y agrupa en la lista): tinta = ubicada, Achiote = tiene vencido, Yema = el punto
  * que estás guardando. Las que caerían encimadas se agrupan con su número.
  *
  * Se carga con `next/dynamic` (`ssr: false`) desde `LocationsView`.
@@ -72,7 +72,7 @@ function dot({
     dashed ? `border:2px dashed ${color}` : 'border:2px solid var(--card)',
     `box-shadow:0 1px 6px rgb(0 0 0 / 0.35)${selected ? `,${RING}` : ''}`,
     'color:var(--card)',
-    'font:600 11px/1 var(--font-geist-sans, system-ui)',
+    'font:600 11px/1 var(--font-instrument-sans, system-ui)',
   ].join(';');
   return L.divIcon({
     className: '',
@@ -213,7 +213,7 @@ export default function CustomerMap({
 
     if (!editing || !draft) return;
     const marker = L.marker([draft.lat, draft.lng], {
-      icon: dot({ color: 'var(--primary)', size: 26, selected: true }),
+      icon: dot({ color: 'var(--link)', size: 26, selected: true }),
       draggable: true,
       title: 'Ubicación por guardar',
       alt: 'Ubicación por guardar',

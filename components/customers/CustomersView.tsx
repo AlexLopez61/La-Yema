@@ -289,11 +289,11 @@ export function CustomersView({
                     <span className="flex h-10 min-w-0 items-center gap-3">
                       <Avatar name={c.name} src={c.imageUrl ?? undefined} size={32} square />
                       <span className="min-w-0">
-                        <span className="text-text-primary block truncate text-sm font-medium">
+                        <span className="text-text-primary block truncate text-sm font-semibold">
                           {c.name}
                         </span>
                         <span className="text-text-tertiary block truncate text-xs">
-                          <span className="font-mono">{c.folio}</span>
+                          <span className="tabular-nums">{c.folio}</span>
                           {c.contactName && ` · ${c.contactName}`}
                           {c.phone && ` · ${c.phone}`}
                         </span>

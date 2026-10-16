@@ -25,7 +25,7 @@ export const TEXTAREA_CLASS = 'px-3.5 py-2.5 text-base md:text-base';
 
 export const CHIP_CLASS =
   'rounded-md border px-3.5 py-2 text-base transition-colors outline-none focus-visible:border-ring/50 focus-visible:shadow-focus';
-export const CHIP_ACTIVE = 'border-border-strong bg-bg-elevated text-text-primary font-medium';
+export const CHIP_ACTIVE = 'border-border-strong bg-bg-elevated text-text-primary font-semibold';
 export const CHIP_IDLE =
   'border-border-subtle bg-bg-base text-text-secondary hover:text-text-primary';
 
@@ -117,7 +117,7 @@ export function AddOnBlock({
     <div className="border-border-subtle space-y-4 rounded-2xl border p-4 shadow-none">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-text-primary text-base font-medium">{title}</p>
+          <p className="text-text-primary text-base font-semibold">{title}</p>
           {hint && <p className="text-text-tertiary mt-0.5 text-sm">{hint}</p>}
         </div>
         <Button
@@ -159,7 +159,7 @@ export function Field({
 }) {
   return (
     <div className="space-y-2.5">
-      <Label htmlFor={htmlFor} className="text-text-primary text-base font-medium">
+      <Label htmlFor={htmlFor} className="text-text-primary text-base font-semibold">
         {label}
         {required && <span className="text-brand-text ml-0.5">*</span>}
       </Label>

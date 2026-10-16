@@ -27,11 +27,11 @@ export type ReportColumn<T> = {
 
 const FROM_CLASS = { md: 'hidden md:block', xl: 'hidden xl:block' } as const;
 
-/** Celda principal: nombre `font-medium` + sublínea terciaria. */
+/** Celda principal: nombre `font-semibold` + sublínea terciaria. */
 export function ReportMainCell({ title, sub }: { title: React.ReactNode; sub?: React.ReactNode }) {
   return (
     <span className="block min-w-0 py-2">
-      <span className="text-text-primary block truncate text-sm font-medium">{title}</span>
+      <span className="text-text-primary block truncate text-sm font-semibold">{title}</span>
       {sub && <span className="text-text-tertiary block truncate text-xs">{sub}</span>}
     </span>
   );

@@ -99,7 +99,7 @@ export function CustomerLocationCard({
     <div className="bg-card animate-in fade-in-0 slide-in-from-bottom-1 max-h-[calc(100%-1rem)] overflow-y-auto rounded-2xl p-4 shadow-lg duration-300">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate font-medium">{customer.name}</h2>
+          <h2 className="truncate font-semibold">{customer.name}</h2>
           <p className="text-muted-foreground truncate text-xs">
             {customer.folio}
             {customer.contactName && ` · ${customer.contactName}`}
@@ -122,7 +122,7 @@ export function CustomerLocationCard({
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           <span className="text-muted-foreground">
             Este mes{' '}
-            <span className="text-foreground font-medium tabular-nums">
+            <span className="text-foreground font-semibold tabular-nums">
               {formatCurrency(metrics.amount)}
             </span>
           </span>
@@ -132,7 +132,7 @@ export function CustomerLocationCard({
             </span>
           )}
           {metrics.overdue > 0 && (
-            <span className="text-destructive font-medium tabular-nums">
+            <span className="text-destructive font-semibold tabular-nums">
               Vencido {formatCurrency(metrics.overdue)}
             </span>
           )}
@@ -352,7 +352,7 @@ function AddressRow({
         className="focus-visible:shadow-focus min-w-0 flex-1 cursor-pointer rounded-lg text-left outline-none"
       >
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{address.label}</span>
+          <span className="truncate text-sm font-semibold">{address.label}</span>
           {address.isDefault && address.label.toLowerCase() !== 'principal' && (
             <span className="text-muted-foreground text-xs">principal</span>
           )}

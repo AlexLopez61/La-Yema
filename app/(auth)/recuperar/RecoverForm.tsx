@@ -34,7 +34,7 @@ export function RecoverForm() {
         title="Revisa tu correo"
         description={
           <>
-            Si <span className="text-text-primary font-medium">{state.email}</span> tiene una
+            Si <span className="text-text-primary font-semibold">{state.email}</span> tiene una
             cuenta, le llegó un enlace para crear una contraseña nueva.
           </>
         }

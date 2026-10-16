@@ -150,7 +150,7 @@ export function RouteStagePill({ stage }: { stage: RouteStage }) {
   return (
     <span
       className={cn(
-        'rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        'rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
         STAGE_TONE[stage],
       )}
     >

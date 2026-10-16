@@ -52,7 +52,7 @@ export function MovementsCard({
               lead={<IconCircle icon={m.icon} tone={m.tone} />}
               title={m.concept}
               sub={`${formatDate(m.date)} · ${m.detail}`}
-              right={<SignedAmount value={m.amount} className="text-sm font-medium" />}
+              right={<SignedAmount value={m.amount} className="text-sm font-semibold" />}
               onClick={noop}
             />
           ))

@@ -188,7 +188,7 @@ export function FormControlsSection() {
       <Subsection
         id="labels-y-fields"
         title="Label y Field"
-        caption="Dos tamaños de label: text-xs text-text-secondary en el Field de StepCard (modales) y text-base font-medium text-text-primary en el Field de FormPrimitives (drawer y página). Requerido con asterisco brand-text; hint terciario; error en danger-text."
+        caption="Dos tamaños de label: text-xs text-text-secondary en el Field de StepCard (modales) y text-base font-semibold text-text-primary en el Field de FormPrimitives (drawer y página). Requerido con asterisco brand-text; hint terciario; error en danger-text."
       >
         <div className="space-y-4">
           <div className="flex flex-wrap justify-end gap-2">
@@ -279,7 +279,7 @@ export function FormControlsSection() {
       <Subsection
         id="checkbox"
         title="Checkbox"
-        caption="Suelto para consentimientos; en lista para checklists. Marcado en tinta (bg-foreground), no en azul; foco glow; fila con hover:bg-row-hover."
+        caption="Suelto para consentimientos; en lista para checklists. Marcado en tinta (bg-foreground), no en Yema; foco glow; fila con hover:bg-row-hover."
       >
         <CheckboxDemo />
       </Subsection>
@@ -573,7 +573,7 @@ function CheckboxDemo() {
 function RadioDemo() {
   return (
     <div className="max-w-md">
-      <p className="mb-3 text-sm font-medium text-text-primary">Periodicidad del cobro</p>
+      <p className="mb-3 text-sm font-semibold text-text-primary">Periodicidad del cobro</p>
       <RadioGroup defaultValue="mensual" className="gap-0">
         {[
           { value: 'mensual', label: 'Mensual', hint: 'Un pagaré por mes' },
@@ -658,7 +658,7 @@ function SliderDemo() {
 function ToggleGroupDemo() {
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium text-text-primary">Alineación</p>
+      <p className="text-sm font-semibold text-text-primary">Alineación</p>
       <ToggleGroup type="single" defaultValue="left" variant="outline">
         <ToggleGroupItem value="left" aria-label="Alinear a la izquierda">
           <AlignLeft className="size-4" strokeWidth={1.5} />

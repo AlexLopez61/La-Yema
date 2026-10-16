@@ -440,7 +440,7 @@ export function ActivityView({
                 <span className="flex min-w-0 items-center gap-3 py-2">
                   <IconCircle icon={icon} tone={tone} />
                   <span className="min-w-0">
-                    <span className="text-text-primary block truncate text-sm font-medium">
+                    <span className="text-text-primary block truncate text-sm font-semibold">
                       {actionLabel(row.action)}
                       {subject && (
                         <span className="text-text-secondary font-normal"> · {subject}</span>
@@ -452,7 +452,7 @@ export function ActivityView({
                         <span> · {detail}</span>
                       ) : (
                         row.entityId && (
-                          <span className="font-mono"> · {row.entityId.slice(0, 8)}</span>
+                          <span className="tabular-nums"> · {row.entityId.slice(0, 8)}</span>
                         )
                       )}
                       <span className="sm:hidden"> · {row.user?.fullName ?? 'Sistema'}</span>

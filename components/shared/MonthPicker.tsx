@@ -187,7 +187,7 @@ export function MonthPicker({
             >
               <ChevronLeft className="size-4" strokeWidth={1.5} />
             </button>
-            <span className="text-text-primary text-sm font-medium tabular-nums">{gridYear}</span>
+            <span className="text-text-primary text-sm font-semibold tabular-nums">{gridYear}</span>
             <button
               type="button"
               onClick={() => setGridYear((y) => y + 1)}
@@ -218,7 +218,7 @@ export function MonthPicker({
                     // el popover (que ya es bg-elevated) no alcanza contraste.
                     !isSelected &&
                       isCurrent &&
-                      'bg-brand-subtle text-brand-text hover:bg-brand-subtle hover:text-brand-text font-medium',
+                      'bg-brand-subtle text-brand-text hover:bg-brand-subtle hover:text-brand-text font-semibold',
                   )}
                 >
                   {label}

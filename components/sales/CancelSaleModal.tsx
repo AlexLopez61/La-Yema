@@ -130,7 +130,7 @@ export function CancelSaleModal({
                 {target.refundMode === 'anulacion' ? (
                   <>
                     Se cobraron{' '}
-                    <span className="text-text-primary font-medium tabular-nums">
+                    <span className="text-text-primary font-semibold tabular-nums">
                       {formatCurrency(target.paidAmount)}
                     </span>{' '}
                     que todavía no entran a un corte de caja: el cobro se anula y deja de contar en
@@ -139,7 +139,7 @@ export function CancelSaleModal({
                 ) : (
                   <>
                     Se cobraron{' '}
-                    <span className="text-text-primary font-medium tabular-nums">
+                    <span className="text-text-primary font-semibold tabular-nums">
                       {formatCurrency(target.paidAmount)}
                     </span>{' '}
                     que ya están en un corte cerrado: se registra hoy una devolución al cliente por

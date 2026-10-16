@@ -243,7 +243,7 @@ function StopDetail({
               {stop.customer.name}
             </SheetTitle>
             <SheetDescription className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-mono text-xs">{stop.folio}</span>
+              <span className="tabular-nums text-xs">{stop.folio}</span>
               <StopStatus stop={stop} />
               {stop.late && (
                 <span className="text-warning-text text-xs tabular-nums">
@@ -299,7 +299,7 @@ function StopDetail({
                   {l.productName} · {l.presentationName}
                 </span>
                 <span className="text-right tabular-nums">
-                  <span className="text-text-primary block font-medium">{formatQty(l.qty)}</span>
+                  <span className="text-text-primary block font-semibold">{formatQty(l.qty)}</span>
                   <span className="text-text-tertiary block text-xs">
                     {formatNumber(l.qty * l.factor)} {unitLabel(l.baseUnit, l.qty * l.factor)}
                   </span>
@@ -368,7 +368,7 @@ function StopDetail({
 
         {stop.status === 'no_entregada' && stop.failedReason && (
           <section className="bg-danger-subtle text-danger-text rounded-lg px-3.5 py-3 text-sm">
-            <p className="font-medium">{FAILED_REASON_LABEL[stop.failedReason]}</p>
+            <p className="font-semibold">{FAILED_REASON_LABEL[stop.failedReason]}</p>
             {stop.notes && <p>{stop.notes}</p>}
           </section>
         )}

@@ -96,5 +96,5 @@ export function Field({
 
 /** Micro-etiqueta de subsección dentro de un card (sentence case). */
 export function SubLabel({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 text-xs font-medium text-muted-foreground">{children}</p>;
+  return <p className="mb-3 text-xs font-semibold text-muted-foreground">{children}</p>;
 }

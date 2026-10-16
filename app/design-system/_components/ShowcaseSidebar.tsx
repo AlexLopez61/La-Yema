@@ -37,6 +37,7 @@ export const SHOWCASE_NAV: NavCategory[] = [
     icon: Palette,
     items: [
       { id: 'colores', label: 'Colores' },
+      { id: 'botones-estados', label: 'Botones y estados' },
       { id: 'tipografia', label: 'Tipografía' },
       { id: 'radios', label: 'Radios' },
       { id: 'elevacion', label: 'Escala de elevación' },
@@ -294,7 +295,7 @@ function CategoryBlock({
         } hover:bg-bg-elevated`}
       >
         <Icon className="size-4 shrink-0" strokeWidth={1.5} />
-        <span className="flex-1 truncate text-left text-xs font-medium">{category.label}</span>
+        <span className="flex-1 truncate text-left text-xs font-semibold">{category.label}</span>
         <ChevronDown
           className={`size-3.5 shrink-0 transition-transform duration-150 ${
             open ? '' : '-rotate-90'

@@ -40,7 +40,7 @@ const COLUMNS: ReportColumn<TopCustomer>[] = [
     key: 'folio',
     header: 'Folio',
     from: 'md',
-    cell: (c) => <span className="font-mono text-xs">{c.folio}</span>,
+    cell: (c) => <span className="tabular-nums text-xs">{c.folio}</span>,
   },
   {
     key: 'customer',
@@ -50,7 +50,7 @@ const COLUMNS: ReportColumn<TopCustomer>[] = [
         title={c.name}
         sub={
           <span className="md:hidden">
-            <span className="font-mono">{c.folio}</span> · {c.zone ?? 'Sin zona'} ·{' '}
+            <span className="tabular-nums">{c.folio}</span> · {c.zone ?? 'Sin zona'} ·{' '}
             {countLabel(c.sales, 'venta', 'ventas')}
           </span>
         }
@@ -74,7 +74,7 @@ const COLUMNS: ReportColumn<TopCustomer>[] = [
     key: 'total',
     header: 'Total',
     align: 'right',
-    cell: (c) => <span className="text-text-primary font-medium">{formatCurrency(c.total)}</span>,
+    cell: (c) => <span className="text-text-primary font-semibold">{formatCurrency(c.total)}</span>,
   },
   {
     key: 'balance',

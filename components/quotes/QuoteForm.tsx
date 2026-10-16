@@ -901,7 +901,7 @@ export function QuoteForm({
               <dl className="divide-y rounded-lg border text-sm sm:col-span-5">
                 <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                   <dt className="text-muted-foreground">Subtotal</dt>
-                  <dd className="text-foreground font-medium tabular-nums">
+                  <dd className="text-foreground font-semibold tabular-nums">
                     {formatCurrency(totals.subtotal)}
                   </dd>
                 </div>
@@ -951,13 +951,13 @@ export function QuoteForm({
                   <>
                     <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                       <dt className="text-muted-foreground">Se cobra hoy</dt>
-                      <dd className="text-foreground font-medium tabular-nums">
+                      <dd className="text-foreground font-semibold tabular-nums">
                         {formatCurrency(payment.chargedNow)}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                       <dt className="text-muted-foreground">Queda por cobrar</dt>
-                      <dd className="text-foreground font-medium tabular-nums">
+                      <dd className="text-foreground font-semibold tabular-nums">
                         {formatCurrency(payment.owed)}
                       </dd>
                     </div>
@@ -1053,7 +1053,7 @@ function Topbar({
           </Link>
         </Button>
       </div>
-      <h1 className="text-foreground truncate text-center text-sm font-medium">{title}</h1>
+      <h1 className="text-foreground truncate text-center text-sm font-semibold">{title}</h1>
       <div className="flex items-center justify-end gap-2">
         <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
           <Link href={back}>Cancelar</Link>

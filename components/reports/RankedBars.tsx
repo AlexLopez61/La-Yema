@@ -58,7 +58,7 @@ export function RankedBars({
                 <span className="truncate">{item.label}</span>
               </span>
               <span className="text-right @lg:order-3">
-                <span className="text-text-primary block text-sm font-medium tabular-nums">
+                <span className="text-text-primary block text-sm font-semibold tabular-nums">
                   {item.display}
                 </span>
                 {item.sub && (
