@@ -1,18 +1,19 @@
 /**
  * Libreta de direcciones del cliente (`customer_addresses`): tipos compartidos
  * por servidor y cliente. La principal va sincronizada con `customers.address`,
- * `maps_url` y `zone_id` (triggers de la 0013).
+ * `maps_url`, `zone_id` (triggers de la 0013) y `postal_code` (0023).
  */
 
 import { z } from 'zod';
 
-import { optionalText, optionalUrl } from '@/lib/forms';
+import { optionalPostalCode, optionalText, optionalUrl } from '@/lib/forms';
 
 export type CustomerAddress = {
   id: string;
   customerId: string;
   label: string;
   address: string | null;
+  postalCode: string | null;
   references: string | null;
   location: string | null;
   zone: { id: string; name: string } | null;
@@ -29,6 +30,8 @@ export const addressSchema = z
       .min(1, 'Ponle un nombre (Tienda, Bodega…)')
       .max(60, 'Máximo 60 caracteres'),
     address: optionalText(200, 'Dirección'),
+    /** Sin la llave, la RPC conserva el código que ya tenía la dirección. */
+    postalCode: optionalPostalCode,
     references: optionalText(200, 'Referencias'),
     location: optionalUrl,
     zoneId: z.preprocess((v) => (v === '' ? null : v), z.uuid().nullable().optional()),

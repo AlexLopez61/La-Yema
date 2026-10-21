@@ -93,6 +93,7 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_address_label: 'Ponle a la dirección un nombre de hasta 60 caracteres.',
   invalid_location_source: 'No reconocemos cómo se obtuvo esa ubicación.',
   zone_not_found: 'La zona no existe.',
+  invalid_postal_code: 'El código postal lleva 5 dígitos.',
   invalid_delivery_status: 'Ese estado de entrega no existe.',
   failed_reason_required: 'Elige por qué no se entregó.',
   failed_notes_required: 'Cuenta brevemente qué pasó.',

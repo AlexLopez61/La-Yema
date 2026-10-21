@@ -33,6 +33,19 @@ export const optionalEmail = z
   .transform((v) => (v ? v : undefined))
   .pipe(z.email('Escribe un correo válido').optional());
 
+/** Código postal opcional (México): cinco dígitos; vacío = sin código. */
+export const optionalPostalCode = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? v : undefined))
+  .pipe(
+    z
+      .string()
+      .regex(/^\d{5}$/, 'El código postal lleva 5 dígitos')
+      .optional(),
+  );
+
 /** URL opcional (vacío = sin enlace). */
 export const optionalUrl = z
   .string()

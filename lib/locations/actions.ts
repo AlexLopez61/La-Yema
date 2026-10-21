@@ -110,7 +110,8 @@ export async function saveAddressPointAction(
 export async function resolveMapLinkAction(
   value: string,
 ): Promise<ActionResult<{ point: Coordinates }>> {
-  const auth = await requireAnyPermission(WRITE);
+  // Solo lee: también lo usa el alta de cliente (`clientes.crear`).
+  const auth = await requireAnyPermission([...WRITE, 'clientes.crear']);
   if (!auth.ok) return auth;
 
   const parsed = mapLinkSchema.safeParse(value);

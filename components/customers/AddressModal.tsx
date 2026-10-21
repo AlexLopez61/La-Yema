@@ -2,8 +2,9 @@
 
 /**
  * M8 · Alta o edición de una dirección del cliente (`save_customer_address`):
- * nombre, dirección, referencias, link de Maps, zona y si es la principal. La
- * usan la pestaña Direcciones de la ficha y la tarjeta Entrega de la nota.
+ * nombre, dirección y código postal, referencias, link de Maps, zona y si es
+ * la principal. La usan la pestaña Direcciones de la ficha y la tarjeta Entrega
+ * de la nota.
  */
 
 import * as React from 'react';
@@ -110,6 +111,7 @@ function AddressForm({
 }) {
   const [label, setLabel] = React.useState(address?.label ?? '');
   const [street, setStreet] = React.useState(address?.address ?? '');
+  const [postalCode, setPostalCode] = React.useState(address?.postalCode ?? '');
   const [references, setReferences] = React.useState(address?.references ?? '');
   const [location, setLocation] = React.useState(address?.location ?? '');
   const [zoneId, setZoneId] = React.useState(address?.zone?.id ?? '');
@@ -168,6 +170,7 @@ function AddressForm({
       customerId,
       label,
       address: street,
+      postalCode,
       references,
       location: finalLocation,
       zoneId,
@@ -197,16 +200,31 @@ function AddressForm({
             aria-invalid={Boolean(errors.label)}
           />
         </Field>
-        <Field label="Dirección" error={errors.address}>
-          <Input
-            value={street}
-            onChange={(e) => setStreet(e.target.value)}
-            placeholder="Calle, número, colonia"
-            className="bg-bg-base"
-            aria-label="Dirección"
-            aria-invalid={Boolean(errors.address)}
-          />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+          <Field label="Dirección" error={errors.address}>
+            <Input
+              value={street}
+              onChange={(e) => setStreet(e.target.value)}
+              placeholder="Calle, número, colonia"
+              className="bg-bg-base"
+              aria-label="Dirección"
+              aria-invalid={Boolean(errors.address)}
+            />
+          </Field>
+          <Field label="Código postal" error={errors.postalCode}>
+            <Input
+              value={postalCode}
+              onChange={(e) => setPostalCode(e.target.value)}
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={5}
+              placeholder="97000"
+              className="bg-bg-base tabular-nums"
+              aria-label="Código postal"
+              aria-invalid={Boolean(errors.postalCode)}
+            />
+          </Field>
+        </div>
         <Field label="Referencias" error={errors.references}>
           <Input
             value={references}

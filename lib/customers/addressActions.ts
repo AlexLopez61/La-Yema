@@ -40,7 +40,7 @@ export async function listCustomerAddressesAction(
   const { data, error } = await supabase
     .from('customer_addresses')
     .select(
-      'id, customer_id, label, address, delivery_references, location, is_default, zones ( id, name )',
+      'id, customer_id, label, address, postal_code, delivery_references, location, is_default, zones ( id, name )',
     )
     .eq('customer_id', customerId)
     .eq('is_active', true)
@@ -54,6 +54,7 @@ export async function listCustomerAddressesAction(
       customerId: a.customer_id,
       label: a.label,
       address: a.address,
+      postalCode: a.postal_code,
       references: a.delivery_references,
       location: a.location,
       zone: a.zones ? { id: a.zones.id, name: a.zones.name } : null,
@@ -80,6 +81,8 @@ export async function saveCustomerAddressAction(
       customer_id: v.customerId,
       label: v.label,
       address: v.address ?? null,
+      // Solo si el formulario lo trae: sin la llave la RPC conserva el que había.
+      ...(input.postalCode !== undefined ? { postal_code: v.postalCode ?? null } : {}),
       references: v.references ?? null,
       location: v.location ?? null,
       zone_id: v.zoneId ?? null,

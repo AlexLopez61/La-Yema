@@ -159,6 +159,7 @@ export type Database = {
           located_by: string | null
           located_source: string | null
           location: string | null
+          postal_code: string | null
           updated_at: string
           zone_id: string | null
         }
@@ -177,6 +178,7 @@ export type Database = {
           located_by?: string | null
           located_source?: string | null
           location?: string | null
+          postal_code?: string | null
           updated_at?: string
           zone_id?: string | null
         }
@@ -195,6 +197,7 @@ export type Database = {
           located_by?: string | null
           located_source?: string | null
           location?: string | null
+          postal_code?: string | null
           updated_at?: string
           zone_id?: string | null
         }
@@ -316,6 +319,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          postal_code: string | null
           rfc: string | null
           updated_at: string
           zone_id: string | null
@@ -337,6 +341,7 @@ export type Database = {
           name: string
           notes?: string | null
           phone?: string | null
+          postal_code?: string | null
           rfc?: string | null
           updated_at?: string
           zone_id?: string | null
@@ -358,6 +363,7 @@ export type Database = {
           name?: string
           notes?: string | null
           phone?: string | null
+          postal_code?: string | null
           rfc?: string | null
           updated_at?: string
           zone_id?: string | null

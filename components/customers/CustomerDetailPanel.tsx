@@ -10,6 +10,8 @@
  * abre el drawer con `precios.editar`. Primaria «Editar | ⌄» solo con
  * `clientes.editar`; «Nueva nota» con `ventas.crear` o `cotizaciones.crear`;
  * Desactivar / Reactivar detrás del chevron solo con `clientes.desactivar`.
+ * Datos cierra con el mapa de Google Maps: el punto del link o, sin él, la
+ * dirección con su código postal (aproximada).
  */
 
 import * as React from 'react';
@@ -18,6 +20,7 @@ import Link from 'next/link';
 import { ExternalLink, Pencil, Receipt, UserRoundCheck, UserRoundX } from 'lucide-react';
 
 import { CustomerAddressesTab } from '@/components/customers/CustomerAddressesTab';
+import { GoogleMapEmbed } from '@/components/map/GoogleMapEmbed';
 import {
   CustomerDebtsTab,
   CustomerHistoryTab,
@@ -43,6 +46,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdow
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import { googleMapsSearchUrl, mapsPlace, parseMapCoordinates } from '@/lib/locations/model';
 import { profitOf, type CustomerPrice, type PresentationOption } from '@/lib/pricing/model';
 import { cn } from '@/lib/utils';
 
@@ -146,6 +150,11 @@ export function CustomerDetailPanel({
   }
 
   const hasCredit = customer.creditLimit > 0 || customer.creditDays > 0;
+  const place = mapsPlace({
+    point: parseMapCoordinates(customer.mapsUrl),
+    address: customer.address,
+    postalCode: customer.postalCode,
+  });
   const byPresentation = new Map(presentations.map((p) => [p.id, p]));
   const own = prices
     .flatMap((price) => {
@@ -261,11 +270,42 @@ export function CustomerDetailPanel({
                 <PanelField label="Sucursal">
                   {customer.branch ?? <span className="text-text-tertiary">—</span>}
                 </PanelField>
+                <PanelField label="Código postal">
+                  {customer.postalCode ? (
+                    <span className="tabular-nums">{customer.postalCode}</span>
+                  ) : (
+                    <span className="text-text-tertiary">—</span>
+                  )}
+                </PanelField>
                 <PanelField label="Dirección" className="col-span-2 @3xl/detail:col-span-3">
                   {customer.address ?? <span className="text-text-tertiary">—</span>}
                 </PanelField>
               </dl>
             </div>
+            {place && (
+              <div className="space-y-2 px-4 pb-4">
+                <GoogleMapEmbed
+                  key={customer.id}
+                  place={place}
+                  title={`Mapa de ${customer.name}`}
+                  className="h-56"
+                />
+                <p className="text-text-tertiary flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                  <span>
+                    {place.exact ? 'Punto del link de Maps' : 'Aproximado por la dirección'}
+                  </span>
+                  <a
+                    href={customer.mapsUrl ?? googleMapsSearchUrl(place)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-link focus-visible:shadow-focus inline-flex items-center gap-1 rounded-sm outline-none hover:underline"
+                  >
+                    <ExternalLink className="size-3.5" strokeWidth={1.5} />
+                    Abrir en Google Maps
+                  </a>
+                </p>
+              </div>
+            )}
             <PanelFoot>
               <span>Alta el</span>
               <span className="text-text-secondary tabular-nums">

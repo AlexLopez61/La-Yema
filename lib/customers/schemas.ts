@@ -4,6 +4,7 @@ import {
   nonNegativeNumber,
   optionalEmail,
   optionalPhone,
+  optionalPostalCode,
   optionalText,
   optionalUrl,
 } from '@/lib/forms';
@@ -31,9 +32,14 @@ export const customerSchema = z.object({
   phone: optionalPhone,
   email: optionalEmail,
   address: optionalText(200, 'Dirección'),
+  postalCode: optionalPostalCode,
   rfc: rfcField,
   customerTypeId: z.uuid('Elige el tipo de cliente'),
-  zoneId: z.uuid().nullable().optional(),
+  // «Sin zona» llega del formulario como cadena vacía.
+  zoneId: z.preprocess(
+    (v) => (v === '' ? null : v),
+    z.uuid('Elige una zona de la lista').nullable().optional(),
+  ),
   branch: optionalText(80, 'Sucursal'),
   creditLimit: nonNegativeNumber('Límite de crédito'),
   creditDays: z.coerce

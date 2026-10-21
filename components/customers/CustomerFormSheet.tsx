@@ -5,15 +5,19 @@
  * Identidad (con la foto del cliente, opcional) · Contacto · Ubicación ·
  * Condiciones · Observaciones, footer fijo con la única primaria.
  * react-hook-form + Zod (`customerSchema`); la foto viaja en el FormData.
+ * Ubicación lleva el código postal junto a la dirección y, debajo del link de
+ * Maps (que se resuelve al salir del campo, como en `AddressModal`), el mapa de
+ * Google con el punto o, sin él, la dirección aproximada.
  */
 
 import * as React from 'react';
-import { Controller, useForm, type Resolver } from 'react-hook-form';
+import { Controller, useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { HandCoins, MapPin, NotebookPen, Phone, Store } from 'lucide-react';
+import { ExternalLink, HandCoins, MapPin, NotebookPen, Phone, Store } from 'lucide-react';
 import { toast } from 'sonner';
 
 import type { ActionResult } from '@/lib/actionResult';
+import { GoogleMapEmbed } from '@/components/map/GoogleMapEmbed';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { ImageField, useImageField } from '@/components/shared/ImageField';
 import {
@@ -45,6 +49,14 @@ import type { CatalogItem } from '@/lib/catalogs/catalogs';
 import { createCustomerAction, updateCustomerAction } from '@/lib/customers/actions';
 import type { CustomerRow } from '@/lib/customers/queries';
 import { customerSchema } from '@/lib/customers/schemas';
+import { resolveMapLinkAction } from '@/lib/locations/actions';
+import {
+  formatPoint,
+  googleMapsSearchUrl,
+  mapsPlace,
+  parseMapCoordinates,
+  pointToMapsUrl,
+} from '@/lib/locations/model';
 import { cn } from '@/lib/utils';
 
 const FORM_ID = 'customer-form';
@@ -56,6 +68,7 @@ type FormValues = {
   phone: string;
   email: string;
   address: string;
+  postalCode: string;
   rfc: string;
   customerTypeId: string;
   zoneId: string;
@@ -141,11 +154,15 @@ function CustomerForm({
 }) {
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
   const image = useImageField(customer?.imageUrl ?? null);
+  const [linkNote, setLinkNote] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [checking, setChecking] = React.useState(false);
   const {
     register,
     control,
     handleSubmit,
     setError,
+    setValue,
+    getValues,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(customerSchema) as unknown as Resolver<FormValues>,
@@ -155,6 +172,7 @@ function CustomerForm({
       phone: customer?.phone ?? '',
       email: customer?.email ?? '',
       address: customer?.address ?? '',
+      postalCode: customer?.postalCode ?? '',
       rfc: customer?.rfc ?? '',
       customerTypeId:
         customer?.customerTypeId ?? (customerTypes.length === 1 ? customerTypes[0]!.id : ''),
@@ -167,13 +185,57 @@ function CustomerForm({
     },
   });
 
+  const [address, postalCode, mapsUrl] = useWatch({
+    control,
+    name: ['address', 'postalCode', 'mapsUrl'],
+  });
+  const place = mapsPlace({ point: parseMapCoordinates(mapsUrl), address, postalCode });
+
+  /**
+   * El link corto que comparte el teléfono no trae coordenadas: se resuelve en
+   * el servidor y se guarda el link canónico, que es lo que entienden el mapa,
+   * Ubicaciones y Entregas. Devuelve el texto a guardar.
+   */
+  async function normalizeLink(value: string): Promise<string> {
+    const text = value.trim();
+    if (!text) {
+      setLinkNote(null);
+      return '';
+    }
+    const direct = parseMapCoordinates(text);
+    if (direct) {
+      const canonical = pointToMapsUrl(direct);
+      setValue('mapsUrl', canonical, { shouldValidate: Boolean(errors.mapsUrl) });
+      setLinkNote({ ok: true, text: `Ubicación lista: ${formatPoint(direct)}` });
+      return canonical;
+    }
+    setChecking(true);
+    const result = await resolveMapLinkAction(text);
+    setChecking(false);
+    if (!result.ok) {
+      setLinkNote({
+        ok: false,
+        text: `${result.error} Se guarda el link, pero el cliente no aparecerá en el mapa.`,
+      });
+      return text;
+    }
+    const canonical = pointToMapsUrl(result.data.point);
+    setValue('mapsUrl', canonical);
+    setLinkNote({ ok: true, text: `Ubicación lista: ${formatPoint(result.data.point)}` });
+    return canonical;
+  }
+
   async function submit(values: FormValues) {
     if (image.compressing) return;
     onPending(true);
     setAlert({ status: 'success' });
+    // El resolver entrega lo vacío como `undefined` (`optionalUrl`).
+    const finalMapsUrl = await normalizeLink(values.mapsUrl ?? '');
 
     const formData = new FormData();
-    for (const [key, value] of Object.entries(values)) formData.set(key, value ?? '');
+    for (const [key, value] of Object.entries({ ...values, mapsUrl: finalMapsUrl })) {
+      formData.set(key, value ?? '');
+    }
     image.appendTo(formData);
 
     let res: ActionResult<{ id: string }>;
@@ -200,7 +262,12 @@ function CustomerForm({
   return (
     <form
       id={FORM_ID}
-      onSubmit={handleSubmit(submit)}
+      onSubmit={(e) => {
+        // Unas coordenadas pegadas no son un enlace: pasan al link canónico antes de validar.
+        const point = parseMapCoordinates(getValues('mapsUrl'));
+        if (point) setValue('mapsUrl', pointToMapsUrl(point));
+        void handleSubmit(submit)(e);
+      }}
       className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5"
       noValidate
     >
@@ -315,23 +382,77 @@ function CustomerForm({
             />
           </Field>
         </div>
-        <Field label="Dirección" error={errors.address?.message}>
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_8.5rem]">
+          <Field label="Dirección" error={errors.address?.message}>
+            <Input
+              {...register('address')}
+              placeholder="Calle, número, colonia"
+              autoComplete="street-address"
+              className={cn(CONTROL_CLASS, 'bg-bg-base')}
+            />
+          </Field>
+          <Field label="Código postal" error={errors.postalCode?.message}>
+            <Input
+              {...register('postalCode')}
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={5}
+              placeholder="97000"
+              className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums')}
+              aria-invalid={Boolean(errors.postalCode)}
+            />
+          </Field>
+        </div>
+        <Field
+          label="Link de Google Maps"
+          error={errors.mapsUrl?.message}
+          hint={checking ? 'Buscando el punto del link…' : undefined}
+        >
           <Input
-            {...register('address')}
-            placeholder="Calle, número, colonia"
-            className={cn(CONTROL_CLASS, 'bg-bg-base')}
-          />
-        </Field>
-        <Field label="Link de Google Maps" error={errors.mapsUrl?.message}>
-          <Input
-            {...register('mapsUrl')}
-            type="url"
+            {...register('mapsUrl', {
+              onChange: () => setLinkNote(null),
+              onBlur: (e: React.FocusEvent<HTMLInputElement>) => void normalizeLink(e.target.value),
+            })}
             inputMode="url"
-            placeholder="https://maps.app.goo.gl/…"
+            placeholder="https://maps.app.goo.gl/… o 20.9670, -89.6237"
             className={cn(CONTROL_CLASS, 'bg-bg-base')}
             aria-invalid={Boolean(errors.mapsUrl)}
           />
+          {linkNote && (
+            <p
+              className={linkNote.ok ? 'text-success text-sm' : 'text-warning-text text-sm'}
+              role={linkNote.ok ? undefined : 'alert'}
+            >
+              {linkNote.text}
+            </p>
+          )}
         </Field>
+        <div className="space-y-2">
+          <GoogleMapEmbed
+            place={place}
+            settleMs={800}
+            title="Vista previa en Google Maps"
+            empty="Escribe la dirección o pega el link de Maps para ver el mapa."
+          />
+          {place && (
+            <p className="text-text-tertiary flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+              <span>
+                {place.exact
+                  ? 'Punto exacto del link de Maps.'
+                  : 'Aproximado por la dirección; pega el link de Maps para fijar el punto.'}
+              </span>
+              <a
+                href={googleMapsSearchUrl(place)}
+                target="_blank"
+                rel="noreferrer"
+                className="text-link focus-visible:shadow-focus inline-flex items-center gap-1 rounded-sm outline-none hover:underline"
+              >
+                <ExternalLink className="size-3.5" strokeWidth={1.5} />
+                Abrir en Google Maps
+              </a>
+            </p>
+          )}
+        </div>
       </FormCard>
 
       <FormCard icon={HandCoins} title="Condiciones" hint="Crédito y datos fiscales">

@@ -62,6 +62,7 @@ export function CustomerAddressesTab({
       customerId,
       label: a.label,
       address: a.address ?? '',
+      postalCode: a.postalCode ?? '',
       references: a.references ?? '',
       location: a.location ?? '',
       zoneId: a.zone?.id ?? '',
@@ -114,6 +115,12 @@ export function CustomerAddressesTab({
                   </span>
                   <span className="text-text-secondary block text-sm">
                     {a.address ?? 'Solo ubicación en Maps'}
+                    {a.postalCode && (
+                      <span className="text-text-tertiary tabular-nums">
+                        {' '}
+                        · C.P. {a.postalCode}
+                      </span>
+                    )}
                   </span>
                   {a.references && (
                     <span className="text-text-tertiary block text-xs">{a.references}</span>

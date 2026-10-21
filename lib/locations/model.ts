@@ -114,6 +114,43 @@ export function pointToMapsUrl(point: Coordinates): string {
   return `https://www.google.com/maps?q=${point.lat.toFixed(6)},${point.lng.toFixed(6)}`;
 }
 
+/**
+ * Lo que se le pide a Google Maps para dibujar un lugar: el punto exacto si lo
+ * hay; si no, la dirección escrita con su código postal (aproximada). Un código
+ * solo, sin calle, enseña su colonia.
+ */
+export type MapsPlace = { query: string; zoom: number; exact: boolean };
+
+export function mapsPlace({
+  point,
+  address,
+  postalCode,
+}: {
+  point: Coordinates | null;
+  address?: string | null;
+  postalCode?: string | null;
+}): MapsPlace | null {
+  if (point)
+    return { query: `${point.lat.toFixed(6)},${point.lng.toFixed(6)}`, zoom: 17, exact: true };
+  const street = address?.trim() ?? '';
+  const hasStreet = street.length >= 4;
+  const code = postalCode?.trim() ?? '';
+  const hasCode = /^\d{5}$/.test(code);
+  if (!hasStreet && !hasCode) return null;
+  const parts = [hasStreet ? street : '', hasCode ? code : '', 'México'].filter(Boolean);
+  return { query: parts.join(', '), zoom: hasStreet ? 16 : 14, exact: false };
+}
+
+/** El mapa de Google Maps para un `<iframe>` (embebido sin llave de API). */
+export function googleMapsEmbedUrl(place: MapsPlace): string {
+  return `https://www.google.com/maps?q=${encodeURIComponent(place.query)}&z=${place.zoom}&hl=es&output=embed`;
+}
+
+/** El mismo lugar en Google Maps (pestaña nueva o la app del teléfono). */
+export function googleMapsSearchUrl(place: MapsPlace): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.query)}`;
+}
+
 /** Navegación paso a paso hacia el punto. */
 export function directionsUrl(point: Coordinates): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${point.lat.toFixed(6)},${point.lng.toFixed(6)}&travelmode=driving`;
