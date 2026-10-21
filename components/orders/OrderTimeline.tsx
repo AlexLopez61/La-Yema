@@ -23,7 +23,14 @@ const ICON: Record<TimelineKind, LucideIcon> = {
  * reciente arriba. Junta la cotización y todas sus ventas, incluidas las
  * canceladas.
  */
-export function OrderTimeline({ events }: { events: TimelineEvent[] }) {
+export function OrderTimeline({
+  events,
+  onDeliveryFolio = null,
+}: {
+  events: TimelineEvent[];
+  /** Folio de la venta vigente si se cobra contra entrega. */
+  onDeliveryFolio?: string | null;
+}) {
   const shown = collapseTimeline(events);
   return (
     <PanelSubCard title="Historial">
@@ -36,7 +43,7 @@ export function OrderTimeline({ events }: { events: TimelineEvent[] }) {
             className="bg-border absolute top-3.5 bottom-3.5 left-3.5 w-px -translate-x-1/2"
           />
           {shown.map((event, index) => {
-            const { title, detail, kind } = describeEvent(event);
+            const { title, detail, kind } = describeEvent(event, onDeliveryFolio);
             const Icon = ICON[kind];
             return (
               <li key={`${event.at}-${index}`} className="relative flex gap-3">

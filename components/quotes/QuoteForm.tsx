@@ -4,9 +4,9 @@
  * M7 · La nota: una sola captura para cotizar y vender. Toda venta nace de una
  * cotización confirmada. Cliente · Productos · Entrega · Pago · Resumen, y en
  * «Pago» se decide: sin elegir cómo paga se guarda como cotización (no
- * descuenta inventario ni genera cobros); al elegir Ya pagó · Pago pendiente ·
- * En fechas se confirma la venta en el mismo paso (`confirm_note`: guarda la
- * cotización y la convierte en una sola transacción). Con `ventas.crear` pero
+ * descuenta inventario ni genera cobros); al elegir De contado · A crédito se
+ * confirma la venta en el mismo paso (`confirm_note`: guarda la cotización y
+ * la convierte en una sola transacción). Con `ventas.crear` pero
  * sin poder guardar cotizaciones, elegir cómo paga es obligatorio. También
  * edita (y confirma) una cotización guardada y duplica una (`?desde=`).
  * Desviación del molde, igual que Nueva compra: sin tiles de pasos, porque se
@@ -453,7 +453,13 @@ export function QuoteForm({
       : null;
 
   const credit = customerId ? noteOptions.credit[customerId] : undefined;
-  const payment = useSalePayment({ total: totals.total, today, credit, canExceedCredit });
+  const payment = useSalePayment({
+    total: totals.total,
+    today,
+    credit,
+    canExceedCredit,
+    toDeliver: delivery.kind === 'domicilio',
+  });
   // Elegir cómo paga confirma la venta; sin poder cotizar, siempre se confirma.
   const confirming = canSell && (payment.payMode !== '' || !canSaveQuote);
 
@@ -714,7 +720,7 @@ export function QuoteForm({
                   {credit.overdueDays === 1 ? 'día' : 'días'}).{' '}
                   {canExceedCredit
                     ? 'Si le dejas saldo tendrás que confirmarlo.'
-                    : 'Solo se le puede vender pagando completo.'}
+                    : 'Solo se le puede vender cobrando en el momento.'}
                 </p>
               </div>
             )}

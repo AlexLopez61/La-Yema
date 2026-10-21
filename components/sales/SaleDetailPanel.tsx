@@ -7,10 +7,12 @@
  * (`cobranza.registrar_abono`), si no «Editar» (`ventas.modificar`). «Cancelar
  * venta» aparece con `ventas.cancelar` aunque haya pagos: el modal explica si
  * el cobro se anula o se devuelve. Los pagos anulados se muestran tachados y
- * las devoluciones con signo negativo. Las ventas a crédito muestran su plan
- * de pagos (completos, a medias y atrasados) y, con `ventas.modificar`,
- * «Reprogramar». Las de domicilio muestran su entrega (camioneta, fecha,
- * dirección) y, con `entregas.marcar`, «Marcar entregada».
+ * las devoluciones con signo negativo. Las ventas a crédito muestran cuándo
+ * vencen (las contra entrega, que se cobran al entregar) y, con
+ * `ventas.modificar`, «Cambiar vencimiento» en el menú; las de antes del
+ * 14/10/2026 con un plan de varias fechas lo siguen mostrando. Las de
+ * domicilio muestran su entrega (camioneta, fecha, dirección) y, con
+ * `entregas.marcar`, «Marcar entregada».
  */
 
 import * as React from 'react';
@@ -30,7 +32,7 @@ import {
   Undo2,
 } from 'lucide-react';
 
-import { RescheduleModal } from '@/components/sales/RescheduleModal';
+import { creditLimitDate, DueDateModal } from '@/components/sales/DueDateModal';
 import { IconCircle } from '@/components/shared/DetailCard';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
 import {
@@ -57,10 +59,12 @@ import { setSaleDeliveredAction } from '@/lib/sales/actions';
 import {
   DELIVERY_STATUS_LABEL,
   PAYMENT_KIND_LABEL,
+  pendingPaymentLabel,
   planProgress,
   refundedAmount,
   SALE_PAYMENT_STATUS_LABEL,
   SALE_PAYMENT_STATUS_TONE,
+  type PlanProgress,
   type SaleRow,
 } from '@/lib/sales/model';
 
@@ -94,7 +98,7 @@ export function SaleDetailPanel({
   const router = useRouter();
   const permissions = usePermissions();
   const canSeeQuotes = permissions.has('cotizaciones.ver');
-  const [rescheduling, setRescheduling] = React.useState(false);
+  const [changingDue, setChangingDue] = React.useState(false);
   const [marking, setMarking] = React.useState(false);
   const toDeliver = sale.delivery.kind === 'domicilio';
   const canMark = sale.status === 'activa' && toDeliver && permissions.has('entregas.marcar');
@@ -117,10 +121,16 @@ export function SaleDetailPanel({
   const cancellable = active && canCancel;
   const refunded = refundedAmount(sale.payments);
   const plan = planProgress(sale, today);
-  const hasPlan = sale.paymentMethod === 'credito' && plan.count > 0;
+  // Plan de varias fechas: solo ventas de antes del 14/10/2026.
+  const oldPlan = sale.paymentMethod === 'credito' && plan.count > 1;
   const overdue = active && sale.balance > 0 && plan.overdueAmount > 0;
-  const canReschedule =
-    hasPlan && active && sale.balance > 0 && permissions.has('ventas.modificar');
+  // Sin permiso de exceder crédito, la fecha nueva no pasa de sus días de crédito.
+  const canChangeDue =
+    active &&
+    sale.paymentMethod === 'credito' &&
+    sale.balance > 0 &&
+    permissions.has('ventas.modificar') &&
+    (permissions.has('ventas.exceder_credito') || creditLimitDate(sale) >= today);
   const editHref = `/ventas/${sale.id}/editar` as Route;
 
   const menu: React.ReactNode[] = [];
@@ -141,6 +151,14 @@ export function SaleDetailPanel({
           <FileText />
           Cotización {sale.quote.folio} (PDF)
         </a>
+      </DropdownMenuItem>,
+    );
+  }
+  if (canChangeDue) {
+    menu.push(
+      <DropdownMenuItem key="due" onSelect={() => setChangingDue(true)}>
+        <CalendarClock />
+        Cambiar vencimiento
       </DropdownMenuItem>,
     );
   }
@@ -167,6 +185,7 @@ export function SaleDetailPanel({
   ) : null;
 
   const tone = active ? SALE_PAYMENT_STATUS_TONE[sale.paymentStatus] : 'neutral';
+  const due = active && sale.balance > 0 && plan.nextDueDate ? dueField(sale, plan, overdue) : null;
 
   return (
     <DetailPanelFrame
@@ -198,9 +217,9 @@ export function SaleDetailPanel({
               )}
               <Badge tone="neutral">
                 {sale.pendingPayment
-                  ? 'Pago pendiente'
-                  : hasPlan
-                    ? `${plan.count} ${plan.count === 1 ? 'pago' : 'pagos'}`
+                  ? pendingPaymentLabel(sale.delivery.kind)
+                  : oldPlan
+                    ? `${plan.count} pagos`
                     : SALE_PAYMENT_METHOD_LABEL[sale.paymentMethod]}
               </Badge>
               {active && toDeliver && sale.delivery.status !== 'entregada' && (
@@ -224,7 +243,7 @@ export function SaleDetailPanel({
                   : 'Venta cancelada: no cuenta en ventas ni en cuentas por cobrar'
                 : sale.balance > 0
                   ? `Pagado ${formatCurrency(sale.paidAmount)} · saldo ${formatCurrency(sale.balance)}${
-                      hasPlan ? ` · ${plan.done}/${plan.count} pagos` : ''
+                      oldPlan ? ` · ${plan.done}/${plan.count} pagos` : ''
                     }`
                   : 'Pagada por completo'
             }
@@ -259,10 +278,10 @@ export function SaleDetailPanel({
                 'Se la llevó'
               )}
             </PanelField>
-            {active && sale.balance > 0 && plan.nextDueDate && (
-              <PanelField label={overdue ? 'Atrasado desde' : 'Próximo pago'}>
+            {due && (
+              <PanelField label={due.label}>
                 <span className={overdue ? 'text-danger-text tabular-nums' : 'tabular-nums'}>
-                  {formatDate(plan.nextDueDate)} · {formatCurrency(plan.nextDueAmount)}
+                  {due.value}
                 </span>
               </PanelField>
             )}
@@ -397,17 +416,8 @@ export function SaleDetailPanel({
         </PanelSubCard>
       )}
 
-      {hasPlan && active && (
-        <PanelSubCard
-          title={`Plan de pagos · ${plan.done}/${plan.count}`}
-          action={
-            canReschedule ? (
-              <PanelLinkAction icon={CalendarClock} onClick={() => setRescheduling(true)}>
-                Reprogramar
-              </PanelLinkAction>
-            ) : undefined
-          }
-        >
+      {oldPlan && active && (
+        <PanelSubCard title={`Plan de pagos · ${plan.done}/${plan.count}`}>
           <ol className="divide-border-subtle -mx-4 -mb-4 divide-y">
             {plan.rows.map((r, i) => (
               <li key={r.seq} className="flex items-start justify-between gap-3 px-4 py-2.5">
@@ -433,9 +443,7 @@ export function SaleDetailPanel({
                           : 'Atrasado'
                         : r.state === 'parcial'
                           ? `Lleva ${formatCurrency(r.covered)}`
-                          : sale.pendingPayment
-                            ? 'Pago pendiente de registrar'
-                            : 'Por pagar'}
+                          : 'Por pagar'}
                   </span>
                 </span>
                 <span
@@ -517,13 +525,39 @@ export function SaleDetailPanel({
         </PanelSubCard>
       )}
       {tail}
-      <RescheduleModal
-        sale={rescheduling ? sale : null}
+      <DueDateModal
+        sale={changingDue ? sale : null}
         today={today}
-        creditDays={sale.customer.creditDays}
-        onOpenChange={setRescheduling}
+        onOpenChange={setChangingDue}
         onSaved={() => router.refresh()}
       />
     </DetailPanelFrame>
   );
+}
+
+/** Cuándo se cobra lo que falta: vencimiento, contra entrega o el siguiente pago de un plan viejo. */
+function dueField(
+  sale: SaleRow,
+  plan: PlanProgress,
+  overdue: boolean,
+): { label: string; value: string } {
+  const next = plan.nextDueDate ? formatDate(plan.nextDueDate) : '';
+  const late = `${plan.daysLate} ${plan.daysLate === 1 ? 'día' : 'días'}`;
+  if (plan.count > 1) {
+    return {
+      label: overdue ? 'Atrasado desde' : 'Próximo pago',
+      value: `${next} · ${formatCurrency(plan.nextDueAmount)}`,
+    };
+  }
+  if (sale.pendingPayment) {
+    return {
+      label: 'Cobro',
+      value: overdue
+        ? `Atrasado · ${late}`
+        : sale.delivery.kind === 'domicilio'
+          ? 'Al entregar'
+          : 'Pendiente',
+    };
+  }
+  return { label: overdue ? 'Venció' : 'Vence', value: overdue ? `${next} · ${late}` : next };
 }

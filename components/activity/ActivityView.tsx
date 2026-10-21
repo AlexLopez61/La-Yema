@@ -90,7 +90,7 @@ const ACTION_LABELS: Record<string, string> = {
   'venta.modificada': 'Venta modificada',
   'venta.cancelada': 'Venta cancelada',
   'cobranza.abono': 'Abono registrado',
-  'cobranza.reprogramada': 'Plan de pagos reprogramado',
+  'cobranza.reprogramada': 'Vencimiento cambiado',
   'ingreso.registrado': 'Ingreso registrado',
   'ingreso.anulado': 'Ingreso anulado',
   'egreso.registrado': 'Egreso registrado',

@@ -21,16 +21,16 @@ import {
   cancelSaleSchema,
   confirmNoteSchema,
   convertQuoteSchema,
+  dueDateSchema,
   paymentSchema,
-  rescheduleSchema,
   saleDeliverySchema,
   saleSchema,
   updateSaleSchema,
   type CancelSaleInput,
   type ConfirmNoteInput,
   type ConvertQuoteInput,
+  type DueDateInput,
   type PaymentInput,
-  type RescheduleInput,
   type SaleDeliveryInput,
   type SaleInput,
   type UpdateSaleInput,
@@ -43,7 +43,7 @@ type RpcError = { message: string; code?: string; details?: string | null };
 
 /**
  * Venta registrada, o el servidor pide confirmar: el cliente tiene pagos
- * atrasados, el saldo rebasa su límite o el plan pasa de sus días de crédito.
+ * atrasados o el saldo rebasa su límite de crédito.
  */
 export type SaleOutcome =
   { status: 'done'; id: string; folio: string; total: number; balance: number } | CreditConfirm;
@@ -55,7 +55,7 @@ const FIELD_BY_ERROR: Record<string, string> = {
   invalid_payment_method: 'paymentMethod',
   invalid_initial_payment: 'initialPayment',
   invalid_initial_method: 'initialPaymentMethod',
-  invalid_schedule: 'schedule',
+  invalid_schedule: 'dueDate',
   vehicle_required: 'vehicleId',
   vehicle_not_found: 'vehicleId',
   invalid_delivery_date: 'deliveryDate',
@@ -64,8 +64,7 @@ const FIELD_BY_ERROR: Record<string, string> = {
   zone_not_found: 'deliveryZoneId',
   invalid_address_label: 'saveAddressLabel',
   invalid_valid_until: 'validUntil',
-  schedule_date_invalid: 'schedule',
-  schedule_total_mismatch: 'schedule',
+  schedule_date_invalid: 'dueDate',
   reschedule_reason_required: 'reason',
   discount_exceeds_subtotal: 'globalDiscount',
   lines_required: 'lines',
@@ -145,7 +144,7 @@ async function saleFailure(
   if (error.message === 'credit_limit_exceeded') {
     const message = `Rebasa el límite de crédito: al cliente le quedan ${formatCurrency(
       Number(detail.available ?? 0),
-    )} y esta venta deja ${formatCurrency(Number(detail.owed ?? 0))} a crédito. Cobra un pago inicial o pide que la autorice alguien con permiso.`;
+    )} y esta venta deja ${formatCurrency(Number(detail.owed ?? 0))} a crédito. Deja un anticipo mayor, véndele de contado o pide que la autorice alguien con permiso.`;
     return fail(message, { paymentMethod: message });
   }
 
@@ -153,22 +152,15 @@ async function saleFailure(
     const days = Number(detail.days ?? 0);
     const message = `El cliente tiene ${formatCurrency(Number(detail.overdue ?? 0))} atrasados (${days} ${
       days === 1 ? 'día' : 'días'
-    }). Véndele de contado o pide que la autorice alguien con permiso.`;
+    }). Cóbrale en el momento o pide que la autorice alguien con permiso.`;
     return fail(message, { paymentMethod: message });
   }
 
   if (error.message === 'credit_terms_exceeded') {
-    const message = `El plan llega a ${Number(detail.days ?? 0)} días y el crédito del cliente es de ${Number(
+    const message = `Esa fecha queda a ${Number(detail.days ?? 0)} días de la venta y el crédito del cliente es de ${Number(
       detail.credit_days ?? 0,
-    )}. Acorta las fechas o pide que la autorice alguien con permiso.`;
-    return fail(message, { schedule: message });
-  }
-
-  if (error.message === 'schedule_total_mismatch') {
-    const message = `Las fechas deben sumar el total de la venta (${formatCurrency(
-      Number(error.details ?? 0),
-    )}).`;
-    return fail(message, { schedule: message });
+    )}. Elige una fecha anterior o pide que lo autorice alguien con permiso.`;
+    return fail(message, { dueDate: message });
   }
 
   if (error.message === 'permission_denied' && error.details === 'ventas.cancelar') {
@@ -247,16 +239,6 @@ function deliveryPayload(v: {
   };
 }
 
-/** Plan del payload: solo a crédito y sin pago pendiente. */
-function schedulePayload(v: {
-  paymentMethod: string;
-  pendingPayment?: boolean;
-  schedule?: { dueDate: string; amount: number }[];
-}) {
-  if (v.paymentMethod !== 'credito' || v.pendingPayment || !v.schedule) return undefined;
-  return v.schedule.map((r) => ({ due_date: r.dueDate, amount: r.amount }));
-}
-
 /** Registra una venta (RPC `register_sale`). */
 export async function registerSaleAction(input: SaleInput): Promise<ActionResult<SaleOutcome>> {
   const auth = await requirePermission('ventas.crear');
@@ -276,7 +258,6 @@ export async function registerSaleAction(input: SaleInput): Promise<ActionResult
       initial_payment: onCredit ? v.initialPayment : 0,
       initial_payment_method: onCredit && v.initialPayment > 0 ? v.initialPaymentMethod : null,
       pending_payment: onCredit && (v.pendingPayment ?? false),
-      schedule: schedulePayload(v),
       ...deliveryPayload(v),
       global_discount: v.globalDiscount,
       notes: v.notes ?? null,
@@ -336,7 +317,6 @@ export async function confirmNoteAction(
       initial_payment: onCredit ? v.initialPayment : 0,
       initial_payment_method: onCredit && v.initialPayment > 0 ? v.initialPaymentMethod : null,
       pending_payment: onCredit && (v.pendingPayment ?? false),
-      schedule: schedulePayload(v),
       allow_over_credit: v.allowOverCredit ?? false,
     } as Json,
   });
@@ -373,7 +353,6 @@ export async function convertQuoteAction(
       initial_payment: onCredit ? v.initialPayment : 0,
       initial_payment_method: onCredit && v.initialPayment > 0 ? v.initialPaymentMethod : null,
       pending_payment: onCredit && (v.pendingPayment ?? false),
-      schedule: schedulePayload(v),
       ...deliveryPayload(v),
       allow_over_credit: v.allowOverCredit ?? false,
     } as Json,
@@ -479,21 +458,33 @@ export async function setSaleDeliveredAction(
   return ok(null);
 }
 
-/** Reprograma el plan de pagos de una venta a crédito (RPC `reschedule_sale`). */
-export async function rescheduleSaleAction(
-  input: RescheduleInput,
-): Promise<ActionResult<{ folio: string; installments: number }>> {
+/**
+ * Cambia el vencimiento de una venta a crédito (RPC `reschedule_sale` con un
+ * solo pago por el total: lo pagado lo sigue cubriendo y el saldo vence en la
+ * fecha nueva). Una venta contra entrega pasa a crédito y deja de cobrarse al
+ * entregar; un plan viejo de varias fechas queda en una sola.
+ */
+export async function changeDueDateAction(
+  input: DueDateInput,
+): Promise<ActionResult<{ folio: string; dueDate: string }>> {
   const auth = await requirePermission('ventas.modificar');
   if (!auth.ok) return auth;
 
-  const parsed = rescheduleSchema.safeParse(input);
+  const parsed = dueDateSchema.safeParse(input);
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
   const v = parsed.data;
 
   const supabase = await createClient();
+  const { data: sale } = await supabase
+    .from('sales')
+    .select('total')
+    .eq('id', v.saleId)
+    .maybeSingle();
+  if (!sale) return fail('La venta no existe.');
+
   const { data, error } = await supabase.rpc('reschedule_sale', {
     p_sale_id: v.saleId,
-    p_schedule: v.schedule.map((r) => ({ due_date: r.dueDate, amount: r.amount })) as Json,
+    p_schedule: [{ due_date: v.dueDate, amount: Number(sale.total) }] as Json,
     p_reason: v.reason,
   });
   if (error) return saleFailure(supabase, error);
@@ -503,7 +494,7 @@ export async function rescheduleSaleAction(
       ? (data as Record<string, Json | undefined>)
       : {};
   revalidateSales();
-  return ok({ folio: String(raw.folio ?? ''), installments: Number(raw.installments ?? 0) });
+  return ok({ folio: String(raw.folio ?? ''), dueDate: String(raw.due_date ?? v.dueDate) });
 }
 
 /** Abono a una venta a crédito (RPC `register_payment`). */

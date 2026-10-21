@@ -235,7 +235,7 @@ export function nextStop(stops: DeliveryStop[]): DeliveryStop | null {
   );
 }
 
-/** ¿Se cobra al entregar? Pago pendiente o saldo de una venta que no es a crédito. */
+/** ¿Se cobra al entregar? Contra entrega (`pendingPayment`) o saldo de una venta que no es a crédito. */
 export function collectsOnDelivery(stop: DeliveryStop): boolean {
   return stop.balance > 0 && (stop.pendingPayment || stop.paymentMethod !== 'credito');
 }

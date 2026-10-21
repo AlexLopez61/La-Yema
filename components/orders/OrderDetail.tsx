@@ -106,7 +106,9 @@ export function OrderDetail({
 
   const { sale, quote, timeline } = current.detail;
   const lead = <OrderProgress order={order} today={today} />;
-  const tail = <OrderTimeline events={timeline} />;
+  const tail = (
+    <OrderTimeline events={timeline} onDeliveryFolio={sale?.pendingPayment ? sale.folio : null} />
+  );
 
   if (sale) {
     return (

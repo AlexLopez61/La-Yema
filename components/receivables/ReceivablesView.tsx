@@ -5,9 +5,11 @@
  * clicables que filtran la bandeja (por cobrar · vencido · clientes con
  * adeudo); el encabezado de la tabla es el `TableToolbar` compartido, con
  * buscador F y vista Con saldo · Atrasadas · Pagadas.
- * Cada fila es una venta a crédito con su plan: pagos completos («1/2»), el
- * próximo pago y, si una fecha pasó sin cubrirse, el atraso. «Registrar
- * abono» abre el drawer M6, usable en el celular.
+ * Cada fila es una venta a crédito con su vencimiento (o «Al entregar» si es
+ * contra entrega) y, si ya pasó sin cubrirse, los días de atraso; se liquida
+ * con abonos. Las de antes del 14/10/2026 con un plan de varias fechas
+ * muestran su siguiente pago. «Registrar abono» abre el drawer M6, usable en
+ * el celular.
  */
 
 import * as React from 'react';
@@ -33,6 +35,7 @@ import { Button } from '@/components/ui/button';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import {
+  pendingPaymentLabel,
   RECEIVABLE_STATUS_LABEL,
   RECEIVABLE_STATUS_TONE,
   planProgress,
@@ -46,7 +49,7 @@ import { cn } from '@/lib/utils';
 type Vista = 'saldo' | 'vencidas' | 'pagadas';
 
 const GRID_FULL =
-  'grid-cols-[minmax(0,1fr)_116px] md:grid-cols-[minmax(0,1.4fr)_112px_56px_minmax(176px,1fr)_116px] xl:grid-cols-[minmax(0,1.6fr)_112px_56px_208px_116px_116px]';
+  'grid-cols-[minmax(0,1fr)_116px] md:grid-cols-[minmax(0,1.4fr)_112px_minmax(176px,1fr)_116px] xl:grid-cols-[minmax(0,1.6fr)_112px_208px_116px_116px]';
 const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_116px]';
 
 const DOT: Record<'warning' | 'info' | 'success' | 'danger', [string, string]> = {
@@ -77,8 +80,6 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
       plan,
       status: receivableStatusOf(sale, today) as ReceivableStatus,
       late: plan.daysLate,
-      /** Número del primer pago atrasado (1-based), 0 si ninguno. */
-      latePayment: plan.rows.findIndex((r) => r.state === 'atrasado') + 1,
     };
   });
 
@@ -159,7 +160,7 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
           detail={
             overdueRows.length === 0
               ? 'Nada atrasado'
-              : `${overdueRows.length} ${overdueRows.length === 1 ? 'venta con pagos atrasados' : 'ventas con pagos atrasados'}`
+              : `${overdueRows.length} ${overdueRows.length === 1 ? 'venta atrasada' : 'ventas atrasadas'}`
           }
           onClick={() => setVistaParam('vencidas')}
           active={vista === 'vencidas'}
@@ -200,8 +201,7 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
 
             <div className={cn(TABLE_HEAD_CLASS, grid)}>
               <span className="h-5 leading-5">Cliente</span>
-              <span className={cn('h-5 leading-5', secondaryMd)}>Próximo pago</span>
-              <span className={cn('h-5 leading-5', secondaryMd)}>Pagos</span>
+              <span className={cn('h-5 leading-5', secondaryMd)}>Vence</span>
               <span className={cn('h-5 leading-5', secondaryMd)}>Estado</span>
               <span className={cn('h-5 text-right leading-5', secondaryXl)}>Pagado</span>
               <span className="h-5 text-right leading-5">Saldo</span>
@@ -226,7 +226,7 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
                 }
                 description={
                   vista === 'vencidas' && !needle
-                    ? 'Ningún pago programado se ha pasado de su fecha.'
+                    ? 'Ninguna venta se ha pasado de su vencimiento.'
                     : hasFilters
                       ? 'Prueba con otra búsqueda o cambia la vista.'
                       : 'Las ventas a crédito aparecen aquí hasta que se liquidan.'
@@ -244,9 +244,18 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
                 }
               />
             ) : (
-              filtered.map(({ sale, plan, status, late, latePayment }, i) => {
+              filtered.map(({ sale, plan, status, late }, i) => {
                 const isSelected = sale.id === selected?.id;
                 const [dot, text] = DOT[RECEIVABLE_STATUS_TONE[status]];
+                const lateText = `${late} ${late === 1 ? 'día' : 'días'}`;
+                // Contra entrega (o un pago pendiente de antes): «Al entregar» en vez de fecha.
+                const onDelivery = sale.pendingPayment && sale.balance > 0;
+                const statusText =
+                  late > 0
+                    ? `Atrasado · ${lateText}`
+                    : onDelivery
+                      ? pendingPaymentLabel(sale.delivery.kind)
+                      : RECEIVABLE_STATUS_LABEL[status];
                 return (
                   <button
                     key={sale.id}
@@ -266,19 +275,18 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
                           <span className="tabular-nums">{sale.folio}</span> · venta del{' '}
                           {formatDate(sale.date)}
                           <span className={open ? '' : 'md:hidden'}>
-                            {' '}
-                            · {plan.done}/{plan.count} pagos ·{' '}
-                            {late > 0
-                              ? `${late} ${late === 1 ? 'día' : 'días'} de atraso`
-                              : sale.pendingPayment && sale.balance > 0
-                                ? 'pago pendiente'
-                                : RECEIVABLE_STATUS_LABEL[status].toLowerCase()}
+                            {plan.count > 1 && ` · ${plan.done}/${plan.count} pagos`} ·{' '}
+                            {late > 0 ? `${lateText} de atraso` : statusText.toLowerCase()}
                           </span>
                         </span>
                       </span>
                     </span>
                     <span className={cn('tabular-nums', secondaryMd)}>
-                      {sale.balance > 0 && plan.nextDueDate ? (
+                      {onDelivery && late === 0 ? (
+                        <span className="text-text-secondary block text-sm">
+                          {sale.delivery.kind === 'domicilio' ? 'Al entregar' : 'Hoy'}
+                        </span>
+                      ) : sale.balance > 0 && plan.nextDueDate ? (
                         <>
                           <span
                             className={cn(
@@ -288,28 +296,20 @@ export function ReceivablesView({ sales, today }: { sales: SaleRow[]; today: str
                           >
                             {formatDate(plan.nextDueDate)}
                           </span>
-                          <span className="text-text-tertiary block text-xs">
-                            {formatCurrency(plan.nextDueAmount)}
-                          </span>
+                          {plan.count > 1 && (
+                            <span className="text-text-tertiary block text-xs">
+                              {formatCurrency(plan.nextDueAmount)}
+                            </span>
+                          )}
                         </>
                       ) : (
                         <span className="text-text-tertiary text-sm">—</span>
                       )}
                     </span>
-                    <span
-                      className={cn('text-text-secondary text-sm tabular-nums', secondaryMd)}
-                      aria-label={`${plan.done} de ${plan.count} pagos completos`}
-                    >
-                      {plan.done}/{plan.count}
-                    </span>
                     <span className={secondaryMd}>
                       <span className={cn('inline-flex items-center gap-1.5 text-xs', text)}>
                         <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', dot)} />
-                        {late > 0
-                          ? `Atrasado · pago ${latePayment} de ${plan.count} · ${late} ${late === 1 ? 'día' : 'días'}`
-                          : sale.pendingPayment && sale.balance > 0
-                            ? 'Pago pendiente'
-                            : RECEIVABLE_STATUS_LABEL[status]}
+                        {statusText}
                       </span>
                     </span>
                     <span

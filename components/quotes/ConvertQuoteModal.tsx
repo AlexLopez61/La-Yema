@@ -4,10 +4,11 @@
  * M8 · Confirmar una cotización guardada como venta: `NajaModal` md con dos
  * `StepCard` (Entrega · Pago). La venta respeta los precios cotizados y sale
  * de la bodega. La entrega llega con la que se capturó en la nota (cómo,
- * camioneta, fecha y dirección) y el pago es el mismo de la nota: Ya pagó ·
- * Pago pendiente · En fechas, sin nada preseleccionado, y el botón nombra lo
- * que pasa con el dinero. Si el cliente tiene atrasos o rebasa su crédito, el
- * servidor bloquea o pide confirmar (`ventas.exceder_credito`).
+ * camioneta, fecha y dirección) y el pago es el mismo de la nota: De contado
+ * (contra entrega si va a domicilio) · A crédito, sin nada preseleccionado, y
+ * el botón nombra lo que pasa con el dinero. Si el cliente tiene atrasos o
+ * rebasa su crédito, el servidor bloquea o pide confirmar
+ * (`ventas.exceder_credito`).
  */
 
 import * as React from 'react';
@@ -176,6 +177,7 @@ function ConvertForm({
     today: todayIso,
     credit,
     canExceedCredit,
+    toDeliver: delivery.kind === 'domicilio',
   });
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
   // La confirmación de crédito vale solo para el pago con el que se pidió.
@@ -296,7 +298,7 @@ function ConvertForm({
       </StepCard>
 
       <StepCard step={2} title="Pago" hint="Nada viene marcado de antemano">
-        <SalePaymentFields payment={payment} stacked />
+        <SalePaymentFields payment={payment} />
       </StepCard>
 
       {activeConfirm && (

@@ -15,7 +15,7 @@ import {
   type QuoteStatus,
   type SalePaymentMethod,
 } from '@/lib/quotes/model';
-import type { DeliveryKind, DeliveryStatus } from '@/lib/sales/model';
+import { pendingPaymentLabel, type DeliveryKind, type DeliveryStatus } from '@/lib/sales/model';
 
 /** Etapa del pedido (columna `stage` de la vista). */
 export type OrderStage =
@@ -245,7 +245,9 @@ export function paymentPill(o: OrderRow): OrderPill | null {
       tone: 'danger',
     };
   }
-  if (o.sale.pendingPayment) return { label: 'Pago pendiente', tone: 'warning' };
+  if (o.sale.pendingPayment) {
+    return { label: pendingPaymentLabel(o.delivery.kind ?? 'mostrador'), tone: 'warning' };
+  }
   if (o.paidAmount > 0) return { label: 'Parcial', tone: 'info' };
   return { label: 'Por cobrar', tone: 'neutral' };
 }
@@ -339,13 +341,17 @@ export function nextStep(o: OrderRow, today: string): string | null {
             ? 'se entrega hoy'
             : `se entrega el ${shortDate(o.delivery.date)}`
         : 'falta entregarlo';
-      return `Entregar: ${when}${o.delivery.vehicleName ? ` en ${o.delivery.vehicleName}` : ''}.`;
+      const what =
+        o.sale?.pendingPayment && o.balance > 0
+          ? `Entregar y cobrar ${formatCurrency(o.balance)}`
+          : 'Entregar';
+      return `${what}: ${when}${o.delivery.vehicleName ? ` en ${o.delivery.vehicleName}` : ''}.`;
     }
     case 'por_cobrar':
       return o.overdueAmount > 0
         ? `Cobrar ${formatCurrency(o.overdueAmount)} atrasados.`
-        : o.nextDueDate
-          ? `Cobrar ${formatCurrency(o.balance)}; el próximo pago vence el ${shortDate(o.nextDueDate)}.`
+        : o.nextDueDate && !o.sale?.pendingPayment
+          ? `Cobrar ${formatCurrency(o.balance)}; vence el ${shortDate(o.nextDueDate)}.`
           : `Cobrar ${formatCurrency(o.balance)}.`;
     default:
       return null;
@@ -371,7 +377,11 @@ const money = (value: unknown) =>
 const text = (value: unknown) => (typeof value === 'string' && value ? value : null);
 
 /** Título, detalle y tipo de cada evento de `order_timeline`. */
-export function describeEvent(e: TimelineEvent): {
+export function describeEvent(
+  e: TimelineEvent,
+  /** Folio de la venta contra entrega: en la bitácora llega como `credito`. */
+  onDeliveryFolio: string | null = null,
+): {
   title: string;
   detail: string | null;
   kind: TimelineKind;
@@ -409,15 +419,18 @@ export function describeEvent(e: TimelineEvent): {
       return { title: 'Cotización reabierta', detail: null, kind: 'quote' };
     case 'venta.registrada': {
       const method = text(m.payment_method) as SalePaymentMethod | null;
+      const onDelivery = onDeliveryFolio !== null && text(m.folio) === onDeliveryFolio;
       return {
         title: `Venta ${text(m.folio) ?? ''} registrada`,
         detail:
           [
             money(m.total),
-            method && method in SALE_PAYMENT_METHOD_LABEL
-              ? SALE_PAYMENT_METHOD_LABEL[method].toLowerCase()
-              : null,
-            m.delivery_kind === 'domicilio' ? 'a domicilio' : null,
+            onDelivery
+              ? 'contra entrega'
+              : method && method in SALE_PAYMENT_METHOD_LABEL
+                ? SALE_PAYMENT_METHOD_LABEL[method].toLowerCase()
+                : null,
+            m.delivery_kind === 'domicilio' && !onDelivery ? 'a domicilio' : null,
           ]
             .filter(Boolean)
             .join(' · ') || null,
@@ -440,7 +453,14 @@ export function describeEvent(e: TimelineEvent): {
         kind: 'problem',
       };
     case 'cobranza.reprogramada':
-      return { title: 'Plan de pagos reprogramado', detail: text(m.reason), kind: 'payment' };
+      return {
+        title:
+          m.installments === 1 && text(m.due_date)
+            ? `Vencimiento cambiado al ${shortDate(String(m.due_date))}`
+            : 'Plan de pagos reprogramado',
+        detail: text(m.reason),
+        kind: 'payment',
+      };
     case 'cobranza.abono':
       return {
         title: `Abono de ${money(m.amount) ?? ''}`,

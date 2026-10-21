@@ -26,6 +26,14 @@ export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
   no_entregada: 'No entregada',
 };
 
+/**
+ * Nombre de una venta que se dejó por cobrar sin crédito (`pendingPayment`):
+ * contra entrega o, en las de mostrador de antes del 14/10/2026, pago pendiente.
+ */
+export function pendingPaymentLabel(kind: DeliveryKind): string {
+  return kind === 'domicilio' ? 'Contra entrega' : 'Pago pendiente';
+}
+
 /** Cómo se entrega una venta: en mostrador (entregada al registrarla) o a domicilio. */
 export type SaleDelivery = {
   kind: DeliveryKind;
@@ -148,11 +156,17 @@ export type SaleRow = {
   total: number;
   paidAmount: number;
   balance: number;
-  /** Última fecha del plan (ventas a crédito). */
+  /** Vencimiento (ventas a crédito; en un plan viejo de varias fechas, la última). */
   dueDate: string | null;
-  /** Un solo pago por el total, con fecha de la venta, que todavía no se registra. */
+  /**
+   * Contra entrega: no se cobró al vender y el repartidor cobra el total al
+   * entregar. Vence el día de la venta (antes se llamaba «pago pendiente»).
+   */
   pendingPayment: boolean;
-  /** Plan de pagos; vacío en ventas de contado. */
+  /**
+   * Pagos de la venta a crédito: uno, el vencimiento. Las ventas de antes del
+   * 14/10/2026 pueden traer un plan de varias fechas. Vacío en contado.
+   */
   installments: SaleInstallment[];
   /** Retained even when the quote itself is hidden by its read permissions. */
   quoteId: string | null;
@@ -296,13 +310,10 @@ export function creditConfirmText(o: CreditConfirm): string {
     );
   }
   if (o.reasons.includes('terms')) {
-    parts.push(`El plan llega a ${o.days} días y su crédito es de ${o.creditDays}.`);
+    parts.push(`El vencimiento queda a ${o.days} días y su crédito es de ${o.creditDays}.`);
   }
   return parts.join(' ');
 }
-
-/** Renglón del editor de plan de pagos. */
-export type ScheduleDraftRow = { dueDate: string; amount: string };
 
 export type ReceivableRow = {
   saleId: string;

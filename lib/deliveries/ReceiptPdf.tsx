@@ -239,8 +239,9 @@ export function DeliveryReceiptPdf({ receipt }: { receipt: DeliveryReceipt }) {
             {receipt.customer.phone && <Text style={styles.muted}>{receipt.customer.phone}</Text>}
             <Text style={[styles.label, { marginTop: 8 }]}>Forma de pago</Text>
             <Text>
-              {SALE_PAYMENT_METHOD_LABEL[receipt.paymentMethod] ?? receipt.paymentMethod}
-              {receipt.pendingPayment ? ' · pago pendiente' : ''}
+              {receipt.pendingPayment
+                ? 'Contra entrega'
+                : (SALE_PAYMENT_METHOD_LABEL[receipt.paymentMethod] ?? receipt.paymentMethod)}
             </Text>
           </View>
           <View style={styles.col}>

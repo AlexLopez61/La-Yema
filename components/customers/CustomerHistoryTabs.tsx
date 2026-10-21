@@ -233,14 +233,22 @@ export function CustomerDebtsTab({
             title={
               <span className="tabular-nums">
                 {r.nextDueDate
-                  ? `${r.pendingPayment ? 'Pago pendiente del' : 'Próximo pago'} ${formatDate(r.nextDueDate)}`
+                  ? `${
+                      r.pendingPayment
+                        ? 'Por cobrar desde el'
+                        : r.installmentsCount > 1
+                          ? 'Próximo pago'
+                          : r.daysLate > 0
+                            ? 'Venció el'
+                            : 'Vence el'
+                    } ${formatDate(r.nextDueDate)}`
                   : formatDate(r.date)}
               </span>
             }
             sub={
               <>
-                <span className="tabular-nums">{r.folio}</span> · {r.installmentsDone}/
-                {r.installmentsCount} pagos ·{' '}
+                <span className="tabular-nums">{r.folio}</span> ·{' '}
+                {r.installmentsCount > 1 && `${r.installmentsDone}/${r.installmentsCount} pagos · `}
                 {r.daysLate > 0
                   ? `${r.daysLate} ${r.daysLate === 1 ? 'día' : 'días'} de atraso`
                   : RECEIVABLE_STATUS_LABEL[r.status].toLowerCase()}{' '}

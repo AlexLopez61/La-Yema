@@ -55,12 +55,6 @@ function noDuplicateLines(v: { lines: { presentationId: string }[] }, ctx: z.Ref
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha');
 
-/** Plan de pagos: fechas y montos que suman el total (el servidor lo valida). */
-const scheduleSchema = z
-  .array(z.object({ dueDate: isoDate, amount: positiveNumber('Monto') }))
-  .min(1, 'Agrega al menos una fecha')
-  .max(36, 'Máximo 36 pagos');
-
 /** Cómo se entrega: mostrador (se la lleva) o a domicilio con una camioneta. */
 export const deliveryFields = {
   deliveryKind: z.enum(['mostrador', 'domicilio']).optional(),
@@ -106,10 +100,12 @@ const paymentFields = {
   ),
   /** El usuario con `ventas.exceder_credito` confirmó vender sobre el límite. */
   allowOverCredit: z.boolean().optional(),
-  /** Crédito: un solo pago por el total, hoy, que todavía no se registra. */
+  /**
+   * Contra entrega (va con `credito`): nada se cobra al vender y el repartidor
+   * cobra el total al entregar. Sin él, el crédito vence a los días de
+   * crédito del cliente y se liquida con abonos.
+   */
   pendingPayment: z.boolean().optional(),
-  /** Crédito: plan de pagos; sin él, un pago a fecha + días de crédito. */
-  schedule: scheduleSchema.optional(),
 };
 
 function initialPaymentNeedsMethod(
@@ -186,16 +182,17 @@ export const confirmNoteSchema = z
   });
 export type ConfirmNoteInput = z.input<typeof confirmNoteSchema>;
 
-export const rescheduleSchema = z.object({
+/** Nuevo vencimiento de una venta a crédito: una sola fecha para todo el saldo. */
+export const dueDateSchema = z.object({
   saleId: z.uuid(),
-  schedule: scheduleSchema,
+  dueDate: isoDate,
   reason: z
     .string()
     .trim()
-    .min(3, 'Explica por qué se reprograma')
+    .min(3, 'Explica por qué cambia el vencimiento')
     .max(300, 'Máximo 300 caracteres'),
 });
-export type RescheduleInput = z.input<typeof rescheduleSchema>;
+export type DueDateInput = z.input<typeof dueDateSchema>;
 
 export const saleDeliverySchema = z
   .object({ saleId: z.uuid(), ...deliveryFields })

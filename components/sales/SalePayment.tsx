@@ -2,10 +2,17 @@
 
 /**
  * Pago de una venta que se confirma, igual en la nota y en «Confirmar venta»
- * de una cotización guardada: Ya pagó · Pago pendiente · En fechas, sin nada
- * preseleccionado, y el texto del botón nombra lo que pasa con el dinero para
- * que una venta no se registre como pagada por descuido. Con pagos atrasados
- * y sin `ventas.exceder_credito`, solo se ofrece «Ya pagó».
+ * de una cotización guardada: De contado · A crédito, sin nada preseleccionado,
+ * y el texto del botón nombra lo que pasa con el dinero para que una venta no
+ * se registre como pagada por descuido.
+ *
+ * De contado se cobra hoy (efectivo, transferencia o tarjeta) o, si va a
+ * domicilio, contra entrega: queda por cobrar (`pending_payment`) y el
+ * repartidor lo cobra al entregar. A crédito no lleva fechas: vence a los días
+ * de crédito del cliente (lo pone el servidor), se liquida con abonos y puede
+ * dejar un anticipo. Con pagos atrasados y sin `ventas.exceder_credito` solo
+ * se cobra en el momento; sin ese permiso, a un cliente sin crédito
+ * autorizado solo se le vende de contado (el servidor rechazaría el saldo).
  *
  * `useSalePayment` guarda el estado, lo valida y arma el pago del payload;
  * `SalePaymentFields` lo pinta.
@@ -14,12 +21,6 @@
 import * as React from 'react';
 import { HandCoins, TriangleAlert } from 'lucide-react';
 
-import {
-  plusDays,
-  resolveSchedule,
-  ScheduleEditor,
-  scheduleProblem,
-} from '@/components/sales/ScheduleEditor';
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field } from '@/components/shared/SettingsCard';
 import { Input } from '@/components/ui/input';
@@ -29,18 +30,19 @@ import {
   roundMoney,
   type MoneyMethod,
 } from '@/lib/finance/money';
-import { formatCurrency } from '@/lib/i18n/formatters';
-import type { NoteCustomerCredit, ScheduleDraftRow } from '@/lib/sales/model';
+import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import type { NoteCustomerCredit } from '@/lib/sales/model';
+import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 import { cn } from '@/lib/utils';
 
-/** Ya pagó (contado) · pago pendiente (uno, hoy, sin registrar) · en fechas (plan). */
-export type SalePayMode = 'contado' | 'pendiente' | 'plazos';
+/** De contado (hoy o contra entrega) · a crédito (va abonando). */
+export type SalePayMode = 'contado' | 'credito';
+
+/** Cómo se cobra de contado: una forma de pago hoy, o el repartidor al entregar. */
+type CashCharge = MoneyMethod | 'contra_entrega';
 
 export type SalePaymentErrors = Partial<
-  Record<
-    'payMode' | 'paymentMethod' | 'initialPayment' | 'initialPaymentMethod' | 'schedule',
-    string
-  >
+  Record<'payMode' | 'paymentMethod' | 'initialPayment' | 'initialPaymentMethod', string>
 >;
 
 /** El pago en el formato de `confirmNoteAction` y `convertQuoteAction`. */
@@ -49,50 +51,55 @@ export type SalePaymentInput = {
   initialPayment: string;
   initialPaymentMethod: MoneyMethod | '';
   pendingPayment: boolean;
-  schedule?: { dueDate: string; amount: number }[];
 };
+
+const MONEY_OPTIONS = MONEY_METHODS.map((m) => ({ value: m, label: MONEY_METHOD_LABEL[m] }));
 
 export function useSalePayment({
   total,
   today,
   credit,
   canExceedCredit,
+  toDeliver,
 }: {
   total: number;
-  /** Fecha de la venta (hoy): base del plan y fecha mínima. */
+  /** Fecha de la venta (hoy): base del vencimiento. */
   today: string;
   credit: NoteCustomerCredit | undefined;
   canExceedCredit: boolean;
+  /** Va a domicilio: se puede cobrar contra entrega. */
+  toDeliver: boolean;
 }) {
-  const [payMode, setPayMode] = React.useState<SalePayMode | ''>('');
-  const [cashMethod, setCashMethod] = React.useState<MoneyMethod | ''>('');
+  const [chosenMode, setChosenMode] = React.useState<SalePayMode | ''>('');
+  const [chosenCharge, setChosenCharge] = React.useState<CashCharge | ''>('');
   const [initialPayment, setInitialPayment] = React.useState('');
   const [initialMethod, setInitialMethod] = React.useState<MoneyMethod | ''>('');
-  const [scheduleRows, setScheduleRows] = React.useState<ScheduleDraftRow[]>([]);
   const [errors, setErrors] = React.useState<SalePaymentErrors>({});
 
-  // Con atrasos y sin permiso, solo se le vende de contado (regla 12: no se ofrece lo demás).
+  // Regla 12: lo que no se puede hacer no se ofrece.
   const onlyCash = Boolean(credit && credit.overdue > 0 && !canExceedCredit);
-  const onPlan = payMode === 'plazos';
-  const initial = onPlan ? Math.max(Number(initialPayment) || 0, 0) : 0;
-  const owed =
-    payMode === 'contado' || payMode === '' ? 0 : roundMoney(Math.max(total - initial, 0));
-  const chargedNow = payMode === 'contado' ? total : initial;
+  const noCredit = Boolean(credit && credit.limit <= 0 && !canExceedCredit);
+  const creditAllowed = !onlyCash && !noCredit;
+  const canCollectOnDelivery = toDeliver && !onlyCash;
+  // Lo elegido que dejó de aplicar (otro cliente, otra entrega) cuenta como no elegido.
+  const payMode = chosenMode === 'credito' && !creditAllowed ? '' : chosenMode;
+  const cashCharge = chosenCharge === 'contra_entrega' && !canCollectOnDelivery ? '' : chosenCharge;
+  const onCredit = payMode === 'credito';
+  const onDelivery = payMode === 'contado' && cashCharge === 'contra_entrega';
+  const initial = onCredit ? Math.max(Number(initialPayment) || 0, 0) : 0;
+  const owed = onCredit ? roundMoney(Math.max(total - initial, 0)) : onDelivery ? total : 0;
+  const chargedNow = payMode === 'contado' && !onDelivery ? total : initial;
   const creditAvailable = credit ? roundMoney(credit.limit - credit.balance) : 0;
-  const overCredit = onPlan && credit !== undefined && owed > creditAvailable;
-  const installments = onPlan ? scheduleRows.length + (initial > 0 ? 1 : 0) : 0;
-  const label = saleSubmitLabel({ payMode, cashMethod, total, initial, owed, installments });
+  const overCredit = onCredit && credit !== undefined && owed > creditAvailable;
+  const label = saleSubmitLabel({ payMode, cashCharge, total, initial, owed });
 
   function choose(next: SalePayMode) {
-    setPayMode(next);
+    setChosenMode(next);
     setErrors({});
-    if (next === 'plazos' && scheduleRows.length === 0) {
-      setScheduleRows([{ dueDate: plusDays(today, credit?.days || 7), amount: '' }]);
-    }
   }
 
   function clear() {
-    setPayMode('');
+    setChosenMode('');
     setErrors({});
   }
 
@@ -100,23 +107,25 @@ export function useSalePayment({
     setErrors((e) => ({ ...e, [key]: undefined }));
   }
 
+  function setCashCharge(next: CashCharge) {
+    setChosenCharge(next);
+    clearError('paymentMethod');
+  }
+
   /** Revisa el pago, pinta los errores y devuelve si está completo. */
   function validate(): boolean {
     const next: SalePaymentErrors = {};
-    if (!payMode) next.payMode = 'Elige si ya pagó, si queda pendiente o si paga en fechas';
-    else if (onlyCash && payMode !== 'contado') {
-      next.payMode = 'Tiene pagos atrasados: por ahora solo se le vende pagando completo';
+    if (!payMode) {
+      next.payMode = creditAllowed
+        ? 'Elige si paga de contado o a crédito'
+        : 'Elige «De contado» para confirmar la venta';
     }
-    if (payMode === 'contado' && !cashMethod) next.paymentMethod = 'Elige cómo se cobra';
-    if (onPlan && initial >= total && total > 0) {
-      next.initialPayment = 'Si paga todo hoy, elige «Ya pagó»';
+    if (payMode === 'contado' && !cashCharge) next.paymentMethod = 'Elige cómo se cobra';
+    if (onCredit && initial >= total && total > 0) {
+      next.initialPayment = 'Si paga todo hoy, elige «De contado»';
     }
-    if (onPlan && initial > 0 && !initialMethod) {
+    if (onCredit && initial > 0 && !initialMethod) {
       next.initialPaymentMethod = 'Elige cómo se recibió';
-    }
-    if (onPlan && !next.initialPayment) {
-      const problem = scheduleProblem(scheduleRows, owed, today);
-      if (problem) next.schedule = problem;
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -128,22 +137,17 @@ export function useSalePayment({
       payMode: fieldErrors.paymentMethod,
       initialPayment: fieldErrors.initialPayment,
       initialPaymentMethod: fieldErrors.initialPaymentMethod,
-      schedule: fieldErrors.schedule,
     });
   }
 
   function toInput(): SalePaymentInput {
+    // Contra entrega y crédito dejan saldo: para el servidor los dos son `credito`.
+    const now = payMode === 'contado' && cashCharge !== 'contra_entrega' ? cashCharge : '';
     return {
-      paymentMethod: payMode === 'contado' ? (cashMethod as MoneyMethod) : 'credito',
-      initialPayment: onPlan ? initialPayment : '',
-      initialPaymentMethod: onPlan ? initialMethod : '',
-      pendingPayment: payMode === 'pendiente',
-      schedule: onPlan
-        ? [
-            ...(initial > 0 ? [{ dueDate: today, amount: initial }] : []),
-            ...resolveSchedule(scheduleRows, owed),
-          ]
-        : undefined,
+      paymentMethod: now || 'credito',
+      initialPayment: onCredit ? initialPayment : '',
+      initialPaymentMethod: onCredit ? initialMethod : '',
+      pendingPayment: onDelivery,
     };
   }
 
@@ -155,19 +159,20 @@ export function useSalePayment({
     payMode,
     choose,
     clear,
-    cashMethod,
-    setCashMethod,
+    cashCharge,
+    setCashCharge,
     initialPayment,
     setInitialPayment,
     initialMethod,
     setInitialMethod,
-    scheduleRows,
-    setScheduleRows,
     errors,
     clearError,
     setServerErrors,
     onlyCash,
-    onPlan,
+    creditAllowed,
+    canCollectOnDelivery,
+    onCredit,
+    onDelivery,
     initial,
     owed,
     chargedNow,
@@ -187,54 +192,53 @@ export type SalePayment = ReturnType<typeof useSalePayment>;
  */
 function saleSubmitLabel(v: {
   payMode: SalePayMode | '';
-  cashMethod: MoneyMethod | '';
+  cashCharge: CashCharge | '';
   total: number;
   initial: number;
   owed: number;
-  installments: number;
 }): { short: string; long: string } {
   if (v.payMode === 'contado') {
-    const how = v.cashMethod ? ` en ${MONEY_METHOD_LABEL[v.cashMethod].toLowerCase()}` : '';
+    if (v.cashCharge === 'contra_entrega') {
+      return { short: 'Cobrar al entregar', long: `Cobrar ${formatCurrency(v.total)} al entregar` };
+    }
+    const how = v.cashCharge ? ` en ${MONEY_METHOD_LABEL[v.cashCharge].toLowerCase()}` : '';
     const short = `Cobrar ${formatCurrency(v.total)}`;
     return { short, long: `${short}${how}` };
   }
-  if (v.payMode === 'pendiente') {
+  if (v.payMode === 'credito') {
     return {
-      short: 'Dejar pago pendiente',
-      long: `Dejar ${formatCurrency(v.total)} por cobrar`,
+      short: 'Vender a crédito',
+      long:
+        v.initial > 0
+          ? `Recibir ${formatCurrency(v.initial)} y dejar ${formatCurrency(v.owed)} a crédito`
+          : `Dejar ${formatCurrency(v.owed)} a crédito`,
     };
   }
-  if (v.payMode === 'plazos') {
-    const pagos = `${v.installments} ${v.installments === 1 ? 'pago' : 'pagos'}`;
-    if (v.initial > 0) {
-      return {
-        short: `Vender en ${pagos}`,
-        long: `Recibir ${formatCurrency(v.initial)} y dejar ${formatCurrency(v.owed)} por cobrar`,
-      };
-    }
-    return { short: `Vender en ${pagos}`, long: `Vender en ${pagos} · ${formatCurrency(v.total)}` };
-  }
   return { short: 'Confirmar venta', long: 'Confirmar venta' };
+}
+
+function plusDays(iso: string, days: number): string {
+  return toIsoDate(addDays(parseIsoDate(iso), days));
 }
 
 export function SalePaymentFields({
   payment,
   required = true,
-  stacked = false,
 }: {
   payment: SalePayment;
   /** En la nota es opcional: sin elegir se guarda como cotización. */
   required?: boolean;
-  /** Una opción por fila (en un modal no caben tres a lo ancho). */
-  stacked?: boolean;
 }) {
-  const { credit, errors, onPlan, onlyCash, total } = payment;
+  const { credit, errors, total } = payment;
   const initialId = React.useId();
+  const cashOptions: { value: CashCharge; label: string }[] = payment.canCollectOnDelivery
+    ? [...MONEY_OPTIONS, { value: 'contra_entrega', label: 'Contra entrega' }]
+    : MONEY_OPTIONS;
   return (
     <>
       <Field label="¿Cómo paga?" required={required} error={errors.payMode}>
         <div
-          className={cn('grid gap-2', !stacked && 'sm:grid-cols-3')}
+          className="grid gap-2 sm:grid-cols-2"
           role="radiogroup"
           aria-label="Cómo paga"
           aria-invalid={Boolean(errors.payMode)}
@@ -242,72 +246,68 @@ export function SalePaymentFields({
           <PayModeOption
             active={payment.payMode === 'contado'}
             invalid={Boolean(errors.payMode)}
-            title="Ya pagó"
-            description="Se cobra completo hoy."
+            title="De contado"
+            description={
+              payment.canCollectOnDelivery
+                ? 'Paga completo hoy o al recibir.'
+                : 'Paga completo hoy.'
+            }
             onSelect={() => payment.choose('contado')}
           />
-          {!onlyCash && (
-            <>
-              <PayModeOption
-                active={payment.payMode === 'pendiente'}
-                invalid={Boolean(errors.payMode)}
-                title="Pago pendiente"
-                description="Un solo pago hoy que aún no se registra."
-                onSelect={() => payment.choose('pendiente')}
-              />
-              <PayModeOption
-                active={onPlan}
-                invalid={Boolean(errors.payMode)}
-                title="En fechas"
-                description={
-                  credit
-                    ? `Uno o varios pagos · ${credit.days} ${credit.days === 1 ? 'día' : 'días'} de crédito.`
-                    : 'Uno o varios pagos en fechas.'
-                }
-                onSelect={() => payment.choose('plazos')}
-              />
-            </>
+          {payment.creditAllowed && (
+            <PayModeOption
+              active={payment.onCredit}
+              invalid={Boolean(errors.payMode)}
+              title="A crédito"
+              description={
+                credit && credit.limit > 0
+                  ? `Va abonando · ${credit.days} ${credit.days === 1 ? 'día' : 'días'} de crédito.`
+                  : 'Se lleva el producto y va abonando.'
+              }
+              onSelect={() => payment.choose('credito')}
+            />
           )}
         </div>
-        {onlyCash && (
-          <p className="text-text-secondary mt-1.5 text-xs">
-            Tiene pagos atrasados: por ahora solo se le vende pagando completo.
+        {!payment.creditAllowed && (
+          <p className="text-soft-foreground mt-1.5 text-xs">
+            {payment.onlyCash
+              ? 'Tiene pagos atrasados: por ahora solo se le vende cobrando en el momento.'
+              : 'Este cliente no tiene crédito autorizado: solo se le vende de contado.'}
           </p>
         )}
       </Field>
 
       {payment.payMode === 'contado' && (
         <Field label="¿Cómo se cobra?" required error={errors.paymentMethod}>
-          <MethodChips
+          <ChoiceChips
             label="Cómo se cobra"
-            value={payment.cashMethod}
+            options={cashOptions}
+            value={payment.cashCharge}
             invalid={Boolean(errors.paymentMethod)}
-            onChange={(m) => {
-              payment.setCashMethod(m);
-              payment.clearError('paymentMethod');
-            }}
+            onChange={payment.setCashCharge}
           />
         </Field>
       )}
 
-      {payment.payMode === 'pendiente' && (
-        <p className="text-text-secondary flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm">
+      {payment.onDelivery && (
+        <p className="text-soft-foreground flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm">
           <HandCoins className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
           <span>
-            Queda en cuentas por cobrar como pago pendiente por{' '}
-            <span className="text-text-primary font-semibold tabular-nums">
+            El repartidor cobra{' '}
+            <span className="text-foreground font-semibold tabular-nums">
               {formatCurrency(total)}
             </span>{' '}
-            con fecha de hoy. Regístralo cuando llegue el dinero; desde mañana aparece atrasado.
+            al entregar. Mientras tanto queda en cuentas por cobrar.
           </span>
         </p>
       )}
 
-      {onPlan && (
+      {payment.onCredit && (
         <>
+          {credit && <CreditNote payment={payment} credit={credit} />}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Pago de hoy"
+              label="Anticipo"
               htmlFor={initialId}
               hint="Opcional"
               error={errors.initialPayment}
@@ -330,8 +330,9 @@ export function SalePaymentFields({
             </Field>
             {payment.initial > 0 && (
               <Field label="¿Cómo se recibió?" required error={errors.initialPaymentMethod}>
-                <MethodChips
-                  label="Cómo se recibió el pago de hoy"
+                <ChoiceChips
+                  label="Cómo se recibió el anticipo"
+                  options={MONEY_OPTIONS}
                   value={payment.initialMethod}
                   invalid={Boolean(errors.initialPaymentMethod)}
                   onChange={(m) => {
@@ -342,26 +343,13 @@ export function SalePaymentFields({
               </Field>
             )}
           </div>
-          <Field label={payment.initial > 0 ? 'Fechas para el resto' : 'Fechas de pago'} required>
-            <ScheduleEditor
-              rows={payment.scheduleRows}
-              amount={payment.owed}
-              startDate={payment.today}
-              creditDays={credit?.days ?? 0}
-              error={errors.schedule}
-              onChange={(rows) => {
-                payment.setScheduleRows(rows);
-                payment.clearError('schedule');
-              }}
-            />
-          </Field>
-          {credit && <CreditNote payment={payment} credit={credit} />}
         </>
       )}
     </>
   );
 }
 
+/** Vencimiento y crédito del cliente; con el saldo sobre el límite, el aviso. */
 function CreditNote({ payment, credit }: { payment: SalePayment; credit: NoteCustomerCredit }) {
   const { overCredit, owed, creditAvailable, canExceedCredit } = payment;
   return (
@@ -379,20 +367,36 @@ function CreditNote({ payment, credit }: { payment: SalePayment; credit: NoteCus
       ) : (
         <HandCoins className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
       )}
-      <p className="tabular-nums">
+      <div className="min-w-0 space-y-1 tabular-nums">
+        <p className={overCredit ? undefined : 'text-foreground'}>
+          {credit.days > 0 ? (
+            <>
+              Vence el{' '}
+              <span className="font-semibold">
+                {formatDate(plusDays(payment.today, credit.days))}
+              </span>{' '}
+              · {credit.days} {credit.days === 1 ? 'día' : 'días'} de crédito. Se liquida con
+              abonos.
+            </>
+          ) : (
+            'Vence hoy: el cliente no tiene días de crédito. Se liquida con abonos.'
+          )}
+        </p>
         {overCredit && (
-          <>
+          <p>
             {credit.limit <= 0
               ? 'Este cliente no tiene crédito autorizado. '
               : `Rebasa el límite de crédito por ${formatCurrency(roundMoney(owed - Math.max(creditAvailable, 0)))}. `}
             {canExceedCredit
-              ? 'Podrás continuar después de confirmarlo. '
-              : 'Cobra más hoy, déjalo como pago pendiente o pide que la autorice alguien con permiso. '}
-          </>
+              ? 'Podrás continuar después de confirmarlo.'
+              : 'Deja un anticipo mayor, véndele de contado o pide que la autorice alguien con permiso.'}
+          </p>
         )}
-        Límite {formatCurrency(credit.limit)} · debe {formatCurrency(credit.balance)} · disponible{' '}
-        {formatCurrency(Math.max(creditAvailable, 0))}
-      </p>
+        <p className="text-xs">
+          Límite {formatCurrency(credit.limit)} · debe {formatCurrency(credit.balance)} · disponible{' '}
+          {formatCurrency(Math.max(creditAvailable, 0))}
+        </p>
+      </div>
     </div>
   );
 }
@@ -440,16 +444,18 @@ export function PayModeOption({
   );
 }
 
-function MethodChips({
+function ChoiceChips<T extends string>({
   label,
+  options,
   value,
   invalid,
   onChange,
 }: {
   label: string;
-  value: MoneyMethod | '';
+  options: { value: T; label: string }[];
+  value: T | '';
   invalid: boolean;
-  onChange: (method: MoneyMethod) => void;
+  onChange: (value: T) => void;
 }) {
   return (
     <div
@@ -458,21 +464,21 @@ function MethodChips({
       aria-label={label}
       aria-invalid={invalid}
     >
-      {MONEY_METHODS.map((m) => {
-        const active = value === m;
+      {options.map((o) => {
+        const active = value === o.value;
         return (
           <button
-            key={m}
+            key={o.value}
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => onChange(m)}
+            onClick={() => onChange(o.value)}
             className={cn(
               'focus-visible:border-ring/50 focus-visible:shadow-focus h-9 cursor-pointer rounded-md border px-3 text-sm transition-colors outline-none',
               active ? CHIP_ACTIVE : CHIP_IDLE,
             )}
           >
-            {MONEY_METHOD_LABEL[m]}
+            {o.label}
           </button>
         );
       })}
