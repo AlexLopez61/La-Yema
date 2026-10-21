@@ -17,6 +17,7 @@ import {
   type ZoneSales,
   type CustomerTypeSales,
 } from '@/lib/reports/model';
+import { isOrderStage } from '@/lib/orders/model';
 import type { SalePaymentMethod } from '@/lib/quotes/model';
 import { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/types/database';
@@ -297,6 +298,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const inventory = o.inventory ? obj(o.inventory) : null;
   const cash = o.cash ? obj(o.cash) : null;
   const purchases = o.purchases ? obj(o.purchases) : null;
+  const seller = o.seller ? obj(o.seller) : null;
 
   return {
     today: str(o.today),
@@ -318,6 +320,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
             : ('pendiente' as const),
         date: str(s.date),
       })),
+      pendingOrders: num(sales.pending_orders),
     },
     finance: finance && {
       incomeToday: num(finance.income_today),
@@ -359,6 +362,27 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
         total: num(p.total),
         date: str(p.date),
       })),
+    },
+    seller: seller && {
+      monthTotal: num(seller.month_total),
+      monthCount: num(seller.month_count),
+      toConfirm: num(seller.to_confirm),
+      openQuotes: num(seller.open_quotes),
+      toDeliver: num(seller.to_deliver),
+      latest: list(seller.latest).flatMap((l) => {
+        const stage = str(l.stage);
+        if (!isOrderStage(stage)) return [];
+        return [
+          {
+            id: str(l.id),
+            folio: str(l.sale_folio || l.quote_folio),
+            customer: str(l.customer),
+            total: num(l.total),
+            stage,
+            date: str(l.date),
+          },
+        ];
+      }),
     },
   };
 }

@@ -20,6 +20,8 @@ import {
   Boxes,
   CircleAlert,
   CircleCheck,
+  ClipboardPen,
+  FilePen,
   HandCoins,
   PackageMinus,
   Receipt,
@@ -28,6 +30,7 @@ import {
   Tags,
   TrendingDown,
   TrendingUp,
+  Truck,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -46,6 +49,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/formatters';
 import { quickActionsFor } from '@/lib/navigation';
+import { PORTAL_STAGE_LABEL } from '@/lib/portal/model';
 import { unitLabel } from '@/lib/products/model';
 import { SALE_PAYMENT_METHOD_LABEL } from '@/lib/quotes/model';
 import type { DashboardSummary } from '@/lib/reports/model';
@@ -75,16 +79,48 @@ const count = (n: number, one: string, many: string) =>
 export function Cockpit({ summary }: { summary: DashboardSummary }) {
   const router = useRouter();
   const permissions = usePermissions();
-  const { sales, finance, inventory, cash, purchases } = summary;
+  const { sales, finance, inventory, cash, purchases, seller } = summary;
   // En celular estas mismas acciones son la hoja del «+» de `MobileTabBar`:
   // aquí la fila se esconde para no duplicar la primaria (y el azul).
   const actions = quickActionsFor(permissions);
   // La primaria es la primera acción disponible (normalmente «Nueva nota»).
-  const hasBlocks = Boolean(sales || finance || inventory || cash || purchases);
+  const hasBlocks = Boolean(sales || finance || inventory || cash || purchases || seller);
   // Quien ajusta precios es quien puede cerrar un costo pendiente.
   const canAdjustPrices = permissions.has('precios.editar');
+  // Quien confirma ventas es quien atiende los pedidos que mandan los vendedores.
+  const canConfirm = permissions.has('ventas.crear');
 
   const pending: Pending[] = [];
+  if (sales && sales.pendingOrders > 0 && canConfirm) {
+    pending.push({
+      key: 'portal-orders',
+      icon: ClipboardPen,
+      tone: 'info',
+      title: `${count(sales.pendingOrders, 'pedido de vendedor', 'pedidos de vendedores')} por confirmar`,
+      sub: 'El cliente ya dijo que sí: confirma la venta con su forma de pago',
+      href: '/pedidos?vista=confirmar' as Route,
+    });
+  }
+  if (seller && seller.toConfirm > 0) {
+    pending.push({
+      key: 'seller-confirm',
+      icon: ClipboardPen,
+      tone: 'info',
+      title: `${count(seller.toConfirm, 'pedido espera', 'pedidos esperan')} a la oficina`,
+      sub: 'La oficina los confirma con la forma de pago y programa la entrega',
+      href: '/portal/pedidos?vista=confirmar' as Route,
+    });
+  }
+  if (seller && seller.openQuotes > 0) {
+    pending.push({
+      key: 'seller-quotes',
+      icon: FilePen,
+      tone: 'info',
+      title: `${count(seller.openQuotes, 'cotización', 'cotizaciones')} sin respuesta`,
+      sub: 'Llama al cliente y, si dice que sí, mándala como pedido',
+      href: '/portal/pedidos?vista=abiertos' as Route,
+    });
+  }
   if (finance && finance.overdueSales > 0) {
     pending.push({
       key: 'overdue',
@@ -140,18 +176,23 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
 
   // Solo afirma lo que este rol puede ver.
   const clear = [
+    sales && canConfirm && 'sin pedidos de vendedores por confirmar',
+    seller && 'sin pedidos ni cotizaciones pendientes',
     finance && 'sin ventas vencidas',
     inventory && 'inventario por encima de su mínimo',
     purchases && canAdjustPrices && 'costos trasladados a los precios',
     cash && 'corte de hoy cerrado',
   ].filter((x): x is string => Boolean(x));
   const allClear = clear.length ? `${clear.join(', ').replace(/^./, (c) => c.toUpperCase())}.` : '';
-  const hasPending = Boolean(finance || inventory || cash || purchases);
+  const hasPending = Boolean(
+    finance || inventory || cash || purchases || seller || (sales && canConfirm),
+  );
   // Índice de cada lista en el flujo de la rejilla de dos columnas: una card
   // ancha solo cabe si empieza renglón, o sea en índice par.
   const cardsAbove = Number(hasPending) + Number(Boolean(finance));
   const salesCard = cardsAbove;
   const purchasesCard = cardsAbove + Number(Boolean(sales));
+  const sellerCard = purchasesCard + Number(Boolean(purchases));
   const wide = (index: number) => index % 2 === 0 && 'lg:col-span-2';
   const mainUnit = inventory?.units[0];
   const flowMax = finance ? Math.max(finance.incomeMonth, finance.expenseMonth, 1) : 1;
@@ -184,6 +225,41 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:flex md:flex-wrap md:gap-4">
+            {seller && (
+              <>
+                <KpiTile
+                  className={KPI_TILE_CLASS}
+                  label="Vendido en el mes"
+                  icon={Receipt}
+                  value={formatCurrency(seller.monthTotal)}
+                  detail={count(seller.monthCount, 'pedido confirmado', 'pedidos confirmados')}
+                />
+                <KpiTile
+                  className={KPI_TILE_CLASS}
+                  label="Por confirmar"
+                  icon={ClipboardPen}
+                  value={formatNumber(seller.toConfirm)}
+                  detail="Pedidos que espera la oficina"
+                  onClick={() => router.push('/portal/pedidos?vista=confirmar' as Route)}
+                />
+                <KpiTile
+                  className={KPI_TILE_CLASS}
+                  label="Por entregar"
+                  icon={Truck}
+                  value={formatNumber(seller.toDeliver)}
+                  detail="Confirmados que todavía no llegan"
+                  onClick={() => router.push('/portal/pedidos?vista=entregar' as Route)}
+                />
+                <KpiTile
+                  className={KPI_TILE_CLASS}
+                  label="Cotizaciones abiertas"
+                  icon={FilePen}
+                  value={formatNumber(seller.openQuotes)}
+                  detail="Esperan la respuesta del cliente"
+                  onClick={() => router.push('/portal/pedidos?vista=abiertos' as Route)}
+                />
+              </>
+            )}
             {sales && (
               <>
                 <KpiTile
@@ -459,6 +535,64 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
                         }
                       />
                     ))}
+                  </DenseList>
+                )}
+              </DetailCard>
+            )}
+
+            {seller && (
+              <DetailCard className={cn(wide(sellerCard))}>
+                <DetailCardHeader
+                  title="Mis últimos pedidos"
+                  subtitle="Lo más reciente que levantaste"
+                  href={'/portal/pedidos?vista=todos' as Route}
+                  linkLabel="Ver mis pedidos"
+                />
+                {seller.latest.length === 0 ? (
+                  <p className="text-text-tertiary p-5 text-sm">
+                    Todavía no levantas ningún pedido. Empieza con «Nuevo pedido».
+                  </p>
+                ) : (
+                  <DenseList className="pb-1">
+                    {seller.latest.map((o) => {
+                      const closed = o.stage === 'perdida' || o.stage === 'cancelado';
+                      return (
+                        <DenseRow
+                          key={o.id}
+                          lead={
+                            <IconCircle
+                              icon={ClipboardPen}
+                              tone={
+                                o.stage === 'por_cobrar' || o.stage === 'cerrado'
+                                  ? 'success'
+                                  : closed
+                                    ? 'neutral'
+                                    : 'info'
+                              }
+                            />
+                          }
+                          title={o.customer}
+                          sub={
+                            <>
+                              <span className="tabular-nums">{o.folio}</span> · {formatDate(o.date)}
+                              {' · '}
+                              {PORTAL_STAGE_LABEL[o.stage].toLowerCase()}
+                            </>
+                          }
+                          href={`/portal/pedidos?ver=${o.id}` as Route}
+                          right={
+                            <span
+                              className={cn(
+                                'text-sm font-semibold tabular-nums',
+                                closed ? 'text-text-tertiary line-through' : 'text-text-primary',
+                              )}
+                            >
+                              {formatCurrency(o.total)}
+                            </span>
+                          }
+                        />
+                      );
+                    })}
                   </DenseList>
                 )}
               </DetailCard>

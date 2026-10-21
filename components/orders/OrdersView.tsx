@@ -80,8 +80,9 @@ const EMPTY: Record<OrderQueue, { title: string; description: string }> = {
     description: 'Todo lo cotizado ya se confirmó, se entregó y se cobró.',
   },
   confirmar: {
-    title: 'No hay cotizaciones esperando respuesta',
-    description: 'Las que el cliente todavía no confirma aparecen aquí.',
+    title: 'No hay nada por confirmar',
+    description:
+      'Los pedidos que mandan los vendedores y las cotizaciones sin respuesta aparecen aquí.',
   },
   entregar: {
     title: 'No hay entregas pendientes',
@@ -116,6 +117,9 @@ function folios(o: OrderRow): string {
  * estado de la cotización. En coral si algo va atrasado.
  */
 function compactStatus(o: OrderRow, today: string): { text: string; alert: boolean } {
+  if (o.stage === 'pedido') {
+    return { text: `Pedido de ${o.createdByName ?? 'un vendedor'}`, alert: false };
+  }
   if (!o.sale || o.sale.cancelled) return { text: orderPill(o).label, alert: false };
   const pills = [deliveryPill(o, today), paymentPill(o)].filter((p): p is OrderPill => p !== null);
   return {
@@ -479,6 +483,12 @@ export function OrdersView({
                             {' '}
                             · {formatDate(o.date)}
                           </span>
+                          {o.stage === 'pedido' && o.createdByName && (
+                            <span className={open ? 'hidden' : 'hidden lg:inline'}>
+                              {' '}
+                              · de {o.createdByName}
+                            </span>
+                          )}
                         </span>
                         <span
                           className={cn(

@@ -124,6 +124,10 @@ export function ConvertQuoteModal({
           onPending={setPending}
           onConfirming={setConfirming}
           onLabel={setLabel}
+          onDone={() => {
+            setConfirming(false);
+            onOpenChange(false);
+          }}
         />
       )}
     </NajaModal>
@@ -140,6 +144,7 @@ function ConvertForm({
   onPending,
   onConfirming,
   onLabel,
+  onDone,
 }: {
   quote: QuoteRow;
   warehouses: WarehouseRow[];
@@ -151,6 +156,8 @@ function ConvertForm({
   onConfirming: (confirming: boolean) => void;
   /** Texto del botón de confirmar según lo que pasa con el dinero. */
   onLabel: (label: string) => void;
+  /** La venta quedó registrada: el modal se cierra (antes se quedaba abierto encima de la venta). */
+  onDone: () => void;
 }) {
   const router = useRouter();
   const permissions = usePermissions();
@@ -251,6 +258,7 @@ function ConvertForm({
         ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} por cobrar`
         : `Venta ${res.data.folio} cobrada por ${formatCurrency(res.data.total)}`,
     );
+    onDone();
     router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 

@@ -15,11 +15,20 @@ const BAR: Record<StepState, string> = {
  * Avance del pedido en la ficha: Cotizado → Confirmado → Entregado → Cobrado,
  * en tinta (sin azul: no es una acción), con lo que toca hacer. Los problemas
  * (vencida, entrega atrasada, cobro atrasado) van como texto en coral.
+ * `next` reemplaza «Siguiente» (el portal se lo dice al vendedor, no a la oficina).
  */
-export function OrderProgress({ order, today }: { order: OrderRow; today: string }) {
+export function OrderProgress({
+  order,
+  today,
+  next: nextOverride,
+}: {
+  order: OrderRow;
+  today: string;
+  next?: string | null;
+}) {
   const steps = orderSteps(order, today);
   if (!steps) return null;
-  const next = nextStep(order, today);
+  const next = nextOverride === undefined ? nextStep(order, today) : nextOverride;
 
   return (
     <PanelSubCard title="Avance del pedido">

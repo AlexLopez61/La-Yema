@@ -25,8 +25,9 @@ type Crumb = { label: string; href: Route };
 
 /**
  * Breadcrumb de ubicación derivado del pathname contra la navegación
- * (menú principal y secciones de configuración). Se detiene en el primer
- * segmento no resoluble (ids dinámicos), así nunca muestra ids.
+ * (menú principal y secciones de configuración). Solo entran los segmentos
+ * que son un destino del menú, así nunca muestra ids; uno que no lo es se
+ * salta (`/portal` no es destino, `/portal/clientes` sí).
  */
 function crumbsFromPathname(pathname: string): Crumb[] {
   const segments = pathname.split('/').filter(Boolean);
@@ -35,8 +36,7 @@ function crumbsFromPathname(pathname: string): Crumb[] {
   for (const segment of segments) {
     cumulative += `/${segment}`;
     const match = findNavItem(cumulative);
-    if (!match) break;
-    crumbs.push({ label: match.label, href: match.href });
+    if (match) crumbs.push({ label: match.label, href: match.href });
   }
   return crumbs;
 }

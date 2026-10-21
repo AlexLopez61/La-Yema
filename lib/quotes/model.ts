@@ -130,6 +130,8 @@ export type QuoteRow = {
   delivery: QuoteDelivery;
   /** Solo en una perdida. */
   lost: { reason: LostReason; notes: string | null; at: string | null } | null;
+  /** Un vendedor la mandó como pedido desde el portal (el cliente dijo que sí). */
+  orderedAt: string | null;
   notes: string | null;
   publicToken: string;
   /** Venta en la que se convirtió. */

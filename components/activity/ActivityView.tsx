@@ -81,6 +81,7 @@ const ACTION_LABELS: Record<string, string> = {
   'precios.cliente': 'Precios del cliente actualizados',
   'precios.ajustados': 'Precios ajustados',
   'cotizacion.creada': 'Cotización creada',
+  'cotizacion.pedida': 'Pedido levantado en el portal',
   'cotizacion.editada': 'Cotización editada',
   'cotizacion.enviada': 'Cotización enviada',
   'cotizacion.convertida': 'Cotización confirmada como venta',

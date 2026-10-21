@@ -1455,6 +1455,8 @@ export type Database = {
           lost_notes: string | null
           lost_reason: string | null
           notes: string | null
+          ordered_at: string | null
+          ordered_by: string | null
           proposed_payment:
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
@@ -1487,6 +1489,8 @@ export type Database = {
           lost_notes?: string | null
           lost_reason?: string | null
           notes?: string | null
+          ordered_at?: string | null
+          ordered_by?: string | null
           proposed_payment?:
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
@@ -1519,6 +1523,8 @@ export type Database = {
           lost_notes?: string | null
           lost_reason?: string | null
           notes?: string | null
+          ordered_at?: string | null
+          ordered_by?: string | null
           proposed_payment?:
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
@@ -1557,6 +1563,13 @@ export type Database = {
           {
             foreignKeyName: "quotes_lost_by_fkey"
             columns: ["lost_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_ordered_by_fkey"
+            columns: ["ordered_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2230,6 +2243,8 @@ export type Database = {
         Row: {
           balance: number | null
           created_at: string | null
+          created_by: string | null
+          created_by_name: string | null
           customer_contact: string | null
           customer_id: string | null
           customer_name: string | null
@@ -2243,6 +2258,7 @@ export type Database = {
           id: string | null
           lost_reason: string | null
           next_due_date: string | null
+          ordered_at: string | null
           overdue_amount: number | null
           paid_amount: number | null
           payment_method: string | null
@@ -2626,6 +2642,19 @@ export type Database = {
         Returns: Json
       }
       parse_map_point: { Args: { p_text: string }; Returns: Json }
+      phone_digits: { Args: { p_phone: string }; Returns: string }
+      portal_catalog: { Args: { p_customer_id?: string }; Returns: Json }
+      portal_create_customer: { Args: { payload: Json }; Returns: Json }
+      portal_customer: { Args: { p_customer_id: string }; Returns: Json }
+      portal_customers: { Args: never; Returns: Json }
+      portal_mark_quote_lost: {
+        Args: { p_id: string; p_notes?: string; p_reason: string }
+        Returns: undefined
+      }
+      portal_mark_quote_sent: { Args: { p_id: string }; Returns: undefined }
+      portal_order: { Args: { p_id: string }; Returns: Json }
+      portal_orders: { Args: { p_from: string; p_to: string }; Returns: Json }
+      portal_save_quote: { Args: { payload: Json }; Returns: Json }
       presentation_usage: { Args: { p_id: string }; Returns: Json }
       price_document_lines: {
         Args: { p_customer_id: string; p_lines: Json; p_old_lines?: Json }

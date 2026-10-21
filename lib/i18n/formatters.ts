@@ -71,6 +71,14 @@ export function todayIsoEnMexico(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 }
 
+// El día (YYYY-MM-DD) en America/Mexico_City de un instante (`timestamptz`):
+// un pedido levantado a las 19:55 en Mérida ya es el día siguiente en UTC.
+export function isoDateEnMexico(at: string | Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(
+    typeof at === 'string' ? new Date(at) : at,
+  );
+}
+
 /** Tamaño de archivo legible: "—" para 0, "12 KB", "3.4 MB", "1.2 GB". */
 export function formatBytes(n: number): string {
   if (n <= 0) return '—';

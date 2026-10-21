@@ -142,6 +142,15 @@ const RPC_MESSAGES: Record<string, string> = {
   closing_date_taken: 'Ya existe un corte con esa fecha o una posterior.',
   invalid_opening_cash: 'La caja inicial no puede ser negativa.',
   invalid_counted_cash: 'El efectivo contado no puede ser negativo.',
+  quote_not_owned: 'Esta cotización la levantó otra persona: solo ella la puede cambiar.',
+  quote_not_editable: 'Este pedido ya se confirmó o se canceló: ya no se puede cambiar.',
+  delivery_kind_required: 'Elige cómo recibe el pedido: se lo lleva o a domicilio.',
+  delivery_date_required: 'Elige el día de la entrega.',
+  delivery_address_required: 'Elige o escribe la dirección de la entrega.',
+  order_not_found: 'El pedido no existe.',
+  invalid_customer_name: 'Escribe el nombre del negocio, de al menos 2 caracteres.',
+  customer_type_not_found: 'El tipo de cliente no existe o está inactivo.',
+  duplicate_phone: 'Ese teléfono ya es de otro cliente.',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

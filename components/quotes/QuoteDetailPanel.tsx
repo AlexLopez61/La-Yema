@@ -219,6 +219,18 @@ export function QuoteDetailPanel({
           }
         />
         <div className="space-y-4 p-4">
+          {quote.orderedAt && !quote.saleId && !lost && (
+            <div className="bg-bg-overlay space-y-1 rounded-xl p-3">
+              <p className="text-sm font-semibold">
+                Pedido de {quote.user?.fullName ?? 'un vendedor'} ·{' '}
+                <span className="tabular-nums">{formatDateTime(quote.orderedAt)}</span>
+              </p>
+              <p className="text-text-secondary text-sm">
+                Lo levantó en el portal: el cliente ya dijo que sí. Confírmalo con su forma de pago
+                y la camioneta que entrega.
+              </p>
+            </div>
+          )}
           {quote.saleId ? (
             <div className="bg-bg-overlay space-y-2 rounded-xl p-3">
               <p className="text-sm font-semibold">Esta cotización ya se confirmó como venta</p>
@@ -309,7 +321,7 @@ export function QuoteDetailPanel({
           </dl>
         </div>
         <PanelFoot>
-          <span>Cotizó</span>
+          <span>{quote.orderedAt ? 'Levantó' : 'Cotizó'}</span>
           {quote.user && <Avatar name={quote.user.fullName} size={20} />}
           <span className="text-text-secondary">{quote.user?.fullName ?? 'Sistema'}</span>
           <span>·</span>

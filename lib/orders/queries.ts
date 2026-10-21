@@ -25,7 +25,7 @@ const DELIVERY_STATUSES: DeliveryStatus[] = [
   'no_entregada',
 ];
 
-function toOrderRow(r: OrderRecord): OrderRow | null {
+export function toOrderRow(r: OrderRecord): OrderRow | null {
   if (!r.id || !isOrderStage(r.stage)) return null;
   const method = PAYMENT_METHODS.find((m) => m === r.payment_method) ?? null;
   const kind: DeliveryKind | null =
@@ -76,6 +76,8 @@ function toOrderRow(r: OrderRecord): OrderRow | null {
     daysLate: Number(r.days_late ?? 0),
     nextDueDate: r.next_due_date,
     stage: r.stage,
+    orderedAt: r.ordered_at,
+    createdByName: r.created_by_name,
   };
 }
 

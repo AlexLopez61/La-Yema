@@ -4,6 +4,8 @@ import {
   ArrowLeftRight,
   ChartColumn,
   ClipboardList,
+  ClipboardPen,
+  FilePlus2,
   HandCoins,
   Home,
   LayoutGrid,
@@ -15,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Store,
   Truck,
   UserPlus,
   UserRound,
@@ -57,6 +60,21 @@ export const NAVIGATION: NavGroup[] = [
   {
     items: [
       { href: '/' as Route, label: 'Inicio', icon: Home },
+      // Portal de vendedores (0027): su menú es Inicio · Clientes · Mis pedidos.
+      {
+        href: '/portal/clientes' as Route,
+        label: 'Clientes',
+        icon: Store,
+        description: 'Todos los clientes con su saldo, sus pedidos y dónde entregarles.',
+        permission: 'portal.pedidos',
+      },
+      {
+        href: '/portal/pedidos' as Route,
+        label: 'Mis pedidos',
+        icon: ClipboardPen,
+        description: 'Las cotizaciones y los pedidos que levantaste, y en qué van.',
+        permission: 'portal.pedidos',
+      },
       {
         href: '/pedidos' as Route,
         label: 'Pedidos',
@@ -240,6 +258,27 @@ export const QUICK_ACTIONS: QuickAction[] = [
     icon: Plus,
     permission: ['ventas.crear', 'cotizaciones.crear'],
     module: 'pedidos',
+  },
+  {
+    href: '/portal/nuevo' as Route,
+    label: 'Nuevo pedido',
+    icon: Plus,
+    permission: 'portal.pedidos',
+    module: 'portal',
+  },
+  {
+    href: '/portal/nuevo?tipo=cotizacion' as Route,
+    label: 'Nueva cotización',
+    icon: FilePlus2,
+    permission: 'portal.pedidos',
+    module: 'portal',
+  },
+  {
+    href: '/portal/clientes?nuevo=1' as Route,
+    label: 'Cliente nuevo',
+    icon: UserPlus,
+    permission: 'portal.clientes',
+    module: 'portal',
   },
   {
     href: '/clientes?nuevo=1' as Route,

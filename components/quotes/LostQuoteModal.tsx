@@ -18,19 +18,38 @@ import { Field, StepCard } from '@/components/shared/StepCard';
 import { Button } from '@/components/ui/button';
 import { NajaModal } from '@/components/ui/naja-modal';
 import { Textarea } from '@/components/ui/textarea';
+import type { ActionResult } from '@/lib/actionResult';
 import { markQuoteLostAction } from '@/lib/quotes/actions';
 import { LOST_REASON_LABEL, LOST_REASONS, type LostReason } from '@/lib/quotes/model';
 import { cn } from '@/lib/utils';
 
 const FORM_ID = 'lost-quote-form';
 
+type LostAction = (input: {
+  id: string;
+  reason: LostReason;
+  notes?: string;
+}) => Promise<ActionResult>;
+
 export function LostQuoteModal({
   quote,
   onOpenChange,
+  action = markQuoteLostAction,
+  title = 'Marcar como perdida',
+  confirmLabel = 'Marcar como perdida',
+  doneLabel = 'marcada como perdida',
+  onDone,
 }: {
   /** null = cerrado. */
   quote: { id: string; folio: string; customerName: string } | null;
   onOpenChange: (open: boolean) => void;
+  /** La del portal (`portal_mark_quote_lost`, solo lo suyo); por omisión la de la oficina. */
+  action?: LostAction;
+  title?: string;
+  confirmLabel?: string;
+  /** «COT-000123 {doneLabel}» en el aviso. */
+  doneLabel?: string;
+  onDone?: () => void;
 }) {
   const [pending, setPending] = React.useState(false);
   return (
@@ -44,7 +63,7 @@ export function LostQuoteModal({
       headerAlign="center"
       footerMuted
       icon={ThumbsDown}
-      title="Marcar como perdida"
+      title={title}
       description={
         quote ? `${quote.folio} · ${quote.customerName}. Sale de los pedidos abiertos.` : undefined
       }
@@ -59,7 +78,7 @@ export function LostQuoteModal({
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={pending}>
-            {pending ? 'Guardando…' : 'Marcar como perdida'}
+            {pending ? 'Guardando…' : confirmLabel}
           </Button>
         </>
       }
@@ -69,8 +88,13 @@ export function LostQuoteModal({
           key={quote.id}
           quoteId={quote.id}
           folio={quote.folio}
+          action={action}
+          doneLabel={doneLabel}
           onPending={setPending}
-          onDone={() => onOpenChange(false)}
+          onDone={() => {
+            onOpenChange(false);
+            onDone?.();
+          }}
         />
       )}
     </NajaModal>
@@ -80,11 +104,15 @@ export function LostQuoteModal({
 function LostForm({
   quoteId,
   folio,
+  action,
+  doneLabel,
   onPending,
   onDone,
 }: {
   quoteId: string;
   folio: string;
+  action: LostAction;
+  doneLabel: string;
   onPending: (pending: boolean) => void;
   onDone: () => void;
 }) {
@@ -104,7 +132,7 @@ function LostForm({
 
     onPending(true);
     setAlert({ status: 'success' });
-    const res = await markQuoteLostAction({
+    const res = await action({
       id: quoteId,
       reason,
       notes: notes.trim() || undefined,
@@ -115,7 +143,7 @@ function LostForm({
       setAlert({ status: 'error', message: res.error });
       return;
     }
-    toast.success(`${folio} marcada como perdida`);
+    toast.success(`${folio} ${doneLabel}`);
     onDone();
     router.refresh();
   }

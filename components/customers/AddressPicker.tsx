@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import type { ActionResult } from '@/lib/actionResult';
 import { listCustomerAddressesAction } from '@/lib/customers/addressActions';
 import { addressLine, type CustomerAddress } from '@/lib/customers/addresses';
 
@@ -63,6 +64,7 @@ export function AddressPicker({
   canEdit,
   initial = null,
   onChange,
+  loadAddresses = listCustomerAddressesAction,
 }: {
   customerId: string;
   zones: { id: string; name: string }[];
@@ -76,6 +78,8 @@ export function AddressPicker({
    */
   initial?: InitialDeliveryAddress | null;
   onChange: (value: DeliveryAddressValue) => void;
+  /** De dónde salen las direcciones (el portal ya las trae); por omisión, de la tabla. */
+  loadAddresses?: (customerId: string) => Promise<ActionResult<CustomerAddress[]>>;
 }) {
   const [addresses, setAddresses] = React.useState<CustomerAddress[] | null>(null);
   const [editing, setEditing] = React.useState<CustomerAddress | null>(null);
@@ -85,13 +89,15 @@ export function AddressPicker({
   // Dirección que se elige al recargar (la que se acaba de editar).
   const preferRef = React.useRef<string | undefined>(undefined);
   const initialRef = React.useRef(initial);
+  const loadRef = React.useRef(loadAddresses);
   React.useEffect(() => {
     onChangeRef.current = onChange;
+    loadRef.current = loadAddresses;
   });
 
   React.useEffect(() => {
     let cancelled = false;
-    void listCustomerAddressesAction(customerId).then((res) => {
+    void loadRef.current(customerId).then((res) => {
       if (cancelled) return;
       const list = res.ok ? res.data : [];
       setAddresses(list);

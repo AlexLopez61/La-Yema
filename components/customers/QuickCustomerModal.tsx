@@ -23,11 +23,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import type { ActionResult } from '@/lib/actionResult';
 import { createCustomerAction } from '@/lib/customers/actions';
 import { formatPhone, phoneDigits } from '@/lib/customers/phone';
 
 const FORM_ID = 'quick-customer-form';
 const NO_ZONE = 'sin-zona';
+
+type CreateAction = (formData: FormData) => Promise<ActionResult<{ id: string; folio: string }>>;
 
 export type QuickCustomer = {
   id: string;
@@ -47,6 +50,9 @@ export function QuickCustomerModal({
   onOpenChange,
   onCreated,
   onUseExisting,
+  createAction = createCustomerAction,
+  submitLabel = 'Crear y usar en la nota',
+  description = 'Lo básico para venderle ya; el crédito y los demás datos se completan en Clientes.',
 }: {
   /** null = cerrado. Lo que se escribió en el buscador. */
   initial: { name: string; phone: string } | null;
@@ -57,6 +63,10 @@ export function QuickCustomerModal({
   onOpenChange: (open: boolean) => void;
   onCreated: (customer: QuickCustomer) => void;
   onUseExisting: (customerId: string) => void;
+  /** La del portal (`portal.clientes`); por omisión la de Clientes. */
+  createAction?: CreateAction;
+  submitLabel?: string;
+  description?: string;
 }) {
   const [busy, setBusy] = React.useState(false);
   return (
@@ -71,7 +81,7 @@ export function QuickCustomerModal({
       footerMuted
       icon={UserPlus}
       title="Cliente nuevo"
-      description="Lo básico para venderle ya; el crédito y los demás datos se completan en Clientes."
+      description={description}
       footer={
         <>
           <Button
@@ -83,7 +93,7 @@ export function QuickCustomerModal({
             Cancelar
           </Button>
           <Button type="submit" form={FORM_ID} disabled={busy}>
-            {busy ? 'Guardando…' : 'Crear y usar en la nota'}
+            {busy ? 'Guardando…' : submitLabel}
           </Button>
         </>
       }
@@ -94,6 +104,7 @@ export function QuickCustomerModal({
           customers={customers}
           customerTypes={customerTypes}
           zones={zones}
+          createAction={createAction}
           onBusy={setBusy}
           onCreated={onCreated}
           onUseExisting={onUseExisting}
@@ -108,6 +119,7 @@ function QuickForm({
   customers,
   customerTypes,
   zones,
+  createAction,
   onBusy,
   onCreated,
   onUseExisting,
@@ -116,6 +128,7 @@ function QuickForm({
   customers: { id: string; name: string; phone: string | null }[];
   customerTypes: { id: string; name: string }[];
   zones: { id: string; name: string }[];
+  createAction: CreateAction;
   onBusy: (busy: boolean) => void;
   onCreated: (customer: QuickCustomer) => void;
   onUseExisting: (customerId: string) => void;
@@ -151,7 +164,7 @@ function QuickForm({
     formData.set('address', address);
     formData.set('creditLimit', '0');
     formData.set('creditDays', '0');
-    const res = await createCustomerAction(formData);
+    const res = await createAction(formData);
     submitting.current = false;
     onBusy(false);
     if (!res.ok) {

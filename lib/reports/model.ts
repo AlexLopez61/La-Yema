@@ -4,6 +4,7 @@
  * las RPCs de `0010_reports.sql`.
  */
 
+import type { OrderStage } from '@/lib/orders/model';
 import type { SalePaymentMethod } from '@/lib/quotes/model';
 import type { SalePaymentStatus, SaleStatus } from '@/lib/sales/model';
 
@@ -216,6 +217,8 @@ export type DashboardSummary = {
     monthTotal: number;
     monthCount: number;
     latest: DashboardSale[];
+    /** Pedidos que los vendedores mandaron desde el portal y esperan confirmación. */
+    pendingOrders: number;
   } | null;
   finance: {
     incomeToday: number;
@@ -240,6 +243,25 @@ export type DashboardSummary = {
     monthCount: number;
     pendingCosts: number;
     latest: { id: string; folio: string; supplier: string; total: number; date: string }[];
+  } | null;
+  /**
+   * Con `portal.pedidos`: lo del vendedor. Vendido en el mes = ventas activas
+   * que nacieron de sus cotizaciones.
+   */
+  seller: {
+    monthTotal: number;
+    monthCount: number;
+    toConfirm: number;
+    openQuotes: number;
+    toDeliver: number;
+    latest: {
+      id: string;
+      folio: string;
+      customer: string;
+      total: number;
+      stage: OrderStage;
+      date: string;
+    }[];
   } | null;
 };
 
