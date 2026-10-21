@@ -27,6 +27,8 @@ const RPC_MESSAGES: Record<string, string> = {
   presentation_not_found: 'La presentación no existe.',
   default_required: 'Elige otra presentación como predeterminada antes de quitar esta.',
   default_presentation: 'La presentación predeterminada no se puede desactivar.',
+  default_presentation_delete:
+    'La predeterminada no se elimina: primero elige otra presentación como predeterminada.',
   invalid_factor: 'El factor debe ser mayor que cero.',
   supplier_not_found: 'El proveedor no existe.',
   warehouse_not_found: 'El almacén no existe o está inactivo.',
@@ -45,6 +47,7 @@ const RPC_MESSAGES: Record<string, string> = {
   lines_required: 'Agrega al menos una línea.',
   duplicate_line: 'Una presentación aparece en más de una línea.',
   invalid_price: 'El precio no puede ser negativo.',
+  invalid_markup: 'El porcentaje de ganancia no puede ser negativo.',
   purchase_category_missing: 'Falta la categoría de egresos «Compra de huevo».',
   customer_not_found: 'El cliente no existe.',
   customer_inactive: 'El cliente está inactivo: reactívalo para cotizarle o venderle.',

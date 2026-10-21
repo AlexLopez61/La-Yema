@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { QuoteForm } from '@/components/quotes/QuoteForm';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
 import { todayIsoEnMexico } from '@/lib/i18n/formatters';
+import { retiredPresentationOptions } from '@/lib/pricing/queries';
 import { loadNoteOptions, loadQuoteFormData } from '@/lib/quotes/formData';
 import { quoteToDeliveryInitial, quoteToFormValues } from '@/lib/quotes/formValues';
 import { getQuote } from '@/lib/quotes/queries';
@@ -37,19 +38,27 @@ export default async function EditarCotizacionPage({
     loadQuoteFormData(quote.customer.id),
     loadNoteOptions(profile, true),
   ]);
+  // Lo que la cotización ya lleva y salió del catálogo se queda en su renglón.
+  const presentations = [
+    ...data.presentations,
+    ...(await retiredPresentationOptions(
+      quote.lines.map((l) => l.presentation.id),
+      data.presentations,
+    )),
+  ];
 
   return (
     <QuoteForm
       quote={{ id: quote.id, folio: quote.folio }}
       customers={data.customers}
-      presentations={data.presentations}
+      presentations={presentations}
       zones={data.zones}
       customerTypes={data.customerTypes}
       canChangePrice={profile.permissions.includes('ventas.cambiar_precio')}
       initialValues={quoteToFormValues(quote, {
         duplicate: false,
         today,
-        availablePresentationIds: new Set(data.presentations.map((p) => p.id)),
+        availablePresentationIds: new Set(presentations.map((p) => p.id)),
       })}
       initialDelivery={quoteToDeliveryInitial(quote, today)}
       back={`/pedidos?ver=${quote.id}` as Route}

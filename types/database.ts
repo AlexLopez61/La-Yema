@@ -1078,12 +1078,15 @@ export type Database = {
       product_presentations: {
         Row: {
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           factor: number
           general_price: number
           id: string
           image_path: string | null
           is_active: boolean
           is_default: boolean
+          markup_pct: number | null
           name: string
           product_id: string
           purchase_price: number
@@ -1091,12 +1094,15 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           factor: number
           general_price?: number
           id?: string
           image_path?: string | null
           is_active?: boolean
           is_default?: boolean
+          markup_pct?: number | null
           name: string
           product_id: string
           purchase_price?: number
@@ -1104,18 +1110,28 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           factor?: number
           general_price?: number
           id?: string
           image_path?: string | null
           is_active?: boolean
           is_default?: boolean
+          markup_pct?: number | null
           name?: string
           product_id?: string
           purchase_price?: number
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "product_presentations_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "product_presentations_product_id_fkey"
             columns: ["product_id"]
@@ -1143,6 +1159,7 @@ export type Database = {
           min_stock: number
           name: string
           notes: string | null
+          unit_cost: number
           updated_at: string
         }
         Insert: {
@@ -1155,6 +1172,7 @@ export type Database = {
           min_stock?: number
           name: string
           notes?: string | null
+          unit_cost?: number
           updated_at?: string
         }
         Update: {
@@ -1167,6 +1185,7 @@ export type Database = {
           min_stock?: number
           name?: string
           notes?: string | null
+          unit_cost?: number
           updated_at?: string
         }
         Relationships: []
@@ -2449,6 +2468,7 @@ export type Database = {
           p_name: string
           p_notes?: string
           p_presentations: Json
+          p_unit_cost?: number
         }
         Returns: string
       }
@@ -2470,6 +2490,7 @@ export type Database = {
         }[]
       }
       dashboard_summary: { Args: never; Returns: Json }
+      delete_presentation: { Args: { p_id: string }; Returns: Json }
       delivery_board: { Args: { p_date: string }; Returns: Json }
       delivery_receipt: { Args: { p_sale_id: string }; Returns: Json }
       delivery_sale_for_update: {
@@ -2605,6 +2626,7 @@ export type Database = {
         Returns: Json
       }
       parse_map_point: { Args: { p_text: string }; Returns: Json }
+      presentation_usage: { Args: { p_id: string }; Returns: Json }
       price_document_lines: {
         Args: { p_customer_id: string; p_lines: Json; p_old_lines?: Json }
         Returns: Json
@@ -2779,9 +2801,9 @@ export type Database = {
           p_id?: string
           p_image_path?: string
           p_is_default?: boolean
+          p_markup_pct?: number
           p_name: string
           p_product_id: string
-          p_purchase_price: number
           p_set_image?: boolean
         }
         Returns: string

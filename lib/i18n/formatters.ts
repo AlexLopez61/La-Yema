@@ -10,6 +10,19 @@ export function formatCurrency(n: number): string {
   return currencyFormatter.format(n);
 }
 
+const unitCostFormatter = new Intl.NumberFormat('es-MX', {
+  style: 'currency',
+  currency: 'MXN',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+
+// "$1.00" / "$1.9444" — costo de UNA unidad base: los centavos no alcanzan
+// cuando la caja de 360 costó $700.
+export function formatUnitCost(n: number): string {
+  return unitCostFormatter.format(n);
+}
+
 const currencyCompactFormatter = new Intl.NumberFormat('es-MX', {
   style: 'currency',
   currency: 'MXN',

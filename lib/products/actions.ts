@@ -12,7 +12,7 @@ import {
 import { logActivity } from '@/lib/activity/log';
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
-import { PRODUCT_BUCKET } from '@/lib/products/model';
+import { PRODUCT_BUCKET, roundUnitCost, type PresentationUsage } from '@/lib/products/model';
 import {
   createProductSchema,
   savePresentationSchema,
@@ -65,17 +65,18 @@ export async function createProductAction(
     name: text(formData, 'name'),
     baseUnit: text(formData, 'baseUnit'),
     minStock: text(formData, 'minStock'),
+    unitCost: text(formData, 'unitCost'),
     notes: text(formData, 'notes'),
     presentation: {
       name: text(formData, 'presentation.name'),
       factor: text(formData, 'presentation.factor'),
-      purchasePrice: text(formData, 'presentation.purchasePrice'),
       generalPrice: text(formData, 'presentation.generalPrice'),
+      markupPct: text(formData, 'presentation.markupPct'),
       isDefault: true,
     },
   });
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
-  const { name, baseUnit, minStock, notes, presentation } = parsed.data;
+  const { name, baseUnit, minStock, unitCost, notes, presentation } = parsed.data;
 
   const supabase = await createClient();
   const image = await uploadProductImage(supabase, formData, 'image', 'producto', null);
@@ -96,14 +97,16 @@ export async function createProductAction(
     p_name: name,
     p_base_unit: baseUnit,
     p_min_stock: minStock,
+    p_unit_cost: unitCost,
     p_notes: notes ?? undefined,
     p_image_path: image.data ?? undefined,
+    // El costo de la presentación lo calcula la base: costo por unidad × factor.
     p_presentations: [
       {
         name: presentation.name,
         factor: presentation.factor,
-        purchase_price: presentation.purchasePrice,
         general_price: presentation.generalPrice,
+        markup_pct: presentation.markupPct,
         is_default: true,
         image_path: presImage.data,
       },
@@ -125,7 +128,9 @@ export async function createProductAction(
 /**
  * Edita los datos base del producto (tabla; RLS + trigger de permisos).
  * FormData: los campos del formulario, la imagen `image` si cambió y
- * `removeImage=1` para quitarla.
+ * `removeImage=1` para quitarla. Cambiar el costo por unidad recalcula el de
+ * todas las presentaciones (trigger de la 0025); los precios de venta se
+ * mueven en «Ajustar precios».
  */
 export async function updateProductAction(formData: FormData): Promise<ActionResult<void>> {
   const auth = await requirePermission('productos.editar');
@@ -136,25 +141,25 @@ export async function updateProductAction(formData: FormData): Promise<ActionRes
     name: text(formData, 'name'),
     baseUnit: text(formData, 'baseUnit'),
     minStock: text(formData, 'minStock'),
+    unitCost: text(formData, 'unitCost'),
     notes: text(formData, 'notes'),
   });
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
   const { id, name, baseUnit, minStock, notes } = parsed.data;
+  const unitCost = roundUnitCost(parsed.data.unitCost);
 
   const supabase = await createClient();
   const image = await uploadProductImage(supabase, formData, 'image', 'producto', id);
   if (!image.ok) return image;
   // Sin foto nueva ni «quitar», la columna ni se toca.
   const changesImage = Boolean(image.data) || formData.get('removeImage') === '1';
-  let previous: string | null = null;
-  if (changesImage) {
-    const { data: current } = await supabase
-      .from('products')
-      .select('image_path')
-      .eq('id', id)
-      .maybeSingle();
-    previous = current?.image_path ?? null;
-  }
+  const { data: current } = await supabase
+    .from('products')
+    .select('image_path, unit_cost')
+    .eq('id', id)
+    .maybeSingle();
+  const previous = changesImage ? (current?.image_path ?? null) : null;
+  const previousCost = current ? Number(current.unit_cost) : null;
 
   const { data, error } = await supabase
     .from('products')
@@ -162,6 +167,7 @@ export async function updateProductAction(formData: FormData): Promise<ActionRes
       name,
       base_unit: baseUnit,
       min_stock: minStock,
+      unit_cost: unitCost,
       notes: notes ?? null,
       ...(changesImage ? { image_path: image.data } : {}),
     })
@@ -180,8 +186,14 @@ export async function updateProductAction(formData: FormData): Promise<ActionRes
     await removeImage(supabase, PRODUCT_BUCKET, previous);
   }
 
-  await logActivity(supabase, 'producto.editado', 'product', id, { name });
+  await logActivity(supabase, 'producto.editado', 'product', id, {
+    name,
+    ...(previousCost !== null && previousCost !== unitCost
+      ? { base_unit: baseUnit, unit_cost_from: previousCost, unit_cost_to: unitCost }
+      : {}),
+  });
   revalidatePath(PATH);
+  revalidatePath('/precios/ajustar');
   return ok(undefined);
 }
 
@@ -233,8 +245,8 @@ export async function savePresentationAction(
     id: id || null,
     name: text(formData, 'name'),
     factor: text(formData, 'factor'),
-    purchasePrice: text(formData, 'purchasePrice'),
     generalPrice: text(formData, 'generalPrice'),
+    markupPct: text(formData, 'markupPct'),
     isDefault: text(formData, 'isDefault') === 'true',
   });
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
@@ -259,8 +271,9 @@ export async function savePresentationAction(
     p_id: p.id ?? undefined,
     p_name: p.name,
     p_factor: p.factor,
-    p_purchase_price: p.purchasePrice,
     p_general_price: p.generalPrice,
+    // null = precio a mano (se quita el %).
+    p_markup_pct: p.markupPct ?? undefined,
     p_is_default: p.isDefault ?? false,
     p_image_path: image.data ?? undefined,
     p_set_image: setImage,
@@ -294,4 +307,59 @@ export async function setPresentationActiveAction(
 
   revalidatePath(PATH);
   return ok(undefined);
+}
+
+/** Qué la lleva, para el aviso antes de eliminarla (RPC `presentation_usage`). */
+export async function presentationUsageAction(
+  id: string,
+): Promise<ActionResult<PresentationUsage>> {
+  const auth = await requirePermission('productos.editar');
+  if (!auth.ok) return auth;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('presentation_usage', { p_id: id });
+  if (error) return fail(rpcErrorMessage(error));
+
+  const u =
+    data && typeof data === 'object' && !Array.isArray(data)
+      ? data
+      : ({} as Record<string, Json | undefined>);
+  return ok({
+    sales: Number(u.sales ?? 0),
+    quotes: Number(u.quotes ?? 0),
+    purchases: Number(u.purchases ?? 0),
+    openQuotes: Array.isArray(u.open_quotes)
+      ? u.open_quotes.filter((f): f is string => typeof f === 'string')
+      : [],
+    customerPrices: Number(u.customer_prices ?? 0),
+    archive: u.archive === true,
+  });
+}
+
+/**
+ * Elimina una presentación (RPC `delete_presentation`). Sin documentos que la
+ * nombren se borra, y aquí se quita su foto de Storage; si alguno la nombra se
+ * archiva y esos documentos no cambian.
+ */
+export async function deletePresentationAction(
+  id: string,
+): Promise<ActionResult<{ mode: 'borrada' | 'archivada' }>> {
+  const auth = await requirePermission('productos.editar');
+  if (!auth.ok) return auth;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('delete_presentation', { p_id: id });
+  if (error) return fail(rpcErrorMessage(error));
+
+  const result =
+    data && typeof data === 'object' && !Array.isArray(data)
+      ? data
+      : ({} as Record<string, Json | undefined>);
+  const mode = result.mode === 'borrada' ? 'borrada' : 'archivada';
+  if (mode === 'borrada' && typeof result.image_path === 'string') {
+    await removeImage(supabase, PRODUCT_BUCKET, result.image_path);
+  }
+
+  revalidatePath(PATH);
+  return ok({ mode });
 }

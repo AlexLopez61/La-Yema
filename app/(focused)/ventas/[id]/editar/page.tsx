@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { SaleForm } from '@/components/sales/SaleForm';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
+import { retiredPresentationOptions } from '@/lib/pricing/queries';
 import { loadSaleFormData } from '@/lib/sales/formData';
 import { saleToFormValues } from '@/lib/sales/formValues';
 import { refundModeOf } from '@/lib/sales/model';
@@ -30,6 +31,14 @@ export default async function EditarVentaPage({ params }: { params: Promise<{ id
     keepCustomerId: sale.customer.id,
     keepWarehouseId: sale.warehouse.id,
   });
+  // Lo que la venta ya lleva y salió del catálogo se queda en su renglón.
+  const presentations = [
+    ...data.presentations,
+    ...(await retiredPresentationOptions(
+      sale.lines.map((l) => l.presentation.id),
+      data.presentations,
+    )),
+  ];
 
   return (
     <SaleForm
@@ -43,7 +52,7 @@ export default async function EditarVentaPage({ params }: { params: Promise<{ id
       }}
       customers={data.customers}
       warehouses={data.warehouses}
-      presentations={data.presentations}
+      presentations={presentations}
       stock={data.stock}
       canChangePrice={profile.permissions.includes('ventas.cambiar_precio')}
       canExceedCredit={profile.permissions.includes('ventas.exceder_credito')}

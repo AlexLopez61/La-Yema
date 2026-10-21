@@ -38,9 +38,15 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import type { ActivityRow } from '@/lib/activity/queries';
 import { CATALOG_META, isCatalogKind } from '@/lib/catalogs/catalogs';
-import { formatCurrency, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
+import {
+  formatCurrency,
+  formatDateTime,
+  formatNumber,
+  formatUnitCost,
+} from '@/lib/i18n/formatters';
 import { unitLabel } from '@/lib/products/model';
 import { cn } from '@/lib/utils';
+import type { Json } from '@/types/database';
 
 const GRID = 'grid-cols-[minmax(0,1fr)_140px] sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_140px]';
 
@@ -59,6 +65,11 @@ const ACTION_LABELS: Record<string, string> = {
   'catalogo.editado': 'Elemento de catálogo editado',
   'catalogo.desactivado': 'Elemento de catálogo desactivado',
   'catalogo.reactivado': 'Elemento de catálogo reactivado',
+  'presentacion.creada': 'Presentación creada',
+  'presentacion.editada': 'Presentación editada',
+  'presentacion.desactivada': 'Presentación desactivada',
+  'presentacion.reactivada': 'Presentación reactivada',
+  'presentacion.eliminada': 'Presentación eliminada',
   'inventario.ajuste': 'Ajuste de inventario',
   'inventario.traslado': 'Traslado entre almacenes',
   'inventario.merma': 'Merma registrada',
@@ -158,6 +169,16 @@ function subjectFrom(row: ActivityRow): string | null {
   return null;
 }
 
+/** «costo por pieza $2.00 → $2.10» de la edición del producto o de un ajuste (0025). */
+function unitCostChange(m: { [key: string]: Json | undefined }): string | null {
+  const from = Number(m.unit_cost_from);
+  const to = Number(m.unit_cost_to);
+  if (m.unit_cost_from == null || m.unit_cost_to == null || !Number.isFinite(from + to))
+    return null;
+  const unit = typeof m.base_unit === 'string' ? unitLabel(m.base_unit, 1) : 'unidad';
+  return `costo por ${unit} ${formatUnitCost(from)} → ${formatUnitCost(to)}`;
+}
+
 /** Detalle de las operaciones de inventario y compras: cantidad, almacenes y montos. */
 function operationDetail(row: ActivityRow): string | null {
   const m = row.metadata;
@@ -201,18 +222,25 @@ function operationDetail(row: ActivityRow): string | null {
     const extra = changes.length > 3 ? ` y ${changes.length - 3} más` : '';
     return changes.length > 0 ? changes.slice(0, 3).join(' · ') + extra : null;
   }
+  if (row.action === 'producto.editado') return unitCostChange(m);
   if (row.action === 'precios.ajustados') {
     const adjustParts: string[] = [];
     const prices = Number(m.customer_prices);
     if (prices > 0)
       adjustParts.push(`${prices} ${prices === 1 ? 'precio de cliente' : 'precios de clientes'}`);
-    if (Number(m.costs) > 0) adjustParts.push('costo');
+    const unitCost = unitCostChange(m);
+    if (unitCost) adjustParts.push(unitCost);
+    else if (Number(m.costs) > 0) adjustParts.push('costo');
     if (Number(m.list_prices) > 0) adjustParts.push('precio de lista');
     return adjustParts.length > 0 ? adjustParts.join(' · ') : 'Sin cambios de precio';
   }
   if (row.entity === 'customer' && typeof m.presentation === 'string') {
     const price = Number(m.price);
     return Number.isFinite(price) ? `${m.presentation} · ${formatCurrency(price)}` : m.presentation;
+  }
+  if (row.entity === 'product' && typeof m.presentation === 'string') {
+    if (m.mode === 'archivada') return `${m.presentation} · sus notas no cambian`;
+    return m.presentation;
   }
   if (row.entity === 'purchase') {
     const purchaseParts: string[] = [];

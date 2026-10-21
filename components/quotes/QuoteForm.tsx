@@ -166,6 +166,7 @@ export function QuoteForm({
   zones?: { id: string; name: string }[];
   /** Tipos de cliente activos para el alta rápida. */
   customerTypes?: { id: string; name: string }[];
+  /** Catálogo; al editar, también lo que la cotización lleva y ya salió de él (`retired`). */
   presentations: PresentationOption[];
   canChangePrice: boolean;
   initialValues: QuoteFormValues;
@@ -225,6 +226,9 @@ export function QuoteForm({
   }));
   const [deliveryErrors, setDeliveryErrors] = React.useState<DeliveryErrors>({});
   const [catalogPrices, setCatalogPrices] = React.useState<Record<string, CatalogPrice>>({});
+  // Lo que salió del catálogo solo llega en una cotización que ya lo llevaba:
+  // su renglón se conserva, pero no se ofrece.
+  const catalog = React.useMemo(() => presentations.filter((p) => !p.retired), [presentations]);
   const [stockOpen, setStockOpen] = React.useState(false);
   const [creditConfirm, setCreditConfirm] = React.useState<{
     confirm: CreditConfirm;
@@ -306,7 +310,7 @@ export function QuoteForm({
     const request = ++catalogRef.current;
     void resolvePricesAction(
       customerId || null,
-      presentations.map((p) => ({ presentationId: p.id, qty: 1 })),
+      catalog.map((p) => ({ presentationId: p.id, qty: 1 })),
     ).then((res) => {
       if (request !== catalogRef.current || !res.ok) return;
       setCatalogPrices(
@@ -315,7 +319,7 @@ export function QuoteForm({
         ),
       );
     });
-  }, [customerId, presentations]);
+  }, [customerId, catalog]);
 
   function selectPresentation(index: number, presentationId: string) {
     setValue(`lines.${index}.presentationId`, presentationId, { shouldValidate: true });
@@ -695,7 +699,7 @@ export function QuoteForm({
               <LastOrderHint
                 key={`last-order:${customerId}`}
                 customerId={customerId}
-                availableIds={new Set(presentations.map((p) => p.id))}
+                availableIds={new Set(catalog.map((p) => p.id))}
                 onRepeat={repeatOrder}
               />
             )}

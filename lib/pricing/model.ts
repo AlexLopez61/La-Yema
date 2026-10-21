@@ -4,9 +4,10 @@
  * `queries.ts`).
  *
  * Cada cliente tiene su precio por presentación; sin él paga el precio de
- * lista (`general_price`). El costo es el `purchase_price` de la presentación:
- * lo mueven las compras, la edición del producto y el ajuste de precios, y
- * cada cambio queda en `presentation_cost_changes` hasta trasladarse.
+ * lista (`general_price`). El costo de la presentación (`purchase_price`) es
+ * el costo por unidad del producto × lo que trae (0025): lo mueven las compras,
+ * la edición del producto y el ajuste de precios, y cada cambio queda en
+ * `presentation_cost_changes` hasta trasladarse.
  */
 
 import { roundMoney } from '@/lib/finance/money';
@@ -33,6 +34,12 @@ export type PresentationOption = {
   purchasePrice: number;
   /** Foto: la de la presentación o, si no tiene, la del producto. */
   imageUrl: string | null;
+  /**
+   * Ya no está en el catálogo (eliminada, desactivada o de un producto
+   * desactivado), pero el documento que se edita la lleva: su renglón se
+   * conserva y no se ofrece para agregar.
+   */
+  retired?: boolean;
 };
 
 /** Ganancia por presentación (precio − costo); null sin costo capturado. */
@@ -45,8 +52,8 @@ export function profitOf(price: number, cost: number): number | null {
 export type AdjustMode = 'monto' | 'porcentaje';
 
 export const ADJUST_MODE_LABEL: Record<AdjustMode, string> = {
-  monto: 'Misma ganancia en pesos',
-  porcentaje: 'Mismo margen %',
+  monto: 'Ganar lo mismo en pesos',
+  porcentaje: 'Ganar el mismo %',
 };
 
 /**
@@ -67,12 +74,13 @@ export function adjustedPrice(
   return Math.max(rounded, 0);
 }
 
-export type CostChangeSource = 'compra' | 'manual' | 'ajuste';
+export type CostChangeSource = 'compra' | 'manual' | 'ajuste' | 'unidad';
 
 export const COST_SOURCE_LABEL: Record<CostChangeSource, string> = {
   compra: 'una compra',
   manual: 'la edición del producto',
   ajuste: 'un ajuste de precios',
+  unidad: 'el cálculo con el costo por unidad',
 };
 
 /**
@@ -91,3 +99,32 @@ export type PendingCostChange = {
   /** Origen del cambio más reciente. */
   source: CostChangeSource;
 };
+
+/**
+ * El costo por unidad antes de los cambios pendientes, cuando todas las
+ * presentaciones activas cambiaron juntas y por lo mismo (lo normal desde la
+ * 0025: el costo es uno por producto). Si no —lo que dejó el paso al costo
+ * por unidad—, null: cada presentación tiene su propio «antes».
+ * `presentations`: las activas, la predeterminada primero.
+ */
+export function pendingUnitChange(
+  presentations: { id: string; factor: number }[],
+  pending: PendingCostChange[],
+  unitCost: number,
+): { from: number; source: CostChangeSource; since: string } | null {
+  const [first] = pending;
+  if (!first || pending.length !== presentations.length) return null;
+  const source = first.source;
+  const froms: number[] = [];
+  for (const p of presentations) {
+    const c = pending.find((x) => x.presentationId === p.id);
+    if (!c || !(p.factor > 0) || c.source !== source) return null;
+    froms.push(c.fromCost / p.factor);
+  }
+  // Cada costo viene redondeado al centavo: hasta un centavo por unidad de diferencia.
+  if (Math.max(...froms) - Math.min(...froms) > 0.01) return null;
+  // La primera (la predeterminada) es la más fiel.
+  const from = Math.round(((froms[0] ?? 0) + Number.EPSILON) * 1e6) / 1e6;
+  const since = pending.map((c) => c.since).sort()[0] ?? first.since;
+  return from === unitCost ? null : { from, source, since };
+}

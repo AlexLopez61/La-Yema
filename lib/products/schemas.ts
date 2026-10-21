@@ -14,7 +14,24 @@ const baseUnit = z
   .min(1, 'Escribe la unidad base (pieza, kilo…)')
   .max(20, 'Máximo 20 caracteres');
 
-/** Presentación: nombre, factor (unidades base por presentación) y precios. */
+/** Costo de una unidad base: el de cada presentación sale de aquí (0025). */
+const unitCost = nonNegativeNumber('Costo por unidad');
+
+/** % de ganancia sobre el costo (0026); vacío = precio a mano. */
+const markupPct = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : v),
+  z.coerce
+    .number({ message: 'Ganancia: escribe un número' })
+    .min(0, 'Ganancia: no puede ser negativa')
+    .max(10000, 'Ganancia: es demasiado grande')
+    .nullable(),
+);
+
+/**
+ * Presentación: nombre, factor (unidades base por presentación), precio de
+ * lista y, opcional, su % de ganancia sobre el costo. El costo no se captura:
+ * es el costo por unidad × el factor.
+ */
 export const presentationSchema = z.object({
   name: z
     .string()
@@ -22,8 +39,8 @@ export const presentationSchema = z.object({
     .min(1, 'Escribe el nombre de la presentación')
     .max(40, 'Máximo 40 caracteres'),
   factor: positiveNumber('Factor'),
-  purchasePrice: nonNegativeNumber('Costo'),
   generalPrice: nonNegativeNumber('Precio de lista'),
+  markupPct,
   isDefault: z.boolean().default(false),
 });
 export type PresentationInput = z.input<typeof presentationSchema>;
@@ -32,6 +49,7 @@ export const createProductSchema = z.object({
   name: productName,
   baseUnit,
   minStock: nonNegativeNumber('Stock mínimo'),
+  unitCost,
   notes: optionalText(500, 'Notas'),
   presentation: presentationSchema,
 });
@@ -42,6 +60,7 @@ export const updateProductSchema = z.object({
   name: productName,
   baseUnit,
   minStock: nonNegativeNumber('Stock mínimo'),
+  unitCost,
   notes: optionalText(500, 'Notas'),
 });
 export type UpdateProductInput = z.input<typeof updateProductSchema>;

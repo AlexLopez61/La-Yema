@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import type { ActionResult } from '@/lib/actionResult';
+import { roundMoney } from '@/lib/finance/money';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import {
   adjustStockAction,
@@ -61,7 +62,7 @@ import {
   type WarehouseRow,
 } from '@/lib/inventory/model';
 import { adjustStockSchema, shrinkageSchema, transferStockSchema } from '@/lib/inventory/schemas';
-import { defaultPresentation, unitLabel, type ProductRow } from '@/lib/products/model';
+import { unitLabel, type ProductRow } from '@/lib/products/model';
 import { cn } from '@/lib/utils';
 
 const FORM_ID = 'stock-operation-form';
@@ -254,11 +255,9 @@ function OperationForm({
   const warehouse = warehouses.find((w) => w.id === warehouseId);
   const isOutflow = operation !== 'ajuste' || direction === 'out';
 
-  const defaultPres = product ? defaultPresentation(product) : undefined;
+  // La merma se valúa con el costo por unidad del producto (0025).
   const estimatedCost =
-    operation === 'merma' && defaultPres && defaultPres.factor > 0
-      ? Math.round(((qtyBase * defaultPres.purchasePrice) / defaultPres.factor) * 100) / 100
-      : 0;
+    operation === 'merma' && product ? roundMoney(qtyBase * product.unitCost) : 0;
 
   const reasons = operation === 'ajuste' ? ADJUST_REASONS : SHRINKAGE_REASONS;
 
@@ -515,7 +514,7 @@ function OperationForm({
             {operation === 'merma' && (
               <SummaryRow
                 label="Egreso automático"
-                value={estimatedCost > 0 ? formatCurrency(estimatedCost) : 'Sin precio de compra'}
+                value={estimatedCost > 0 ? formatCurrency(estimatedCost) : 'Sin costo capturado'}
               />
             )}
           </dl>

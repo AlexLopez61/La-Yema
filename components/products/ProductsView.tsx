@@ -36,6 +36,7 @@ import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/i18n/formatters';
+import type { StockRow } from '@/lib/inventory/model';
 import type { PendingCostChange } from '@/lib/pricing/model';
 import { setProductActiveAction } from '@/lib/products/actions';
 import { defaultPresentation, type PresentationRow, type ProductRow } from '@/lib/products/model';
@@ -48,10 +49,13 @@ const GRID_COMPACT = 'grid-cols-[minmax(0,1fr)_112px]';
 export function ProductsView({
   products,
   pendingCosts = [],
+  stock = [],
 }: {
   products: ProductRow[];
   /** Cambios de costo sin trasladar (vacío sin `precios.editar`). */
   pendingCosts?: PendingCostChange[];
+  /** Existencia por producto (vacía sin `inventario.ver`): la ficha dice cuánto hay. */
+  stock?: StockRow[];
 }) {
   const router = useRouter();
   const permissions = usePermissions();
@@ -59,8 +63,9 @@ export function ProductsView({
   const canEdit = permissions.has('productos.editar');
   const canDeactivate = permissions.has('productos.desactivar');
   const canAdjustPrices = permissions.has('precios.editar');
-  /** `inventario.ver`: «Ver movimientos» en el menú de la ficha. */
+  /** `inventario.ver`: «Ver movimientos» y la existencia en la ficha. */
   const canSeeMovements = permissions.has('inventario.ver');
+  const stockById = React.useMemo(() => new Map(stock.map((s) => [s.productId, s.total])), [stock]);
 
   const [ver, setVer] = useShallowSearchParam('ver');
   const [vistaParam, setVistaParam] = useShallowSearchParam('vista');
@@ -258,6 +263,7 @@ export function ProductsView({
           selected ? (
             <ProductDetailPanel
               product={selected}
+              stockTotal={canSeeMovements ? (stockById.get(selected.id) ?? 0) : null}
               canEdit={canEdit}
               canDeactivate={canDeactivate}
               canAdjustPrices={canAdjustPrices}

@@ -43,12 +43,14 @@ export default async function AjustarPreciosPage({
           id: product.id,
           name: product.name,
           baseUnit: product.baseUnit,
+          unitCost: product.unitCost,
           presentations: presentations.map((p) => ({
             id: p.id,
             name: p.name,
             factor: p.factor,
             purchasePrice: p.purchasePrice,
             generalPrice: p.generalPrice,
+            markupPct: p.markupPct,
           })),
         }
       }

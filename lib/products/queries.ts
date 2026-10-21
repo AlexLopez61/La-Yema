@@ -7,14 +7,19 @@ import { createClient } from '@/lib/supabase/server';
 export type { PresentationRow, ProductRow } from '@/lib/products/model';
 export { defaultPresentation, presentationImage } from '@/lib/products/model';
 
-/** Productos con sus presentaciones (RLS: `productos.ver`). */
+/**
+ * Productos con sus presentaciones (RLS: `productos.ver`). Las eliminadas
+ * (0024) no forman parte del catálogo: solo las nombran los documentos que ya
+ * las llevaban.
+ */
 export async function listProducts(): Promise<ProductRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('products')
     .select(
-      'id, folio, name, base_unit, min_stock, notes, is_active, created_at, updated_at, image_path, product_presentations ( id, name, factor, purchase_price, general_price, is_default, is_active, image_path )',
+      'id, folio, name, base_unit, min_stock, unit_cost, notes, is_active, created_at, updated_at, image_path, product_presentations ( id, name, factor, purchase_price, general_price, markup_pct, is_default, is_active, image_path )',
     )
+    .is('product_presentations.deleted_at', null)
     .order('name', { ascending: true });
   if (error) throw new Error(`products: ${error.message}`);
 
@@ -31,6 +36,7 @@ export async function listProducts(): Promise<ProductRow[]> {
     name: p.name,
     baseUnit: p.base_unit,
     minStock: Number(p.min_stock),
+    unitCost: Number(p.unit_cost),
     notes: p.notes,
     isActive: p.is_active,
     createdAt: p.created_at,
@@ -43,6 +49,7 @@ export async function listProducts(): Promise<ProductRow[]> {
         factor: Number(x.factor),
         purchasePrice: Number(x.purchase_price),
         generalPrice: Number(x.general_price),
+        markupPct: x.markup_pct === null ? null : Number(x.markup_pct),
         isDefault: x.is_default,
         isActive: x.is_active,
         imageUrl: url(x.image_path),

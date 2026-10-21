@@ -12,7 +12,9 @@
  * «Precio de lista» cuando el cliente no tiene precio propio de esa
  * presentación, «Debajo de tu costo» si el precio no lo cubre y, en un precio
  * manual, «Guardar para este cliente» (`precios.editar`). «Ver existencias»
- * abre todo lo de la bodega en un panel (`StockSheet`).
+ * abre todo lo de la bodega en un panel (`StockSheet`). Una presentación que
+ * salió del catálogo (`retired`) se queda en el renglón que ya la traía, con
+ * «Ya no está en el catálogo», y el buscador no la ofrece.
  */
 
 import * as React from 'react';
@@ -100,6 +102,7 @@ export function NoteProducts({
       return p && p.productId === productId && qty > 0 ? sum + qty * p.factor : sum;
     }, 0);
   const chosen = new Set(lines.map((l) => l.presentationId).filter(Boolean));
+  const canAddMore = presentations.some((p) => !p.retired && !chosen.has(p.id));
 
   return (
     <div>
@@ -150,7 +153,10 @@ export function NoteProducts({
                     setOpenRow(null);
                   }}
                 />
-                <Hint error={errors?.presentationId?.message} />
+                <Hint
+                  error={errors?.presentationId?.message}
+                  text={p?.retired ? 'Ya no está en el catálogo' : undefined}
+                />
               </div>
 
               <div className="space-y-1">
@@ -290,7 +296,7 @@ export function NoteProducts({
         })}
       </ul>
 
-      {chosen.size < presentations.length && (
+      {canAddMore && (
         <Button
           type="button"
           variant="outline"
@@ -347,8 +353,9 @@ function PresentationPicker({
   const fitsOf = (p: PresentationOption) =>
     stock ? Math.floor(Math.max(stock.byProduct[p.productId] ?? 0, 0) / p.factor) : null;
 
-  // Por producto; lo que no tiene existencia va en su propio grupo al final.
-  const options = presentations.filter((p) => p.id === value || !chosen.has(p.id));
+  // Por producto; lo que no tiene existencia va en su propio grupo al final. Lo
+  // que salió del catálogo solo aparece en el renglón que ya lo traía.
+  const options = presentations.filter((p) => p.id === value || (!chosen.has(p.id) && !p.retired));
   const inStock = options.filter((p) => fitsOf(p) !== 0);
   const outOfStock = options.filter((p) => fitsOf(p) === 0);
   const groups = new Map<string, PresentationOption[]>();

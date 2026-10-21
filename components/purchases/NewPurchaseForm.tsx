@@ -48,7 +48,7 @@ import {
   roundMoney,
   type MoneyMethod,
 } from '@/lib/finance/money';
-import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/formatters';
+import { formatCurrency, formatDate, formatNumber, formatUnitCost } from '@/lib/i18n/formatters';
 import { WAREHOUSE_KIND_LABEL, type WarehouseRow } from '@/lib/inventory/model';
 import { unitLabel, type ProductRow } from '@/lib/products/model';
 import { receivePurchaseAction } from '@/lib/purchases/actions';
@@ -266,7 +266,7 @@ export function NewPurchaseForm({
     if (change && canAdjustPrices) {
       const more = res.data.costChanges.length - 1;
       toast(
-        `El costo de ${change.label} ${change.to > change.from ? 'subió' : 'bajó'} de ${formatCurrency(change.from)} a ${formatCurrency(change.to)}`,
+        `El costo por ${unitLabel(change.baseUnit, 1)} de ${change.productName} ${change.to > change.from ? 'subió' : 'bajó'} de ${formatUnitCost(change.from)} a ${formatUnitCost(change.to)}`,
         {
           description:
             more > 0

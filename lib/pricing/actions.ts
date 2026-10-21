@@ -51,9 +51,10 @@ export async function saveCustomerPricesAction(
 }
 
 /**
- * «Ajustar precios» (RPC `adjust_prices`): costo y lista de las presentaciones
- * y el precio nuevo de cada cliente elegido, en una transacción. Cambiar costo
- * o lista pide además `productos.editar` (lo valida la RPC).
+ * «Ajustar precios» (RPC `adjust_prices`): costo por unidad del producto (que
+ * recalcula el de todas sus presentaciones), lista de las presentaciones y el
+ * precio nuevo de cada cliente elegido, en una transacción. Cambiar costo o
+ * lista pide además `productos.editar` (lo valida la RPC).
  */
 export async function adjustPricesAction(
   input: AdjustPricesInput,
@@ -70,9 +71,9 @@ export async function adjustPricesAction(
     payload: {
       product_id: v.productId,
       mode: v.mode,
+      unit_cost: v.unitCost,
       presentations: v.presentations.map((p) => ({
         presentation_id: p.presentationId,
-        cost: p.cost,
         list_price: p.listPrice,
       })),
       prices: v.prices.map((p) => ({

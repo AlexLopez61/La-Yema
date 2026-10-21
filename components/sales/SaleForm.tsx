@@ -122,6 +122,7 @@ export function SaleForm({
   customers: SaleCustomerOption[];
   /** Almacenes activos (más el de la venta que se edita). */
   warehouses: WarehouseRow[];
+  /** Catálogo, más lo que la venta lleva y ya salió de él (`retired`). */
   presentations: PresentationOption[];
   /** productId → almacénId → existencia en unidad base (vacío sin `inventario.ver`). */
   stock: Record<string, Record<string, number>>;
@@ -391,6 +392,8 @@ export function SaleForm({
   }
 
   const chosen = new Set((lines ?? []).map((l) => l.presentationId).filter(Boolean));
+  // Lo que salió del catálogo se queda en el renglón que ya lo traía, sin ofrecerse.
+  const canAddMore = presentations.some((x) => !x.retired && !chosen.has(x.id));
   const linesError = errors.lines?.root?.message ?? errors.lines?.message;
 
   return (
@@ -486,7 +489,7 @@ export function SaleForm({
               )
             }
             footerAction={
-              chosen.size < presentations.length ? (
+              canAddMore ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -529,7 +532,7 @@ export function SaleForm({
                   const short =
                     !isEdit && hasStockInfo && option !== undefined && needed > available;
                   const options = presentations.filter(
-                    (x) => x.id === line?.presentationId || !chosen.has(x.id),
+                    (x) => x.id === line?.presentationId || (!chosen.has(x.id) && !x.retired),
                   );
                   const priceDiffers =
                     Boolean(line?.autoPrice) && Number(line?.autoPrice) !== Number(line?.unitPrice);
@@ -572,6 +575,8 @@ export function SaleForm({
                         </Select>
                         {lineErrors?.presentationId?.message ? (
                           <LineHint error={lineErrors.presentationId.message} />
+                        ) : option?.retired ? (
+                          <LineHint hint="Ya no está en el catálogo" />
                         ) : option && hasStockInfo && warehouse && !isEdit ? (
                           <p
                             className={cn(

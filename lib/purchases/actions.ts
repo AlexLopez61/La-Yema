@@ -26,29 +26,41 @@ const FIELD_BY_ERROR: Record<string, string> = {
   lines_required: 'lines',
 };
 
-/** Costo que la compra movió (para ofrecer «Ajustar precios»). */
+/**
+ * Costo por unidad que la compra movió (para ofrecer «Ajustar precios»). Desde
+ * la 0025 la compra cambia el costo del producto y con él el de todas sus
+ * presentaciones.
+ */
 export type PurchaseCostChange = {
   productId: string;
-  label: string;
+  productName: string;
+  /** Unidad base: «pieza», «litro». */
+  baseUnit: string;
   from: number;
   to: number;
 };
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-async function readCosts(supabase: Supabase, ids: string[]) {
+/** Costo por unidad de los productos de las presentaciones compradas. */
+async function readUnitCosts(supabase: Supabase, presentationIds: string[]) {
   const { data } = await supabase
     .from('product_presentations')
-    .select('id, name, purchase_price, product_id, products ( name )')
-    .in('id', ids);
-  return new Map((data ?? []).map((p) => [p.id, p]));
+    .select('product_id, products ( name, base_unit, unit_cost )')
+    .in('id', presentationIds);
+  return new Map(
+    (data ?? []).map((p) => [
+      p.product_id,
+      { name: p.products.name, baseUnit: p.products.base_unit, cost: Number(p.products.unit_cost) },
+    ]),
+  );
 }
 
 /**
  * Registra una compra (RPC `receive_purchase`): compra y líneas, entradas al
- * inventario, precio de compra, historial de precios y egreso automático.
- * Devuelve los costos que cambió (un costo que estaba en 0 no cuenta: no hay
- * nada que trasladar a los precios).
+ * inventario, costo por unidad de cada producto, historial de precios y egreso
+ * automático. Devuelve los costos por unidad que cambió (uno que estaba en 0
+ * no cuenta: no hay nada que trasladar a los precios).
  */
 export async function receivePurchaseAction(input: PurchaseInput): Promise<
   ActionResult<{
@@ -73,7 +85,7 @@ export async function receivePurchaseAction(input: PurchaseInput): Promise<
 
   const supabase = await createClient();
   const presentationIds = v.lines.map((l) => l.presentationId);
-  const before = await readCosts(supabase, presentationIds);
+  const before = await readUnitCosts(supabase, presentationIds);
   const { data, error } = await supabase.rpc('receive_purchase', {
     payload: {
       supplier_id: v.supplierId,
@@ -99,13 +111,11 @@ export async function receivePurchaseAction(input: PurchaseInput): Promise<
       ? data
       : ({} as Record<string, Json | undefined>);
 
-  const after = await readCosts(supabase, presentationIds);
-  const costChanges = presentationIds.flatMap((id) => {
-    const from = Number(before.get(id)?.purchase_price ?? 0);
-    const now = after.get(id);
-    const to = Number(now?.purchase_price ?? 0);
-    return now && from > 0 && to !== from
-      ? [{ productId: now.product_id, label: `${now.products.name} · ${now.name}`, from, to }]
+  const after = await readUnitCosts(supabase, presentationIds);
+  const costChanges = [...after].flatMap(([productId, now]) => {
+    const from = before.get(productId)?.cost ?? 0;
+    return from > 0 && now.cost !== from
+      ? [{ productId, productName: now.name, baseUnit: now.baseUnit, from, to: now.cost }]
       : [];
   });
 

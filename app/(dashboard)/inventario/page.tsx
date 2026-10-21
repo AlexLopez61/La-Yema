@@ -94,7 +94,7 @@ export default async function InventarioPage({
               context={context}
             />
           ),
-          productos: <ProductsView products={products} pendingCosts={pendingCosts} />,
+          productos: <ProductsView products={products} pendingCosts={pendingCosts} stock={stock} />,
         }}
       />
     </React.Suspense>

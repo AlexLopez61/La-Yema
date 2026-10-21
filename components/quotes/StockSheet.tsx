@@ -53,8 +53,8 @@ type ProductRow = {
   /** Lo que queda libre (puede ser negativo). */
   left: number;
   isLow: boolean;
-  /** presentationId → cantidad de esa presentación que la nota ya lleva. */
-  noteBy: Record<string, number>;
+  /** Lo que la nota ya lleva, por presentación (también lo que salió del catálogo). */
+  taken: { presentation: PresentationOption; qty: number }[];
   /** Otras bodegas con existencia: «Centro 40». */
   elsewhere: { name: string; qty: number }[];
 };
@@ -104,23 +104,28 @@ export function StockSheet({
         const sorted = [...items].sort((a, b) => b.factor - a.factor);
         const byWarehouse = stock[id] ?? {};
         const available = byWarehouse[originId] ?? 0;
+        // Lo que salió del catálogo aparta existencia, pero no se ofrece.
         const needed = sorted.reduce((sum, p) => sum + (inNote[p.id] ?? 0) * p.factor, 0);
+        const offered = sorted.filter((p) => !p.retired);
         const min = minStock[id] ?? 0;
         return {
           id,
           name: sorted[0]!.productName,
           baseUnit: sorted[0]!.baseUnit,
-          items: sorted,
+          items: offered,
           available,
           needed,
           left: available - needed,
           isLow: min > 0 && available <= min,
-          noteBy: Object.fromEntries(sorted.map((p) => [p.id, inNote[p.id] ?? 0])),
+          taken: sorted
+            .filter((p) => (inNote[p.id] ?? 0) > 0)
+            .map((p) => ({ presentation: p, qty: inNote[p.id]! })),
           elsewhere: warehouses
             .filter((w) => w.id !== originId && (byWarehouse[w.id] ?? 0) > 0)
             .map((w) => ({ name: w.name, qty: byWarehouse[w.id]! })),
         };
       })
+      .filter((r) => r.items.length > 0)
       .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [presentations, stock, originId, inNote, minStock, warehouses]);
 
@@ -259,7 +264,6 @@ function StockRow({
   onAdd: (presentationId: string) => void;
 }) {
   const short = row.left < 0;
-  const taken = row.items.filter((p) => (row.noteBy[p.id] ?? 0) > 0);
   return (
     <li className="flex items-start gap-3 px-6 py-3">
       <ImageCircle
@@ -313,9 +317,10 @@ function StockRow({
           </div>
         )}
 
-        {taken.length > 0 && (
+        {row.taken.length > 0 && (
           <p className="text-muted-foreground mt-1.5 text-xs tabular-nums">
-            La nota lleva {taken.map((p) => presentationCount(p, row.noteBy[p.id]!)).join(' y ')}
+            La nota lleva{' '}
+            {row.taken.map((t) => presentationCount(t.presentation, t.qty)).join(' y ')}
           </p>
         )}
         {short && (

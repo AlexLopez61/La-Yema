@@ -103,8 +103,9 @@ export function quoteToDeliveryInitial(quote: QuoteRow, today: string): NoteDeli
 /**
  * Estado inicial a partir de una cotización existente. Al duplicar se reinician
  * la fecha y la vigencia y se sueltan los precios manuales: la copia vuelve a
- * tomar los precios automáticos de hoy. Las presentaciones que ya no están
- * disponibles se omiten.
+ * tomar los precios automáticos de hoy. Se omiten las presentaciones que no
+ * vengan en `availablePresentationIds`: al duplicar, lo que salió del catálogo;
+ * al editar, la página también pasa esas (`retired`) y el renglón se conserva.
  */
 export function quoteToFormValues(
   quote: QuoteRow,

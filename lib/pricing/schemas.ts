@@ -23,14 +23,17 @@ export const customerPricesSchema = z.object({
 });
 export type CustomerPricesInput = z.input<typeof customerPricesSchema>;
 
-/** «Ajustar precios» de un producto: costo, lista y precios de los clientes elegidos. */
+/**
+ * «Ajustar precios» de un producto: costo por unidad (null = no cambia), lista
+ * de cada presentación revisada y precios de los clientes elegidos.
+ */
 export const adjustPricesSchema = z.object({
   productId: z.uuid(),
   mode: z.enum(['monto', 'porcentaje']),
+  unitCost: optionalAmount,
   presentations: z.array(
     z.object({
       presentationId: z.uuid(),
-      cost: optionalAmount,
       listPrice: optionalAmount,
     }),
   ),

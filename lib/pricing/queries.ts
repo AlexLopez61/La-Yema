@@ -6,7 +6,8 @@ import type {
   PendingCostChange,
   PresentationOption,
 } from '@/lib/pricing/model';
-import { presentationImage, type ProductRow } from '@/lib/products/model';
+import { PRODUCT_BUCKET, presentationImage, type ProductRow } from '@/lib/products/model';
+import { signedImageUrls } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 
 export type { CustomerPrice, PendingCostChange, PresentationOption } from '@/lib/pricing/model';
@@ -45,6 +46,49 @@ export function presentationOptions(products: ProductRow[]): PresentationOption[
           imageUrl: presentationImage(p, x),
         })),
     );
+}
+
+/**
+ * Lo que un documento que se edita ya lleva y el catálogo ya no ofrece
+ * (presentación eliminada o desactivada, o de un producto desactivado), como
+ * opciones `retired`: la nota y la venta conservan esos renglones pero no los
+ * dejan agregar de nuevo.
+ */
+export async function retiredPresentationOptions(
+  presentationIds: string[],
+  catalog: PresentationOption[],
+): Promise<PresentationOption[]> {
+  const known = new Set(catalog.map((p) => p.id));
+  const missing = [...new Set(presentationIds)].filter((id) => !known.has(id));
+  if (missing.length === 0) return [];
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('product_presentations')
+    .select(
+      'id, name, factor, purchase_price, general_price, image_path, products ( id, name, base_unit, image_path )',
+    )
+    .in('id', missing);
+  if (error) throw new Error(`product_presentations: ${error.message}`);
+
+  const urls = await signedImageUrls(
+    PRODUCT_BUCKET,
+    (data ?? []).flatMap((x) => [x.image_path, x.products.image_path]),
+  );
+  const url = (path: string | null) => (path ? (urls.get(path) ?? null) : null);
+  return (data ?? []).map((x) => ({
+    id: x.id,
+    label: `${x.products.name} · ${x.name}`,
+    productId: x.products.id,
+    productName: x.products.name,
+    presentationName: x.name,
+    baseUnit: x.products.base_unit,
+    factor: Number(x.factor),
+    generalPrice: Number(x.general_price),
+    purchasePrice: Number(x.purchase_price),
+    imageUrl: url(x.image_path) ?? url(x.products.image_path),
+    retired: true,
+  }));
 }
 
 /**
