@@ -17,9 +17,12 @@ export type ModuleTab = { value: string; label: string; visible: boolean };
 export function ModuleTabs({
   tabs,
   panels,
+  hideSingleTab = false,
 }: {
   tabs: ModuleTab[];
   panels: Record<string, React.ReactNode>;
+  /** Con una sola pestaña visible, no dibuja la fila (p. ej. «Mi ruta» del Repartidor). */
+  hideSingleTab?: boolean;
 }) {
   const visible = tabs.filter((t) => t.visible);
   const [tabParam, setTabParam] = useShallowSearchParam('tab');
@@ -35,13 +38,15 @@ export function ModuleTabs({
         }
         className="min-h-0 flex-1"
       >
-        <TabsList variant="line">
-          {visible.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>
-              {t.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {!(hideSingleTab && visible.length === 1) && (
+          <TabsList variant="line">
+            {visible.map((t) => (
+              <TabsTrigger key={t.value} value={t.value}>
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
         {visible.map((t) => (
           <TabsContent key={t.value} value={t.value} className="min-h-0">
             {panels[t.value]}

@@ -1,13 +1,17 @@
 'use client';
 
 /**
- * Tablero de entregas (M5 del módulo, pensado para escritorio y usable en el
- * celular). Responde «¿cómo van las entregas hoy?»:
- *   · KPIs del día (los de estado filtran la lista y el mapa).
- *   · Una tarjeta por camioneta: conductor, etapa, avance y cobro.
- *   · Mapa con las paradas (número y color de su estado).
- *   · El panel de la camioneta elegida (`?camioneta=`): conductor del día,
- *     orden de las paradas, hoja de carga y la liquidación al volver.
+ * Tablero de entregas · mesa de trabajo M5, hermana de Ubicaciones: responde
+ * «¿cómo van las entregas hoy?» y deja actuar sin salir de la pantalla.
+ *   · Cuatro indicadores que filtran (`?estado=`): Avance, Por entregar,
+ *     Requieren atención (atrasadas y no entregadas) y Cobro en ruta.
+ *   · La lista de paradas con el encabezado de las demás listas (día,
+ *     buscador con F y filtros por camioneta y zona); cada camioneta es un
+ *     encabezado de grupo con su conductor, etapa, avance, dinero, hoja de
+ *     carga y su menú (conductor del día, orden, liquidar).
+ *   · El mapa, alto y fijo junto a la lista: pines numerados con el color de su
+ *     estado y la parada elegida en una tarjeta encima (`?parada=`). En
+ *     celular la lista va primero y «Lista | Mapa» cambia entre las dos.
  * Se refresca solo cada 30 s mientras la pestaña está a la vista.
  */
 
@@ -16,12 +20,17 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowDownUp,
   Banknote,
+  CalendarClock,
   CircleCheck,
-  CircleX,
-  Clock,
+  ClipboardList,
   HandCoins,
+  ListOrdered,
+  MapPin,
+  Maximize,
+  MoreHorizontal,
   Navigation,
   PackageCheck,
+  TriangleAlert,
   UserRound,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -30,106 +39,188 @@ import { LoadSheetCard } from '@/components/deliveries/LoadSheetCard';
 import {
   DayNav,
   DeliveryMapLazy,
-  RouteStagePill,
+  RouteStageStatus,
   VehicleAvatar,
 } from '@/components/deliveries/parts';
-import { SettleRouteModal } from '@/components/deliveries/RouteModals';
-import type { StopPermissions } from '@/components/deliveries/StopSheet';
+import { BulkRescheduleModal, SettleRouteModal } from '@/components/deliveries/RouteModals';
+import { StopMapCard, type StopPermissions } from '@/components/deliveries/StopSheet';
 import { StopList } from '@/components/deliveries/StopList';
 import { useStopFlows } from '@/components/deliveries/useStopFlows';
 import { EmptyState } from '@/components/patterns/EmptyState';
-import { DETAIL_CARD_CLASS, KpiTile, Meter } from '@/components/shared/DetailCard';
+import { DETAIL_CARD_CLASS, KpiTile } from '@/components/shared/DetailCard';
+import { TableFooter } from '@/components/shared/DetailPanel';
+import { FilterSelect } from '@/components/shared/FilterSelect';
+import { TableToolbar } from '@/components/shared/TableToolbar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
 import { Button } from '@/components/ui/button';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { assignRouteDriverAction, setRouteOrderAction } from '@/lib/deliveries/actions';
 import {
   boardKpis,
   collectedTotal,
   dayLabel,
+  isStopFilter,
   nearestOrder,
-  nextStop,
+  needsAttention,
   pendingToCollect,
   routeProgress,
   routeStage,
+  STOP_FILTER_TEST,
+  stopSearchText,
   stopsToLoad,
-  vehicleDescription,
-  workStops,
   type DeliveryBoard,
   type DeliveryRoute,
   type DeliveryStop,
   type DriverOption,
+  type StopFilter,
 } from '@/lib/deliveries/model';
-import { formatCurrency, formatDateTime } from '@/lib/i18n/formatters';
+import { searchable } from '@/lib/customers/phone';
+import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
 
-type StatusFilter = 'pendientes' | 'entregadas' | 'no_entregadas';
+const REFRESH_MS = 30_000;
 
-const FILTERS: Record<StatusFilter, (s: DeliveryStop) => boolean> = {
-  pendientes: (s) => !s.toReschedule && (s.status === 'por_entregar' || s.status === 'en_camino'),
-  entregadas: (s) => s.status === 'entregada',
-  no_entregadas: (s) => s.status === 'no_entregada',
+const FILTER_HINT: Record<StopFilter, string> = {
+  pendientes: 'Por entregar y en camino, en el orden de cada ruta.',
+  atencion: 'Atrasadas y no entregadas: márcalas entregadas o reprográmalas.',
+  entregadas: 'Las que ya se entregaron este día.',
+  cobro: 'Las que se cobran al entregar.',
 };
 
-const REFRESH_MS = 30_000;
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** «de mañana», «de ayer» o «del 30/10/2026». */
+function dayPhrase(date: string, today: string): string {
+  const label = dayLabel(date, today);
+  return label === 'Mañana' || label === 'Ayer' ? `de ${label.toLowerCase()}` : `del ${label}`;
+}
+
+/** Alto de un elemento mientras está montado (la tarjeta encima del mapa). */
+function useElementHeight<T extends HTMLElement>(): [(node: T | null) => void, number] {
+  const [height, setHeight] = React.useState(0);
+  const observer = React.useRef<ResizeObserver | null>(null);
+  const ref = React.useCallback((node: T | null) => {
+    observer.current?.disconnect();
+    if (!node) {
+      setHeight(0);
+      return;
+    }
+    observer.current = new ResizeObserver(() => setHeight(node.offsetHeight));
+    observer.current.observe(node);
+    setHeight(node.offsetHeight);
+  }, []);
+  return [ref, height];
+}
 
 export function DeliveryBoardView({
   board,
   drivers,
   permissions,
+  userId,
 }: {
   board: DeliveryBoard;
   drivers: DriverOption[];
   permissions: StopPermissions;
+  userId: string;
 }) {
   const router = useRouter();
-  const flows = useStopFlows({ board, permissions });
+  const flows = useStopFlows({ board, permissions, surface: 'board', userId });
   const [vehicleParam, setVehicleParam] = useShallowSearchParam('camioneta');
+  const [zoneParam, setZoneParam] = useShallowSearchParam('zona');
   const [filterParam, setFilterParam] = useShallowSearchParam('estado');
+  const [q, setQ] = useShallowSearchParam('q');
+  const [vista, setVista] = useShallowSearchParam('vista');
   const [navigating, setNavigating] = React.useState(false);
+  const [fitTick, setFitTick] = React.useState(0);
+  const [bulkOpen, setBulkOpen] = React.useState(false);
+  const [cardRef, cardHeight] = useElementHeight<HTMLDivElement>();
 
-  const filter = (
-    filterParam && filterParam in FILTERS ? filterParam : null
-  ) as StatusFilter | null;
-  const selected = board.routes.find((r) => r.vehicle.id === vehicleParam) ?? null;
+  const isToday = board.date === board.today;
+  const filter: StopFilter | null = isStopFilter(filterParam) ? filterParam : null;
+  const scoped = board.routes.find((r) => r.vehicle.id === vehicleParam) ?? null;
   const kpis = boardKpis(board.routes);
-  const withStops = board.routes.filter((r) => r.stops.length > 0 || r.vehicle.isActive);
+  const query = q ?? '';
+  const needle = searchable(query.trim());
 
-  // El tablero se mantiene al día mientras está a la vista.
-  React.useEffect(() => {
-    if (board.date !== board.today) return;
-    const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') router.refresh();
-    }, REFRESH_MS);
-    return () => window.clearInterval(id);
-  }, [board.date, board.today, router]);
+  const zones = [
+    ...new Map(
+      board.routes.flatMap((r) => r.stops).flatMap((s) => (s.zone ? [[s.zone.id, s.zone]] : [])),
+    ).values(),
+  ].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const zone = zones.find((z) => z.id === zoneParam) ?? null;
 
-  const toggleFilter = (f: StatusFilter) => setFilterParam(filter === f ? null : f);
-  const visibleRoutes = selected ? [selected] : board.routes;
-  const mapStops = visibleRoutes.flatMap((r) =>
-    r.stops.flatMap((s, i) =>
-      s.point && (!filter || FILTERS[filter](s))
+  const matches = (s: DeliveryStop) =>
+    (!filter || STOP_FILTER_TEST[filter](s)) &&
+    (!zone || s.zone?.id === zone.id) &&
+    (!needle || searchable(stopSearchText(s)).includes(needle));
+  const filtering = Boolean(filter || zone || needle);
+
+  const scopedRoutes = scoped ? [scoped] : board.routes;
+  const groups = scopedRoutes
+    .map((route) => ({ route, stops: route.stops.filter(matches) }))
+    .filter(
+      ({ route, stops }) =>
+        stops.length > 0 || (!filtering && (route.vehicle.isActive || route.stops.length > 0)),
+    );
+  const shownStops = groups.flatMap((g) => g.stops);
+  const withStops = groups.filter((g) => g.stops.length > 0);
+
+  const mapStops = groups.flatMap(({ route, stops }) =>
+    stops.flatMap((s) =>
+      s.point
         ? [
             {
               id: s.saleId,
               point: s.point,
-              label: String(i + 1),
+              label: String(route.stops.indexOf(s) + 1),
               status: s.status,
-              title: `${s.customer.name} · ${r.vehicle.name}`,
+              title: s.customer.name,
             },
           ]
         : [],
     ),
   );
-  const locatedTotal = visibleRoutes.reduce((n, r) => n + r.stops.filter((s) => s.point).length, 0);
-  const stopTotal = visibleRoutes.reduce((n, r) => n + r.stops.length, 0);
+  const fallbackPoints = scopedRoutes.flatMap((r) =>
+    r.stops.flatMap((s) => (s.point ? [s.point] : [])),
+  );
+  const unlocated = shownStops.filter((s) => !s.point).length;
+  const showMap = flows.isDesktop || vista === 'mapa';
+
+  const attention = board.routes.flatMap((route) =>
+    route.stops.filter(needsAttention).map((stop) => ({ stop, route })),
+  );
+  const canBulk = permissions.canDispatch && filter === 'atencion' && attention.length > 0;
+  // Un solo relleno Yema: la parada abierta manda; si no, reprogramar las
+  // atrasadas (con ese filtro) o liquidar la primera ruta que regresó.
+  const settleFirst = board.routes.find(
+    (r) => routeStage(r) === 'terminada' && permissions.canDispatch,
+  );
+  const yemaFree = !flows.detail;
+
+  // El tablero se mantiene al día mientras está a la vista.
+  React.useEffect(() => {
+    if (!isToday) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') router.refresh();
+    }, REFRESH_MS);
+    return () => window.clearInterval(id);
+  }, [isToday, router]);
+
+  const toggleFilter = (f: StopFilter) => setFilterParam(filter === f ? null : f);
 
   if (board.routes.length === 0) {
     return (
@@ -147,27 +238,63 @@ export function DeliveryBoardView({
     );
   }
 
+  const oldestLate = board.routes
+    .flatMap((r) => r.stops)
+    .filter((s) => s.late && (s.status === 'por_entregar' || s.status === 'en_camino'))
+    .map((s) => s.deliveryDate)
+    .sort()[0];
+  const attentionDetail =
+    [
+      kpis.late > 0 &&
+        `${plural(kpis.late, 'atrasada', 'atrasadas')}${oldestLate ? ` desde el ${formatDate(oldestLate)}` : ''}`,
+      kpis.failed > 0 && plural(kpis.failed, 'no entregada', 'no entregadas'),
+      kpis.toReschedule > 0 && `${kpis.toReschedule} por reprogramar`,
+    ]
+      .filter(Boolean)
+      .join(' · ') || 'Todo en tiempo';
+  // Sin camionetas en ruta ni por salir, lo pendiente es lo que regresó sin entregarse.
+  const pendingDetail =
+    [
+      kpis.inTransit > 0 && `${kpis.inTransit} en camino`,
+      kpis.vehiclesOut > 0 && `${plural(kpis.vehiclesOut, 'camioneta', 'camionetas')} en ruta`,
+      kpis.vehiclesWaiting > 0 &&
+        `${plural(kpis.vehiclesWaiting, 'camioneta', 'camionetas')} sin salir`,
+    ]
+      .filter(Boolean)
+      .join(' · ') ||
+    (kpis.pending + kpis.inTransit > 0 ? 'Quedaron sin entregar' : 'Nada pendiente');
+  const expected = kpis.collected + kpis.toCollect;
+
+  const hint = (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {filter
+        ? FILTER_HINT[filter]
+        : isToday
+          ? 'Las de hoy y las que quedaron pendientes de días anteriores.'
+          : `Las entregas ${dayPhrase(board.date, board.today)}.`}
+      {filter && (
+        <button
+          type="button"
+          onClick={() => setFilterParam(null)}
+          className="text-text-primary focus-visible:shadow-focus cursor-pointer rounded-sm underline underline-offset-2 outline-none"
+        >
+          Quitar filtro
+        </button>
+      )}
+    </span>
+  );
+
   return (
     <div className={cn('space-y-4', navigating && 'opacity-60')}>
-      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <DayNav date={board.date} today={board.today} onNavigate={setNavigating} />
-        {board.date === board.today && (
-          <span className="text-text-tertiary inline-flex items-center gap-1.5 text-xs">
-            <Clock className="size-3.5" strokeWidth={1.5} />
-            Se actualiza sola cada 30 segundos
-          </span>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 print:hidden">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
         <KpiTile
-          label="Entregadas"
+          label="Avance"
           icon={CircleCheck}
           value={`${kpis.delivered} de ${kpis.total}`}
           detail={
             kpis.total
-              ? `${Math.round((kpis.delivered / kpis.total) * 100)}% del día`
-              : 'Sin entregas'
+              ? `${Math.round((kpis.delivered / kpis.total) * 100)}% entregado`
+              : 'Sin entregas este día'
           }
           onClick={() => toggleFilter('entregadas')}
           active={filter === 'entregadas'}
@@ -176,95 +303,227 @@ export function DeliveryBoardView({
           label="Por entregar"
           icon={PackageCheck}
           value={kpis.pending + kpis.inTransit}
-          detail={
-            [
-              kpis.inTransit > 0 && `${kpis.inTransit} en camino`,
-              kpis.late > 0 && `${kpis.late} atrasadas`,
-            ]
-              .filter(Boolean)
-              .join(' · ') || `${kpis.vehiclesOut} camionetas en ruta`
-          }
+          detail={pendingDetail}
           onClick={() => toggleFilter('pendientes')}
           active={filter === 'pendientes'}
         />
         <KpiTile
-          label="No entregadas"
-          icon={CircleX}
-          value={kpis.failed + kpis.toReschedule}
-          valueClassName={kpis.failed + kpis.toReschedule > 0 ? 'text-danger-text' : undefined}
-          detail={
-            kpis.toReschedule > 0 ? `${kpis.toReschedule} de días anteriores` : 'Por reprogramar'
-          }
-          onClick={() => toggleFilter('no_entregadas')}
-          active={filter === 'no_entregadas'}
+          label="Requieren atención"
+          icon={TriangleAlert}
+          value={kpis.attention}
+          valueClassName={kpis.attention > 0 ? 'text-danger-text' : undefined}
+          detail={attentionDetail}
+          onClick={() => toggleFilter('atencion')}
+          active={filter === 'atencion'}
         />
         <KpiTile
-          label="Cobrado en ruta"
+          label="Cobro en ruta"
           icon={Banknote}
           value={formatCurrency(kpis.collected)}
-          detail={`${formatCurrency(kpis.collectedCash)} en efectivo`}
-        />
-        <KpiTile
-          label="Por cobrar al entregar"
-          icon={HandCoins}
-          value={formatCurrency(kpis.toCollect)}
-          valueClassName={kpis.toCollect > 0 ? 'text-warning-text' : undefined}
-          detail="Pagos pendientes en las paradas"
+          detail={
+            expected > kpis.collected
+              ? `de ${formatCurrency(expected)} · ${formatCurrency(kpis.collectedCash)} en efectivo`
+              : `${formatCurrency(kpis.collectedCash)} en efectivo`
+          }
+          onClick={() => toggleFilter('cobro')}
+          active={filter === 'cobro'}
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
-        <div className="space-y-3 print:hidden">
-          {withStops.map((route) => (
-            <RouteCard
-              key={route.vehicle.id}
-              route={route}
-              selected={route === selected}
-              onClick={() => setVehicleParam(route === selected ? null : route.vehicle.id)}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
+        <section className={cn(DETAIL_CARD_CLASS, 'overflow-hidden')} aria-label="Paradas">
+          <div className="print:hidden">
+            <TableToolbar
+              title="Paradas"
+              action={
+                canBulk ? (
+                  <Button
+                    size="sm"
+                    variant={yemaFree ? 'default' : 'outline'}
+                    onClick={() => setBulkOpen(true)}
+                  >
+                    <CalendarClock className="size-3.5" strokeWidth={1.5} />
+                    Reprogramar {attention.length}
+                  </Button>
+                ) : undefined
+              }
+              search={{
+                value: query,
+                onChange: (v) => setQ(v, { replace: true }),
+                placeholder: 'Cliente, folio o dirección…',
+                ariaLabel: 'Buscar paradas',
+              }}
+              controls={
+                <DayNav
+                  date={board.date}
+                  today={board.today}
+                  onNavigate={setNavigating}
+                  size="md"
+                />
+              }
+              // En escritorio el mapa siempre está a la vista; en celular se elige.
+              views={
+                <SegmentedControl
+                  variant="glass"
+                  aria-label="Ver paradas como"
+                  className="w-max"
+                  options={[
+                    { value: 'lista', label: 'Lista', icon: ListOrdered },
+                    { value: 'mapa', label: 'Mapa', icon: MapPin },
+                  ]}
+                  value={vista === 'mapa' ? 'mapa' : 'lista'}
+                  onChange={(v) => setVista(v === 'lista' ? null : v, { replace: true })}
+                />
+              }
+              viewsClassName="lg:hidden"
+              filters={
+                board.routes.length > 1 || zones.length > 0 ? (
+                  <>
+                    {board.routes.length > 1 && (
+                      <FilterSelect
+                        label="Camioneta"
+                        allLabel="Todas las camionetas"
+                        options={board.routes.map((r) => ({
+                          value: r.vehicle.id,
+                          label: r.vehicle.name,
+                        }))}
+                        value={scoped?.vehicle.id}
+                        onChange={(v) => setVehicleParam(v ?? null)}
+                      />
+                    )}
+                    {zones.length > 0 && (
+                      <FilterSelect
+                        label="Zona"
+                        allLabel="Todas las zonas"
+                        options={zones.map((z) => ({ value: z.id, label: z.name }))}
+                        value={zone?.id}
+                        onChange={(v) => setZoneParam(v ?? null)}
+                      />
+                    )}
+                  </>
+                ) : undefined
+              }
+              applied={[
+                {
+                  key: 'camioneta',
+                  label: 'Camioneta',
+                  text: scoped?.vehicle.name,
+                  clear: () => setVehicleParam(null),
+                },
+                { key: 'zona', label: 'Zona', text: zone?.name, clear: () => setZoneParam(null) },
+              ]}
+              hint={hint}
             />
-          ))}
-        </div>
-        <div
-          className={cn(
-            DETAIL_CARD_CLASS,
-            'relative h-[360px] overflow-hidden lg:sticky lg:top-4 lg:h-[560px] print:hidden',
-          )}
-        >
-          <DeliveryMapLazy
-            className="size-full"
-            stops={mapStops}
-            selectedId={flows.selectedId}
-            onSelect={flows.openStop}
-            route={Boolean(selected)}
-            fitKey={`${selected?.vehicle.id ?? 'todas'}:${filter ?? ''}:${mapStops.length}`}
-          />
-          {locatedTotal < stopTotal && (
-            <p className="bg-bg-surface text-text-secondary absolute bottom-3 left-3 z-[500] rounded-lg px-3 py-1.5 text-xs shadow-lg">
-              {stopTotal - locatedTotal} sin ubicación en el mapa
-            </p>
-          )}
-        </div>
+          </div>
+
+          <div className={cn(vista === 'mapa' && 'max-lg:hidden')}>
+            {groups.length === 0 ? (
+              <EmptyState
+                className="min-h-[260px] print:hidden"
+                icon={<PackageCheck size={24} strokeWidth={1.5} />}
+                title={filtering ? 'Nada con estos filtros' : 'Nada por entregar'}
+                description={
+                  filtering
+                    ? 'Quita un filtro o cambia la búsqueda para ver las demás paradas.'
+                    : 'Las ventas a domicilio de este día aparecen aquí para cargarlas y repartirlas.'
+                }
+              />
+            ) : (
+              groups.map(({ route, stops }) => (
+                <RouteGroup
+                  key={route.vehicle.id}
+                  board={board}
+                  route={route}
+                  stops={stops}
+                  filtering={filtering}
+                  drivers={drivers}
+                  permissions={permissions}
+                  manyRoutes={board.routes.length > 1}
+                  scoped={scoped?.vehicle.id === route.vehicle.id}
+                  onScope={(on) => setVehicleParam(on ? route.vehicle.id : null)}
+                  settleProminent={yemaFree && !canBulk && settleFirst === route}
+                  selectedStopId={flows.selectedId}
+                  onOpenStop={flows.openStop}
+                />
+              ))
+            )}
+          </div>
+
+          <div className="print:hidden">
+            <TableFooter>
+              <span>
+                {plural(shownStops.length, 'parada', 'paradas')}
+                {withStops.length > 1 && ` en ${withStops.length} camionetas`}
+              </span>
+              {isToday && <span>Se actualiza sola cada 30 segundos</span>}
+            </TableFooter>
+          </div>
+        </section>
+
+        {showMap && (
+          <section
+            aria-label="Mapa de las paradas"
+            className={cn(
+              DETAIL_CARD_CLASS,
+              'relative overflow-hidden print:hidden lg:sticky lg:top-4',
+            )}
+          >
+            <DeliveryMapLazy
+              className="h-[65vh] min-h-[360px] w-full lg:h-[calc(100vh-16rem)] lg:min-h-[480px]"
+              stops={mapStops}
+              fallbackPoints={fallbackPoints}
+              selectedId={flows.selectedId}
+              onSelect={flows.openStop}
+              route={withStops.length === 1}
+              fitKey={`${scoped?.vehicle.id ?? 'todas'}|${filter ?? ''}|${zone?.id ?? ''}|${needle}|${vista ?? ''}|${fitTick}`}
+              coverBottom={flows.detail && flows.isDesktop ? cardHeight : 0}
+            >
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex items-start justify-between gap-2 py-2 pr-2 pl-12">
+                <p className="bg-card/90 text-text-secondary pointer-events-auto rounded-lg px-2.5 py-1.5 text-xs shadow-xs">
+                  {mapStops.length === 0 && shownStops.length === 0
+                    ? filtering
+                      ? 'Nada con estos filtros'
+                      : 'Sin paradas este día'
+                    : `${plural(mapStops.length, 'parada', 'paradas')} en el mapa${unlocated ? ` · ${unlocated} sin ubicación` : ''}`}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="pointer-events-auto"
+                  onClick={() => setFitTick((n) => n + 1)}
+                >
+                  <Maximize className="size-3.5" strokeWidth={1.5} />
+                  Ver todas
+                </Button>
+              </div>
+              {!flows.detail && <MapLegend className="absolute bottom-6 left-2 z-[500]" />}
+              {flows.detail && flows.isDesktop && (
+                <div
+                  ref={cardRef}
+                  className="absolute inset-x-2 bottom-2 z-[550] flex max-h-[72%] flex-col"
+                >
+                  <StopMapCard
+                    {...flows.detailProps}
+                    stop={flows.detail.stop}
+                    onClose={flows.closeStop}
+                  />
+                </div>
+              )}
+            </DeliveryMapLazy>
+          </section>
+        )}
       </div>
 
-      {selected ? (
-        <RoutePanel
-          key={selected.vehicle.id}
-          board={board}
-          route={selected}
-          drivers={drivers}
-          permissions={permissions}
-          filter={filter}
-          selectedStopId={flows.selectedId}
-          onOpenStop={flows.openStop}
-        />
-      ) : (
-        <AllStops
-          routes={board.routes}
-          filter={filter}
-          selectedStopId={flows.selectedId}
-          onOpenStop={flows.openStop}
-        />
-      )}
+      <BulkRescheduleModal
+        open={bulkOpen}
+        items={attention}
+        vehicles={board.routes
+          .filter((r) => r.vehicle.isActive)
+          .map((r) => ({ id: r.vehicle.id, name: r.vehicle.name }))}
+        today={board.today}
+        onOpenChange={setBulkOpen}
+        onDone={() => router.refresh()}
+      />
 
       {flows.element}
     </div>
@@ -272,107 +531,65 @@ export function DeliveryBoardView({
 }
 
 // ---------------------------------------------------------------------------
-// Tarjeta de camioneta
+// Leyenda del mapa
 // ---------------------------------------------------------------------------
 
-function RouteCard({
-  route,
-  selected,
-  onClick,
-}: {
-  route: DeliveryRoute;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  const stage = routeStage(route);
-  const progress = routeProgress(route.stops);
-  const next = nextStop(workStops(route.stops));
-  const collected = collectedTotal(route.collected);
-  const toCollect = pendingToCollect(route.stops);
-  const activity =
-    stage === 'terminada' || stage === 'liquidada'
-      ? route.route?.finishedAt
-        ? `Regresó ${formatDateTime(route.route.finishedAt)}`
-        : 'Ruta terminada'
-      : next
-        ? next.status === 'en_camino'
-          ? `En camino a ${next.customer.name}`
-          : `Sigue ${next.customer.name}`
-        : progress.total > 0
-          ? 'Todo resuelto'
-          : 'Sin entregas';
+const LEGEND: { label: string; dot: string }[] = [
+  { label: 'Por entregar', dot: 'bg-text-secondary' },
+  { label: 'En camino', dot: 'bg-info' },
+  { label: 'Entregada', dot: 'bg-success-dot' },
+  { label: 'No entregada', dot: 'bg-danger' },
+];
 
+function MapLegend({ className }: { className?: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
+    <ul
+      aria-label="Colores de los pines"
       className={cn(
-        DETAIL_CARD_CLASS,
-        'block w-full cursor-pointer space-y-3 p-4 text-left transition-colors duration-150 outline-none focus-visible:shadow-focus',
-        selected ? 'ring-ring/50 ring-1' : 'hover:bg-row-hover',
+        'bg-card/90 text-text-secondary flex flex-wrap gap-x-3 gap-y-1 rounded-lg px-2.5 py-1.5 text-xs shadow-xs',
+        className,
       )}
     >
-      <span className="flex items-start gap-3">
-        <VehicleAvatar vehicle={route.vehicle} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center justify-between gap-2">
-            <span className="text-text-primary truncate text-sm font-semibold">
-              {route.vehicle.name}
-            </span>
-            <RouteStagePill stage={stage} />
-          </span>
-          <span className="text-text-tertiary block truncate text-xs">
-            {vehicleDescription(route.vehicle) || 'Sin datos del vehículo'}
-          </span>
-          <span
-            className={cn(
-              'mt-0.5 inline-flex items-center gap-1 text-xs',
-              route.driver ? 'text-text-secondary' : 'text-warning-text',
-            )}
-          >
-            <UserRound className="size-3.5" strokeWidth={1.5} />
-            {route.driver?.name ?? 'Sin conductor'}
-          </span>
-        </span>
-      </span>
-      <Meter
-        label={activity}
-        value={`${progress.delivered}/${progress.total}`}
-        pct={progress.total ? (progress.delivered / progress.total) * 100 : 0}
-        tone="success"
-        sub={
-          [
-            progress.failed > 0 && `${progress.failed} no entregadas`,
-            collected > 0 && `cobrado ${formatCurrency(collected)}`,
-            toCollect > 0 && `por cobrar ${formatCurrency(toCollect)}`,
-          ]
-            .filter(Boolean)
-            .join(' · ') || undefined
-        }
-      />
-    </button>
+      {LEGEND.map((l) => (
+        <li key={l.label} className="inline-flex items-center gap-1.5">
+          <span aria-hidden className={cn('size-2 rounded-full', l.dot)} />
+          {l.label}
+        </li>
+      ))}
+    </ul>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Panel de la camioneta elegida
+// Grupo de una camioneta
 // ---------------------------------------------------------------------------
 
-function RoutePanel({
+function RouteGroup({
   board,
   route,
+  stops,
+  filtering,
   drivers,
   permissions,
-  filter,
+  manyRoutes,
+  scoped,
+  onScope,
+  settleProminent,
   selectedStopId,
   onOpenStop,
 }: {
   board: DeliveryBoard;
   route: DeliveryRoute;
+  /** Las paradas que pasan los filtros, en el orden de la ruta. */
+  stops: DeliveryStop[];
+  filtering: boolean;
   drivers: DriverOption[];
   permissions: StopPermissions;
-  filter: StatusFilter | null;
+  manyRoutes: boolean;
+  scoped: boolean;
+  onScope: (on: boolean) => void;
+  /** «Liquidar ruta» como la primaria de la pantalla (si no hay otra). */
+  settleProminent: boolean;
   selectedStopId: string | null;
   onOpenStop: (saleId: string) => void;
 }) {
@@ -383,15 +600,25 @@ function RoutePanel({
   const [settleOpen, setSettleOpen] = React.useState(false);
 
   const stage = routeStage(route);
+  const progress = routeProgress(route.stops);
   const key = { date: board.date, vehicleId: route.vehicle.id };
   const byId = new Map(route.stops.map((s) => [s.saleId, s]));
-  const ordered = order ? order.map((id) => byId.get(id)!).filter(Boolean) : route.stops;
-  const shown = filter ? ordered.filter(FILTERS[filter]) : ordered;
+  const ordered = order ? order.map((id) => byId.get(id)!).filter(Boolean) : null;
   const pending = route.stops.filter(
     (s) => s.status === 'por_entregar' || s.status === 'en_camino',
   );
-  const canReorder = permissions.canDispatch && pending.length > 1 && stage !== 'liquidada';
+  const canReorder =
+    permissions.canDispatch && pending.length > 1 && stage !== 'liquidada' && !filtering;
   const toLoad = stopsToLoad(route.stops);
+  const collected = collectedTotal(route.collected);
+  const toCollect = pendingToCollect(route.stops);
+  const money = [
+    collected > 0 && `cobrado ${formatCurrency(collected)}`,
+    toCollect > 0 && `cobrar ${formatCurrency(toCollect)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const canSettle = stage === 'terminada' && permissions.canDispatch;
 
   async function assignDriver(value: string) {
     const res = await assignRouteDriverAction({
@@ -437,113 +664,143 @@ function RoutePanel({
     route.driver && !drivers.some((d) => d.id === route.driver!.id)
       ? [{ id: route.driver.id, name: route.driver.name, role: '' }, ...drivers]
       : drivers;
+  const hasMenu = permissions.canDispatch || manyRoutes;
 
   return (
-    <section className={cn(DETAIL_CARD_CLASS, 'overflow-hidden')} aria-label={route.vehicle.name}>
-      <div className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5 print:hidden">
-        <div className="flex min-w-0 items-start gap-3">
-          <VehicleAvatar vehicle={route.vehicle} size="lg" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-text-primary text-base font-semibold">{route.vehicle.name}</h2>
-              <RouteStagePill stage={stage} />
-            </div>
-            <p className="text-text-tertiary text-xs">
-              {[vehicleDescription(route.vehicle), dayLabel(board.date, board.today)]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-            <p className="text-text-tertiary text-xs tabular-nums">
-              {[
-                route.route?.startedAt && `Salió ${formatDateTime(route.route.startedAt)}`,
-                route.route?.finishedAt && `regresó ${formatDateTime(route.route.finishedAt)}`,
-                route.route?.settledAt &&
-                  `liquidada por ${route.route.settledBy ?? '—'}: entregó ${formatCurrency(route.route.cashCounted ?? 0)}${
-                    route.route.cashDifference
-                      ? route.route.cashDifference < 0
-                        ? `, faltaron ${formatCurrency(-route.route.cashDifference)}`
-                        : `, sobraron ${formatCurrency(route.route.cashDifference)}`
-                      : ', cuadró'
-                  }`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {permissions.canDispatch ? (
-            <Select value={route.driver?.id ?? 'none'} onValueChange={(v) => void assignDriver(v)}>
-              <SelectTrigger size="sm" className="w-52" aria-label="Conductor de este día">
-                <UserRound className="text-text-tertiary size-3.5" strokeWidth={1.5} />
-                <SelectValue placeholder="Conductor" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Sin conductor</SelectItem>
-                {driverOptions.map((d) => (
-                  <SelectItem key={d.id} value={d.id}>
-                    {d.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <span className="text-text-secondary inline-flex items-center gap-1 text-sm">
-              <UserRound className="size-3.5" strokeWidth={1.5} />
+    <section
+      aria-label={route.vehicle.name}
+      className={cn(
+        'border-border-subtle border-t first:border-t-0',
+        view !== 'carga' && 'print:hidden',
+      )}
+    >
+      <header className="bg-bg-base flex items-center gap-3 px-4 py-2.5 print:hidden">
+        <VehicleAvatar vehicle={route.vehicle} size="sm" />
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2">
+            <span className="text-text-primary truncate text-sm font-semibold">
+              {route.vehicle.name}
+            </span>
+            <RouteStageStatus stage={stage} />
+          </p>
+          <p className="text-text-tertiary flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
+            <span
+              className={cn('inline-flex items-center gap-1', !route.driver && 'text-warning-text')}
+            >
+              <UserRound className="size-3" strokeWidth={1.5} aria-hidden />
               {route.driver?.name ?? 'Sin conductor'}
             </span>
-          )}
-          {stage === 'terminada' && permissions.canDispatch && !order && (
-            <Button onClick={() => setSettleOpen(true)}>
-              <HandCoins className="size-4" strokeWidth={1.5} />
-              Liquidar ruta
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="border-border-subtle flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 sm:px-5 print:hidden">
-        <SegmentedControl
-          aria-label="Ver"
-          className="w-max"
-          options={[
-            { value: 'paradas', label: `Paradas · ${route.stops.length}` },
-            { value: 'carga', label: 'Hoja de carga' },
-          ]}
-          value={view}
-          onChange={(v) => {
-            setView(v);
-            setOrder(null);
-          }}
-        />
-        {view === 'paradas' && canReorder && (
-          <div className="flex flex-wrap gap-2">
-            {order ? (
+            <span aria-hidden>·</span>
+            <span>
+              {progress.delivered} de {progress.total}
+            </span>
+            {money && (
               <>
-                <Button variant="outline" size="sm" onClick={byDistance}>
-                  <Navigation className="size-3.5" strokeWidth={1.5} />
-                  Por cercanía
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setOrder(null)}>
-                  Cancelar
-                </Button>
-                <Button size="sm" disabled={saving} onClick={() => void saveOrder()}>
-                  {saving ? 'Guardando…' : 'Guardar orden'}
-                </Button>
+                <span aria-hidden>·</span>
+                <span>{money}</span>
               </>
-            ) : (
+            )}
+          </p>
+        </div>
+        {order ? (
+          <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+            <Button variant="outline" size="sm" onClick={byDistance}>
+              <Navigation className="size-3.5" strokeWidth={1.5} />
+              Por cercanía
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setOrder(null)}>
+              Cancelar
+            </Button>
+            <Button size="sm" disabled={saving} onClick={() => void saveOrder()}>
+              {saving ? 'Guardando…' : 'Guardar orden'}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canSettle && (
+              <Button
+                size="sm"
+                variant={settleProminent ? 'default' : 'outline'}
+                onClick={() => setSettleOpen(true)}
+              >
+                <HandCoins className="size-3.5" strokeWidth={1.5} />
+                Liquidar ruta
+              </Button>
+            )}
+            {toLoad.length > 0 && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setOrder(route.stops.map((s) => s.saleId))}
+                aria-pressed={view === 'carga'}
+                aria-label={view === 'carga' ? 'Ver las paradas' : 'Ver la hoja de carga'}
+                onClick={() => setView(view === 'carga' ? 'paradas' : 'carga')}
+                className={cn(view === 'carga' && 'bg-bg-elevated')}
               >
-                <ArrowDownUp className="size-3.5" strokeWidth={1.5} />
-                Cambiar orden
+                <ClipboardList className="size-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">
+                  {view === 'carga' ? 'Paradas' : 'Hoja de carga'}
+                </span>
               </Button>
+            )}
+            {hasMenu && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Más acciones de ${route.vehicle.name}`}
+                  >
+                    <MoreHorizontal className="size-4" strokeWidth={1.5} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  {permissions.canDispatch && (
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger>
+                        <UserRound />
+                        Conductor de este día
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent className="w-56">
+                        <DropdownMenuRadioGroup
+                          value={route.driver?.id ?? 'none'}
+                          onValueChange={(v) => void assignDriver(v)}
+                        >
+                          <DropdownMenuRadioItem value="none">Sin conductor</DropdownMenuRadioItem>
+                          {driverOptions.map((d) => (
+                            <DropdownMenuRadioItem key={d.id} value={d.id}>
+                              {d.name}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                  )}
+                  {canReorder && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setView('paradas');
+                        setOrder(route.stops.map((s) => s.saleId));
+                      }}
+                    >
+                      <ArrowDownUp />
+                      Cambiar orden
+                    </DropdownMenuItem>
+                  )}
+                  {manyRoutes && (
+                    <>
+                      {permissions.canDispatch && <DropdownMenuSeparator />}
+                      <DropdownMenuItem onSelect={() => onScope(!scoped)}>
+                        <MapPin />
+                        {scoped ? 'Ver todas las camionetas' : 'Ver solo esta camioneta'}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </div>
         )}
-      </div>
+      </header>
 
       {view === 'carga' ? (
         <LoadSheetCard
@@ -552,28 +809,27 @@ function RoutePanel({
           title={`Hoja de carga · ${route.vehicle.name}`}
           subtitle={`${dayLabel(board.date, board.today)} · ${toLoad.length} ${toLoad.length === 1 ? 'entrega' : 'entregas'} por hacer${route.driver ? ` · ${route.driver.name}` : ''}`}
         />
-      ) : shown.length === 0 ? (
-        <EmptyState
-          className="border-border-subtle min-h-[220px] border-t"
-          icon={<PackageCheck size={24} strokeWidth={1.5} />}
-          title={filter ? 'Nada con ese filtro' : 'Sin paradas'}
-          description={
-            filter
-              ? 'Quita el filtro de los indicadores para ver todas las paradas.'
-              : 'Las ventas a domicilio de esta camioneta aparecen aquí.'
-          }
+      ) : ordered ? (
+        <StopList
+          stops={ordered}
+          selectedId={selectedStopId}
+          onSelect={onOpenStop}
+          reorder
+          onMove={move}
         />
+      ) : stops.length === 0 ? (
+        <p className="text-text-tertiary px-4 py-3 text-xs">
+          {route.stops.length === 0
+            ? 'Sin paradas este día.'
+            : 'Nada de esta camioneta con estos filtros.'}
+        </p>
       ) : (
-        <div className="border-border-subtle border-t">
-          <StopList
-            stops={shown}
-            selectedId={selectedStopId}
-            onSelect={onOpenStop}
-            reorder={Boolean(order) && !filter}
-            onMove={move}
-            numberOf={(s) => ordered.indexOf(s) + 1}
-          />
-        </div>
+        <StopList
+          stops={stops}
+          selectedId={selectedStopId}
+          onSelect={onOpenStop}
+          numberOf={(s) => route.stops.indexOf(s) + 1}
+        />
       )}
 
       <SettleRouteModal
@@ -582,65 +838,6 @@ function RoutePanel({
         onOpenChange={setSettleOpen}
         onDone={() => router.refresh()}
       />
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Todas las paradas (sin camioneta elegida)
-// ---------------------------------------------------------------------------
-
-function AllStops({
-  routes,
-  filter,
-  selectedStopId,
-  onOpenStop,
-}: {
-  routes: DeliveryRoute[];
-  filter: StatusFilter | null;
-  selectedStopId: string | null;
-  onOpenStop: (saleId: string) => void;
-}) {
-  const groups = routes
-    .map((r) => ({ route: r, stops: filter ? r.stops.filter(FILTERS[filter]) : r.stops }))
-    .filter((g) => g.stops.length > 0);
-
-  return (
-    <section className={cn(DETAIL_CARD_CLASS, 'overflow-hidden print:hidden')}>
-      <div className="p-4 pb-3 sm:px-5">
-        <h2 className="text-text-primary text-sm font-semibold">Todas las paradas</h2>
-        <p className="text-text-tertiary text-xs">
-          Elige una camioneta arriba para ordenar su ruta, cambiar el conductor o liquidarla.
-        </p>
-      </div>
-      {groups.length === 0 ? (
-        <EmptyState
-          className="border-border-subtle min-h-[220px] border-t"
-          icon={<PackageCheck size={24} strokeWidth={1.5} />}
-          title={filter ? 'Nada con ese filtro' : 'Nada por entregar'}
-          description={
-            filter
-              ? 'Quita el filtro de los indicadores para ver todas las paradas.'
-              : 'Las ventas a domicilio de este día aparecen aquí para cargarlas y repartirlas.'
-          }
-        />
-      ) : (
-        groups.map(({ route, stops }) => (
-          <div key={route.vehicle.id} className="border-border-subtle border-t">
-            <p className="bg-bg-base text-text-secondary px-4 py-2 text-xs font-semibold sm:px-5">
-              {route.vehicle.name}
-              {route.driver && ` · ${route.driver.name}`} · {stops.length}{' '}
-              {stops.length === 1 ? 'parada' : 'paradas'}
-            </p>
-            <StopList
-              stops={stops}
-              selectedId={selectedStopId}
-              onSelect={onOpenStop}
-              numberOf={(s) => route.stops.indexOf(s) + 1}
-            />
-          </div>
-        ))
-      )}
     </section>
   );
 }

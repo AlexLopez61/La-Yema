@@ -52,6 +52,7 @@ export function LoadSheetCard({
   checklistKey,
   onCompleteChange,
   bare = false,
+  printable = true,
   className,
 }: {
   stops: DeliveryStop[];
@@ -62,6 +63,8 @@ export function LoadSheetCard({
   onCompleteChange?: (complete: boolean, checked: number, total: number) => void;
   /** Sin card propia: cuando ya vive dentro de otra (panel de la ruta). */
   bare?: boolean;
+  /** «Imprimir» es de la oficina; en el celular del repartidor no se ofrece. */
+  printable?: boolean;
   className?: string;
 }) {
   const items = loadSheet(stops);
@@ -109,7 +112,7 @@ export function LoadSheetCard({
               {done === items.length ? 'Todo arriba' : `${done} de ${items.length} arriba`}
             </span>
           )}
-          {items.length > 0 && (
+          {printable && items.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => window.print()}>
               <Printer className="size-3.5" strokeWidth={1.5} />
               Imprimir
@@ -129,13 +132,13 @@ export function LoadSheetCard({
                   <span
                     aria-hidden
                     className={cn(
-                      'grid size-5 shrink-0 place-items-center rounded-md border transition-colors duration-150',
+                      'grid size-6 shrink-0 place-items-center rounded-md border transition-colors duration-150',
                       isChecked
                         ? 'border-foreground bg-foreground text-background'
                         : 'border-border-default bg-bg-base',
                     )}
                   >
-                    {isChecked && <Check className="size-3.5" strokeWidth={2.5} />}
+                    {isChecked && <Check className="size-4" strokeWidth={2.5} />}
                   </span>
                 )}
                 <span
@@ -164,7 +167,7 @@ export function LoadSheetCard({
                     role="checkbox"
                     aria-checked={isChecked}
                     onClick={() => toggle(item.key)}
-                    className="hover:bg-row-hover focus-visible:shadow-focus -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors duration-150 outline-none"
+                    className="hover:bg-row-hover focus-visible:shadow-focus -mx-2 flex min-h-14 w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors duration-150 outline-none"
                   >
                     {body}
                   </button>

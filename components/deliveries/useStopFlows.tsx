@@ -2,9 +2,14 @@
 
 /**
  * Flujos de una parada, compartidos por el Tablero y «Mi ruta»: detalle,
- * entregar, no entregada, cobrar, reprogramar y deshacer. El hook guarda qué
- * panel está abierto (por id de venta, así sigue fresco tras `router.refresh`)
- * y devuelve los handlers y el nodo con los paneles para montarlo una vez.
+ * entregar, no entregada, cobrar, reprogramar y deshacer. La parada abierta
+ * vive en la URL (`?parada=`, como `?ver=` en las listas), así el botón atrás
+ * la cierra y sigue fresca tras `router.refresh`. El hook devuelve los
+ * handlers y el nodo con los paneles para montarlo una vez.
+ *
+ * Dónde se ve el detalle: en celular, a pantalla completa (`StopScreen`); en
+ * escritorio, «Mi ruta» usa el cajón (`StopSheet`) y el Tablero pone la
+ * tarjeta encima de su mapa con `detail` (aquí no se monta nada).
  */
 
 import * as React from 'react';
@@ -15,12 +20,16 @@ import { toast } from 'sonner';
 import { DeliverSheet } from '@/components/deliveries/DeliverSheet';
 import { FailStopModal, RescheduleStopModal } from '@/components/deliveries/RouteModals';
 import {
+  StopScreen,
   StopSheet,
   type StopHandlers,
+  type StopMode,
   type StopPermissions,
 } from '@/components/deliveries/StopSheet';
 import { PaymentSheet } from '@/components/receivables/PaymentSheet';
 import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
+import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
+import { useIsDesktop } from '@/hooks/use-mobile';
 import { collectDeliveryPaymentAction, setDeliveryStatusAction } from '@/lib/deliveries/actions';
 import {
   onTheWayMessage,
@@ -31,10 +40,10 @@ import {
 } from '@/lib/deliveries/model';
 import { currentPosition } from '@/lib/utils/geolocation';
 
-type Located = { stop: DeliveryStop; route: DeliveryRoute; number: number };
+export type LocatedStop = { stop: DeliveryStop; route: DeliveryRoute; number: number };
 
 /** Parada por id de venta, con su ruta y su número en la ruta (1…n). */
-function locate(board: DeliveryBoard, saleId: string | null): Located | null {
+function locate(board: DeliveryBoard, saleId: string | null): LocatedStop | null {
   if (!saleId) return null;
   for (const route of board.routes) {
     const index = route.stops.findIndex((s) => s.saleId === saleId);
@@ -46,12 +55,19 @@ function locate(board: DeliveryBoard, saleId: string | null): Located | null {
 export function useStopFlows({
   board,
   permissions,
+  surface,
+  userId,
 }: {
   board: DeliveryBoard;
   permissions: StopPermissions;
+  /** `route` = Mi ruta (siempre como conductor); `board` = el Tablero de la oficina. */
+  surface: 'board' | 'route';
+  /** Quien ve la pantalla: en el Tablero, la ruta que él maneja se opera como conductor. */
+  userId: string;
 }) {
   const router = useRouter();
-  const [detailId, setDetailId] = React.useState<string | null>(null);
+  const isDesktop = useIsDesktop();
+  const [detailId, setDetailParam] = useShallowSearchParam('parada');
   const [deliverId, setDeliverId] = React.useState<string | null>(null);
   const [failId, setFailId] = React.useState<string | null>(null);
   const [collectId, setCollectId] = React.useState<string | null>(null);
@@ -67,9 +83,31 @@ export function useStopFlows({
   const reschedule = locate(board, rescheduleId);
   const undo = locate(board, undoId);
 
+  const modeFor = React.useCallback(
+    (route: DeliveryRoute): StopMode =>
+      surface === 'route' || route.driver?.id === userId ? 'driver' : 'office',
+    [surface, userId],
+  );
+  const closeStop = React.useCallback(() => setDetailParam(null), [setDetailParam]);
+  const openStop = React.useCallback((saleId: string) => setDetailParam(saleId), [setDetailParam]);
+
   const setStatus = React.useCallback(
     async (stop: DeliveryStop, status: 'en_camino' | 'por_entregar', driverName: string | null) => {
       setBusy(true);
+      // Una parada que quedó «en camino» desde otro día ya cuenta como por
+      // entregar, pero en la base sigue en camino y el servidor ignora un «en
+      // camino» repetido: primero regresa, luego sale de nuevo.
+      if (status === 'en_camino' && stop.staleTransit) {
+        const reset = await setDeliveryStatusAction({
+          saleId: stop.saleId,
+          status: 'por_entregar',
+        });
+        if (!reset.ok) {
+          setBusy(false);
+          toast.error(reset.error);
+          return false;
+        }
+      }
       const point = status === 'en_camino' ? await currentPosition(4000) : null;
       const res = await setDeliveryStatusAction({
         saleId: stop.saleId,
@@ -101,51 +139,65 @@ export function useStopFlows({
     () => ({
       onOnTheWay: (stop) => {
         const driverName = locate(board, stop.saleId)?.route.driver?.name ?? null;
-        void setStatus(stop, 'en_camino', driverName).then((done) => done && setDetailId(null));
+        void setStatus(stop, 'en_camino', driverName).then((done) => done && closeStop());
       },
       onDeliver: (stop) => {
-        setDetailId(null);
+        closeStop();
         setDeliverId(stop.saleId);
       },
       onFail: (stop) => {
-        setDetailId(null);
+        closeStop();
         setFailId(stop.saleId);
       },
       onCollect: (stop) => {
-        setDetailId(null);
+        closeStop();
         setCollectId(stop.saleId);
       },
       onReschedule: (stop) => {
-        setDetailId(null);
+        closeStop();
         setRescheduleId(stop.saleId);
       },
       onReset: (stop) => {
         if (stop.status === 'entregada') {
-          setDetailId(null);
+          closeStop();
           setUndoId(stop.saleId);
           return;
         }
         void setStatus(stop, 'por_entregar', null);
       },
     }),
-    [board, setStatus],
+    [board, setStatus, closeStop],
   );
 
   const activeVehicles = board.routes
     .filter((r) => r.vehicle.isActive)
     .map((r) => ({ id: r.vehicle.id, name: r.vehicle.name }));
 
+  const detailProps = {
+    number: detail?.number ?? null,
+    driverName: detail?.route.driver?.name ?? null,
+    mode: detail ? modeFor(detail.route) : ('office' as StopMode),
+    permissions,
+    handlers,
+    busy,
+  };
+
   const element = (
     <>
-      <StopSheet
-        stop={detail?.stop ?? null}
-        number={detail?.number ?? null}
-        driverName={detail?.route.driver?.name ?? null}
-        permissions={permissions}
-        handlers={handlers}
-        busy={busy}
-        onOpenChange={(o) => !o && setDetailId(null)}
-      />
+      {!isDesktop ? (
+        <StopScreen
+          {...detailProps}
+          open={detail !== null}
+          stop={detail?.stop ?? null}
+          onClose={closeStop}
+        />
+      ) : surface === 'route' ? (
+        <StopSheet
+          {...detailProps}
+          stop={detail?.stop ?? null}
+          onOpenChange={(o) => !o && closeStop()}
+        />
+      ) : null}
       <DeliverSheet
         open={deliver !== null}
         stop={deliver?.stop ?? null}
@@ -210,7 +262,12 @@ export function useStopFlows({
     handlers,
     busy,
     element,
-    openStop: (saleId: string) => setDetailId(saleId),
-    selectedId: detailId,
+    openStop,
+    closeStop,
+    selectedId: detail ? detailId : null,
+    /** La parada abierta con su ruta (el Tablero de escritorio la pone encima del mapa). */
+    detail,
+    detailProps,
+    isDesktop,
   };
 }

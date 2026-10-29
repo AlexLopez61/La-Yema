@@ -14,6 +14,7 @@ import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/Act
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field, StepCard } from '@/components/shared/StepCard';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { NajaModal } from '@/components/ui/naja-modal';
@@ -41,7 +42,7 @@ import {
   type FailedReason,
 } from '@/lib/deliveries/model';
 import { MONEY_METHOD_LABEL, MONEY_METHODS, roundMoney } from '@/lib/finance/money';
-import { formatCurrency } from '@/lib/i18n/formatters';
+import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 import { currentPosition } from '@/lib/utils/geolocation';
 import { cn } from '@/lib/utils';
@@ -347,6 +348,276 @@ function RescheduleForm({
             onChange={(e) => setReason(e.target.value)}
             maxLength={300}
             placeholder="Ej. El cliente pidió que fuera mañana"
+            className="bg-bg-base min-h-16"
+          />
+        </Field>
+      </StepCard>
+      <ActionErrorAlert state={alert} />
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Reprogramar varias
+// ---------------------------------------------------------------------------
+
+type BulkItem = { stop: DeliveryStop; route: DeliveryRoute };
+
+/**
+ * Reprograma de un jalón las atrasadas y las no entregadas (con
+ * `entregas.despachar`): llegan todas marcadas, se elige el día (hoy por
+ * omisión) y la camioneta, y cada una pasa por `reschedule_delivery` igual que
+ * una sola. Si alguna falla, el modal se queda con las que faltan.
+ */
+export function BulkRescheduleModal({
+  open,
+  items,
+  vehicles,
+  today,
+  onOpenChange,
+  onDone,
+}: {
+  open: boolean;
+  items: BulkItem[];
+  vehicles: { id: string; name: string }[];
+  today: string;
+  onOpenChange: (open: boolean) => void;
+  onDone: () => void;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const [count, setCount] = React.useState(items.length);
+  return (
+    <NajaModal
+      open={open}
+      onOpenChange={(o) => !busy && onOpenChange(o)}
+      dismissable={!busy}
+      size="md"
+      headerAlign="center"
+      footerMuted
+      icon={CalendarClock}
+      title="Reprogramar entregas"
+      description="Las atrasadas y las que no se entregaron"
+      footer={
+        <ModalFooter
+          busy={busy}
+          formId="bulk-reschedule-form"
+          label={count === 1 ? 'Reprogramar 1' : `Reprogramar ${count}`}
+          busyLabel="Reprogramando…"
+          onCancel={() => onOpenChange(false)}
+        />
+      }
+    >
+      {open && (
+        <BulkRescheduleForm
+          items={items}
+          vehicles={vehicles}
+          today={today}
+          onBusy={setBusy}
+          onCount={setCount}
+          onPartial={onDone}
+          onDone={() => {
+            onOpenChange(false);
+            onDone();
+          }}
+        />
+      )}
+    </NajaModal>
+  );
+}
+
+function BulkRescheduleForm({
+  items,
+  vehicles,
+  today,
+  onBusy,
+  onCount,
+  onPartial,
+  onDone,
+}: {
+  items: BulkItem[];
+  vehicles: { id: string; name: string }[];
+  today: string;
+  onBusy: (busy: boolean) => void;
+  onCount: (count: number) => void;
+  /** Algunas sí se reprogramaron: refresca el tablero sin cerrar. */
+  onPartial: () => void;
+  onDone: () => void;
+}) {
+  const tomorrow = toIsoDate(addDays(parseIsoDate(today), 1));
+  const [selected, setSelected] = React.useState<Set<string>>(
+    () => new Set(items.map((i) => i.stop.saleId)),
+  );
+  const [date, setDate] = React.useState(today);
+  const [vehicleId, setVehicleId] = React.useState('same');
+  const [reason, setReason] = React.useState('');
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
+
+  const chosen = items.filter((i) => selected.has(i.stop.saleId));
+  const allChecked = chosen.length === items.length && items.length > 0;
+  React.useEffect(() => onCount(chosen.length), [chosen.length, onCount]);
+
+  function toggle(saleId: string, on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(saleId);
+      else next.delete(saleId);
+      return next;
+    });
+    setErrors((e) => ({ ...e, stops: '' }));
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (chosen.length === 0) {
+      setErrors({ stops: 'Marca al menos una entrega.' });
+      return;
+    }
+    onBusy(true);
+    setAlert({ status: 'success' });
+    const failed: string[] = [];
+    const moved: string[] = [];
+    for (const { stop, route } of chosen) {
+      const res = await rescheduleDeliveryAction({
+        saleId: stop.saleId,
+        date,
+        vehicleId: vehicleId === 'same' ? route.vehicle.id : vehicleId,
+        reason,
+      });
+      if (res.ok) {
+        moved.push(stop.saleId);
+        continue;
+      }
+      if (res.fieldErrors?.date) {
+        // La fecha no sirve para ninguna: no tiene caso seguir.
+        setErrors({ date: res.fieldErrors.date });
+        break;
+      }
+      failed.push(`${stop.folio}: ${res.error}`);
+    }
+    onBusy(false);
+    const when = date === today ? 'hoy' : date === tomorrow ? 'mañana' : `el ${formatDate(date)}`;
+    if (moved.length > 0) {
+      toast.success(
+        moved.length === 1
+          ? `1 entrega reprogramada para ${when}`
+          : `${moved.length} entregas reprogramadas para ${when}`,
+      );
+    }
+    if (moved.length === chosen.length) {
+      onDone();
+      return;
+    }
+    if (moved.length > 0) {
+      setSelected((prev) => new Set([...prev].filter((id) => !moved.includes(id))));
+      onPartial();
+    }
+    if (failed.length > 0) {
+      setAlert({ status: 'error', message: `No se pudieron reprogramar: ${failed.join(' · ')}` });
+    }
+  }
+
+  return (
+    <form id="bulk-reschedule-form" onSubmit={submit} noValidate className="space-y-4">
+      <StepCard step={1} title="¿Cuáles?" hint="Llegan todas marcadas; quita las que no.">
+        <label className="text-text-secondary flex cursor-pointer items-center gap-2 text-xs">
+          <Checkbox
+            checked={allChecked}
+            onCheckedChange={(on) =>
+              setSelected(on === true ? new Set(items.map((i) => i.stop.saleId)) : new Set())
+            }
+            aria-label="Marcar todas"
+          />
+          {allChecked ? 'Todas marcadas' : `${chosen.length} de ${items.length} marcadas`}
+        </label>
+        <ul className="border-border-subtle divide-border-subtle max-h-64 divide-y overflow-y-auto rounded-lg border">
+          {items.map(({ stop, route }) => {
+            const checked = selected.has(stop.saleId);
+            const why = stop.late
+              ? `Era para el ${formatDate(stop.deliveryDate)}`
+              : stop.failedReason
+                ? `No entregada · ${FAILED_REASON_LABEL[stop.failedReason]}`
+                : 'No entregada';
+            return (
+              <li key={stop.saleId}>
+                <label className="hover:bg-row-hover flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors duration-150">
+                  <Checkbox
+                    checked={checked}
+                    onCheckedChange={(on) => toggle(stop.saleId, on === true)}
+                    aria-label={`${stop.folio} · ${stop.customer.name}`}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="text-text-primary block truncate text-sm font-semibold">
+                      {stop.customer.name}
+                    </span>
+                    <span className="text-text-tertiary block truncate text-xs tabular-nums">
+                      {stop.folio} · {why}
+                      {vehicles.length > 1 && ` · ${route.vehicle.name}`}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+        {errors.stops && (
+          <p role="alert" className="text-danger-text text-sm">
+            {errors.stops}
+          </p>
+        )}
+      </StepCard>
+
+      <StepCard step={2} title="¿Para cuándo?">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Hoy', value: today },
+            { label: 'Mañana', value: tomorrow },
+          ].map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              onClick={() => setDate(o.value)}
+              className={cn(CHIP, date === o.value ? CHIP_ACTIVE : CHIP_IDLE)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Fecha" required error={errors.date}>
+            <DatePicker
+              min={today}
+              value={date}
+              onChange={(v) => v && setDate(v)}
+              aria-label="Fecha"
+              aria-invalid={Boolean(errors.date)}
+              className="bg-bg-base"
+            />
+          </Field>
+          {vehicles.length > 1 && (
+            <Field label="Camioneta" required>
+              <Select value={vehicleId} onValueChange={setVehicleId}>
+                <SelectTrigger className="bg-bg-base w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="same">La misma de cada una</SelectItem>
+                  {vehicles.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        </div>
+        <Field label="Motivo" hint="Opcional: queda en el historial de cada entrega.">
+          <Textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={300}
+            placeholder="Ej. No se alcanzaron a entregar"
             className="bg-bg-base min-h-16"
           />
         </Field>

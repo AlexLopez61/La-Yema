@@ -15,11 +15,12 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Entregas · M0 con tabs de módulo (`?tab=`), un día en la URL (`?fecha=`, hoy
- * por defecto):
- *   · **Tablero** (`entregas.ver` o `entregas.despachar`): KPIs, camionetas,
- *     mapa y la ruta de cada una (orden, conductor del día, liquidación).
- *   · **Mi ruta** (`entregas.marcar`): la checklist del conductor en el
- *     celular. El Repartidor (sin `entregas.ver`) solo tiene esta tab.
+ * por defecto) y la parada abierta en `?parada=`:
+ *   · **Tablero** (`entregas.ver` o `entregas.despachar`): indicadores que
+ *     filtran, la lista de paradas por camioneta y el mapa con la parada
+ *     encima (orden, conductor del día, liquidación, reprogramar en lote).
+ *   · **Mi ruta** (`entregas.marcar`): el celular del conductor por etapas.
+ *     El Repartidor (sin `entregas.ver`) solo tiene esta tab y no ve la fila.
  *   · **Vehículos**: camionetas con foto, datos y conductor
  *     (`entregas.vehiculos` para editarlas).
  */
@@ -66,6 +67,7 @@ export default async function EntregasPage({
   return (
     <React.Suspense fallback={null}>
       <ModuleTabs
+        hideSingleTab
         tabs={[
           { value: 'tablero', label: 'Tablero', visible: canBoard && board !== null },
           { value: 'mi-ruta', label: 'Mi ruta', visible: showMyRoute && board !== null },
@@ -73,10 +75,20 @@ export default async function EntregasPage({
         ]}
         panels={{
           tablero: board ? (
-            <DeliveryBoardView board={board} drivers={drivers} permissions={permissions} />
+            <DeliveryBoardView
+              board={board}
+              drivers={drivers}
+              permissions={permissions}
+              userId={profile.id}
+            />
           ) : null,
           'mi-ruta': board ? (
-            <MyRouteView board={board} routes={myRoutes} permissions={permissions} />
+            <MyRouteView
+              board={board}
+              routes={myRoutes}
+              permissions={permissions}
+              userId={profile.id}
+            />
           ) : null,
           vehiculos: (
             <VehiclesView vehicles={vehicles} drivers={drivers} canEdit={canEditVehicles} />

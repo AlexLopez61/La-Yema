@@ -98,6 +98,14 @@ export type DeliveryStop = {
   deliveryDate: string;
   status: DeliveryStatus;
   statusAt: string | null;
+  /**
+   * Quedó «en camino» desde otro día y nadie la cerró: se muestra y se cuenta
+   * como por entregar (atrasada), pero en la base sigue en camino. Antes de
+   * avisar «Voy en camino» o de terminar la ruta hay que regresarla a por
+   * entregar (`set_delivery_status` ignora un «en camino» repetido y
+   * `finish_delivery_route` no termina con una parada en camino).
+   */
+  staleTransit: boolean;
   stopOrder: number | null;
   /** Por entregar o en camino y era para un día anterior. */
   late: boolean;
@@ -197,6 +205,44 @@ export function workStops(stops: DeliveryStop[]): DeliveryStop[] {
   return stops.filter((s) => !s.toReschedule);
 }
 
+/** Todavía la espera el repartidor: por entregar o en camino (sin las de reprogramar). */
+export function isPendingStop(stop: DeliveryStop): boolean {
+  return !stop.toReschedule && (stop.status === 'por_entregar' || stop.status === 'en_camino');
+}
+
+/** Atrasada, no entregada o esperando que la oficina la reprograme. */
+export function needsAttention(stop: DeliveryStop): boolean {
+  return stop.toReschedule || stop.status === 'no_entregada' || (stop.late && isPendingStop(stop));
+}
+
+/** Filtros del tablero (`?estado=`): los indicadores que se tocan. */
+export const STOP_FILTERS = ['pendientes', 'atencion', 'entregadas', 'cobro'] as const;
+export type StopFilter = (typeof STOP_FILTERS)[number];
+
+export const STOP_FILTER_TEST: Record<StopFilter, (stop: DeliveryStop) => boolean> = {
+  pendientes: isPendingStop,
+  atencion: needsAttention,
+  entregadas: (s) => s.status === 'entregada',
+  cobro: (s) => isPendingStop(s) && collectsOnDelivery(s),
+};
+
+export function isStopFilter(value: unknown): value is StopFilter {
+  return typeof value === 'string' && (STOP_FILTERS as readonly string[]).includes(value);
+}
+
+/**
+ * ¿Es el mismo domicilio que la parada anterior? Mismo punto en el mapa o la
+ * misma dirección escrita: el repartidor las entrega de una vuelta.
+ */
+export function sameAddress(a: DeliveryStop | undefined, b: DeliveryStop): boolean {
+  if (!a) return false;
+  if (a.point && b.point) {
+    return Math.abs(a.point.lat - b.point.lat) < 1e-5 && Math.abs(a.point.lng - b.point.lng) < 1e-5;
+  }
+  const norm = (s: string | null) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return Boolean(a.address) && norm(a.address) === norm(b.address);
+}
+
 export type RouteProgress = {
   total: number;
   delivered: number;
@@ -260,21 +306,43 @@ export function collectedTotal(collected: Record<MoneyMethod, number>): number {
 }
 
 export type BoardKpis = RouteProgress & {
+  /** Atrasadas, no entregadas y por reprogramar. */
+  attention: number;
   collected: number;
   collectedCash: number;
   toCollect: number;
   vehiclesOut: number;
+  /** Camionetas con paradas que todavía no salen. */
+  vehiclesWaiting: number;
 };
 
 export function boardKpis(routes: DeliveryRoute[]): BoardKpis {
   const stops = routes.flatMap((r) => r.stops);
   return {
     ...routeProgress(stops),
+    attention: stops.filter(needsAttention).length,
     collected: routes.reduce((sum, r) => sum + collectedTotal(r.collected), 0),
     collectedCash: routes.reduce((sum, r) => sum + r.collected.efectivo, 0),
     toCollect: pendingToCollect(stops),
     vehiclesOut: routes.filter((r) => routeStage(r) === 'en_ruta').length,
+    vehiclesWaiting: routes.filter(
+      (r) => routeStage(r) === 'sin_salir' && r.stops.some(isPendingStop),
+    ).length,
   };
+}
+
+/** Texto donde se busca una parada: cliente, folio, dirección, zona y teléfono. */
+export function stopSearchText(stop: DeliveryStop): string {
+  return [
+    stop.customer.name,
+    stop.folio,
+    stop.address,
+    stop.references,
+    stop.zone?.name,
+    phoneDigits(stop.customer.phone),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 // ---------------------------------------------------------------------------
@@ -425,7 +493,9 @@ export function whatsappUrl(phone: string | null, text: string): string | null {
 }
 
 export function onTheWayMessage(stop: DeliveryStop, driverName: string | null): string {
-  const who = driverName ? `, soy ${driverName.split(' ')[0]} de LA YEMA` : ' de parte de LA YEMA';
+  const who = driverName
+    ? `, soy ${driverName.split(' ')[0]} de Doña Huevos`
+    : ' de parte de Doña Huevos';
   return `Hola${who}. Su pedido ${stop.folio} va en camino, en unos minutos llegamos.`;
 }
 

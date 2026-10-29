@@ -69,6 +69,7 @@ export function TableToolbar({
   filtersHint,
   applied = [],
   views,
+  viewsClassName,
   hint,
   busy,
 }: {
@@ -94,6 +95,8 @@ export function TableToolbar({
   applied?: ToolbarChip[];
   /** Selector de vistas o colas (`SegmentedControl variant="glass"`). */
   views?: React.ReactNode;
+  /** Clases del renglón del selector (p. ej. `lg:hidden` cuando solo aplica en celular). */
+  viewsClassName?: string;
   /** Línea de ayuda de la vista activa. */
   hint?: React.ReactNode;
   busy?: boolean;
@@ -158,7 +161,12 @@ export function TableToolbar({
               lo que necesita el riel de pastillas; el aire negativo evita que
               el scroll horizontal corte la sombra de la gota de vidrio. */}
           {views && (
-            <div className="order-3 min-w-0 grow basis-0 sm:order-4 sm:-mx-3 sm:-mt-1 sm:-mb-3 sm:max-w-[calc(100%+1.5rem)] sm:grow-0 sm:basis-full sm:overflow-x-auto sm:p-3 sm:[scrollbar-width:none]">
+            <div
+              className={cn(
+                'order-3 min-w-0 grow basis-0 sm:order-4 sm:-mx-3 sm:-mt-1 sm:-mb-3 sm:max-w-[calc(100%+1.5rem)] sm:grow-0 sm:basis-full sm:overflow-x-auto sm:p-3 sm:[scrollbar-width:none]',
+                viewsClassName,
+              )}
+            >
               {views}
             </div>
           )}

@@ -92,13 +92,18 @@ function toLine(raw: Json): DeliveryLine {
   };
 }
 
-function toStop(raw: Json, date: string, urls: Map<string, string>): DeliveryStop {
+function toStop(raw: Json, date: string, today: string, urls: Map<string, string>): DeliveryStop {
   const s = asObj(raw);
   const customer = asObj(s.customer);
   const zone = s.zone ? asObj(s.zone) : null;
-  const status = str(s.status) as DeliveryStatus;
+  const rawStatus = str(s.status) as DeliveryStatus;
   const deliveryDate = str(s.delivery_date) ?? date;
   const statusAt = str(s.status_at);
+  // «En camino» es de un momento: si se marcó otro día y nadie la cerró, hoy
+  // cuenta como por entregar (y atrasada), no como el viaje en curso.
+  const staleTransit =
+    rawStatus === 'en_camino' && Boolean(statusAt) && mexicoDate(statusAt!) < today;
+  const status: DeliveryStatus = staleTransit ? 'por_entregar' : rawStatus;
   const location = str(s.location);
   const addressLocation = str(s.address_location);
   const customerLocation = str(s.customer_location);
@@ -114,6 +119,7 @@ function toStop(raw: Json, date: string, urls: Map<string, string>): DeliverySto
     deliveryDate,
     status,
     statusAt,
+    staleTransit,
     stopOrder: numOrNull(s.stop_order),
     late: (status === 'por_entregar' || status === 'en_camino') && deliveryDate < date,
     toReschedule: status === 'no_entregada' && Boolean(statusAt) && mexicoDate(statusAt!) < date,
@@ -173,6 +179,7 @@ export async function getDeliveryBoard(date: string): Promise<DeliveryBoard> {
   if (error) throw new Error(`delivery_board: ${error.message}`);
 
   const board = asObj(data);
+  const today = str(board.today) ?? date;
   const rawRoutes = asArr(board.routes).map(asObj);
   const urls = await signedUrls(
     rawRoutes.flatMap((r) => [
@@ -220,13 +227,13 @@ export async function getDeliveryBoard(date: string): Promise<DeliveryBoard> {
         transferencia: num(collected.transferencia),
         tarjeta: num(collected.tarjeta),
       },
-      stops: asArr(r.stops).map((s) => toStop(s, date, urls)),
+      stops: asArr(r.stops).map((s) => toStop(s, date, today, urls)),
     };
   });
 
   return {
     date: str(board.date) ?? date,
-    today: str(board.today) ?? date,
+    today,
     settings: toSettings(board.settings),
     routes,
   };
