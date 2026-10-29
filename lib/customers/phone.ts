@@ -19,6 +19,13 @@ export function formatPhone(value: string | null | undefined): string {
   return value ?? '';
 }
 
+/** wa.me con el mensaje escrito; null si el teléfono no es de 10 dígitos. */
+export function whatsappUrl(phone: string | null, text: string): string | null {
+  const digits = phoneDigits(phone);
+  if (digits.length !== 10) return null;
+  return `https://wa.me/52${digits}?text=${encodeURIComponent(text)}`;
+}
+
 /** Minúsculas y sin acentos, para buscar por nombre. */
 export function searchable(value: string | null | undefined): string {
   return (value ?? '')

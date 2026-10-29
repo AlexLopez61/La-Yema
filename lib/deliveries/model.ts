@@ -485,12 +485,8 @@ export function routeNavigationUrl(stops: DeliveryStop[]): string | null {
   }&travelmode=driving`;
 }
 
-/** wa.me con el mensaje escrito; null si el teléfono no es de 10 dígitos. */
-export function whatsappUrl(phone: string | null, text: string): string | null {
-  const digits = phoneDigits(phone);
-  if (digits.length !== 10) return null;
-  return `https://wa.me/52${digits}?text=${encodeURIComponent(text)}`;
-}
+/** wa.me con el mensaje escrito (vive en `lib/customers/phone`; aquí por compatibilidad). */
+export { whatsappUrl } from '@/lib/customers/phone';
 
 export function onTheWayMessage(stop: DeliveryStop, driverName: string | null): string {
   const who = driverName
