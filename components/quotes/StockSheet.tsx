@@ -229,7 +229,7 @@ export function StockSheet({
               <button
                 type="button"
                 onClick={() => setView('todos')}
-                className="text-link focus-visible:shadow-focus cursor-pointer rounded-sm text-xs outline-none"
+                className="text-link focus-visible:shadow-focus cursor-pointer rounded-sm text-xs underline underline-offset-2 outline-none hover:decoration-2"
               >
                 {hidden === 1
                   ? 'Hay 1 más sin existencia · verlo'

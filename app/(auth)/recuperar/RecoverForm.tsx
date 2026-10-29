@@ -41,7 +41,7 @@ export function RecoverForm() {
         footer={
           <Link
             href={'/login' as Route}
-            className="text-link focus-visible:shadow-focus rounded-sm underline-offset-2 outline-none hover:underline"
+            className="text-link focus-visible:shadow-focus rounded-sm underline underline-offset-2 outline-none hover:decoration-2"
           >
             Volver a iniciar sesión
           </Link>
@@ -66,7 +66,7 @@ export function RecoverForm() {
       footer={
         <Link
           href={'/login' as Route}
-          className="text-link focus-visible:shadow-focus rounded-sm underline-offset-2 outline-none hover:underline"
+          className="text-link focus-visible:shadow-focus rounded-sm underline underline-offset-2 outline-none hover:decoration-2"
         >
           Volver a iniciar sesión
         </Link>

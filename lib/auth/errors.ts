@@ -63,8 +63,8 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_lost_notes: 'La nota admite hasta 300 caracteres.',
   quote_converted: 'Esta cotización ya se confirmó como venta y no se puede cambiar.',
   not_implemented: 'Esta función todavía no está disponible.',
-  quote_expired:
-    'Esta cotización ya venció. Edítala o duplícala para confirmarla con los precios de hoy.',
+  quote_expired: 'Esta cotización ya venció. Renuévala para confirmarla con los precios de hoy.',
+  invalid_accept_notes: 'El comentario admite hasta 500 caracteres.',
   sale_not_found: 'La venta no existe.',
   sale_cancelled: 'Esta venta está cancelada.',
   sale_already_paid: 'Esta venta ya está pagada.',

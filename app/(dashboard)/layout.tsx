@@ -45,7 +45,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         }
       >
         <AppSidebar
-          brand={{ name: 'LA YEMA' }}
+          brand={{ name: 'Doña Huevos' }}
           permissions={profile.permissions}
           user={user}
           onLogout={logoutAction}

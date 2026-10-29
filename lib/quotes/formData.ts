@@ -168,6 +168,8 @@ export async function loadNewNote(
   initialValues: QuoteFormValues;
   initialDelivery: NoteDeliveryInitial | null;
   noteOptions: NoteOptions;
+  /** Quien atiende: «Le atiende» en la vista previa. */
+  sellerName: string;
 }> {
   const today = todayIsoEnMexico();
   const { desde, cliente } = params;
@@ -199,5 +201,6 @@ export async function loadNewNote(
     initialValues,
     initialDelivery,
     noteOptions,
+    sellerName: profile.fullName,
   };
 }

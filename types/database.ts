@@ -1457,6 +1457,8 @@ export type Database = {
           notes: string | null
           ordered_at: string | null
           ordered_by: string | null
+          ordered_notes: string | null
+          ordered_source: string | null
           proposed_payment:
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
@@ -1491,6 +1493,8 @@ export type Database = {
           notes?: string | null
           ordered_at?: string | null
           ordered_by?: string | null
+          ordered_notes?: string | null
+          ordered_source?: string | null
           proposed_payment?:
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
@@ -1525,6 +1529,8 @@ export type Database = {
           notes?: string | null
           ordered_at?: string | null
           ordered_by?: string | null
+          ordered_notes?: string | null
+          ordered_source?: string | null
           proposed_payment?:
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
@@ -2259,6 +2265,7 @@ export type Database = {
           lost_reason: string | null
           next_due_date: string | null
           ordered_at: string | null
+          ordered_source: string | null
           overdue_amount: number | null
           paid_amount: number | null
           payment_method: string | null
@@ -2381,6 +2388,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_public_quote: {
+        Args: { p_notes?: string; p_token: string }
+        Returns: Json
+      }
       adjust_prices: { Args: { payload: Json }; Returns: Json }
       adjust_stock: {
         Args: {

@@ -6,6 +6,7 @@ import {
   ClipboardList,
   ClipboardPen,
   FilePlus2,
+  FileText,
   HandCoins,
   Home,
   LayoutGrid,
@@ -76,11 +77,19 @@ export const NAVIGATION: NavGroup[] = [
         permission: 'portal.pedidos',
       },
       {
+        href: '/cotizaciones' as Route,
+        label: 'Cotizaciones',
+        icon: FileText,
+        description:
+          'Arma cotizaciones, mándalas por WhatsApp y vuélvelas pedido cuando el cliente diga que sí.',
+        permission: 'cotizaciones.ver',
+      },
+      {
         href: '/pedidos' as Route,
         label: 'Pedidos',
         icon: ClipboardList,
         description:
-          'Cada pedido de la cotización al cobro: qué falta confirmar, entregar y cobrar.',
+          'Lo que el cliente ya aprobó, de la confirmación al cobro: qué falta confirmar, entregar y cobrar.',
         permission: ['ventas.ver', 'cotizaciones.ver'],
       },
       {
@@ -256,8 +265,15 @@ export const QUICK_ACTIONS: QuickAction[] = [
     href: '/ventas/nueva' as Route,
     label: 'Nueva nota',
     icon: Plus,
-    permission: ['ventas.crear', 'cotizaciones.crear'],
+    permission: 'ventas.crear',
     module: 'pedidos',
+  },
+  {
+    href: '/cotizaciones/nueva' as Route,
+    label: 'Nueva cotización',
+    icon: FilePlus2,
+    permission: 'cotizaciones.crear',
+    module: 'cotizaciones',
   },
   {
     href: '/portal/nuevo' as Route,

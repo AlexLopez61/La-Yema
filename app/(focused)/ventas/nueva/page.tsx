@@ -1,4 +1,5 @@
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
+import { redirect } from 'next/navigation';
 
 import { QuoteForm } from '@/components/quotes/QuoteForm';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
@@ -7,9 +8,10 @@ import { loadNewNote } from '@/lib/quotes/formData';
 export const metadata: Metadata = { title: 'Nueva nota' };
 
 /**
- * Nueva nota desde Ventas · M7 con `ventas.crear` o `cotizaciones.crear`. Es
- * la misma nota de `/cotizaciones/nueva`: se guarda como cotización o se
- * confirma como venta al elegir cómo paga. Solo cambia a dónde regresa.
+ * Nueva nota · M7 con `ventas.crear`: la venta directa, que se confirma al
+ * elegir cómo paga. Si el cliente todavía no decide, «Guardar como
+ * cotización» la guarda sin vender. Quien solo cotiza llega a Nueva
+ * cotización con lo mismo que traía (`?cliente`, `?desde`).
  */
 export default async function NuevaVentaPage({
   searchParams,
@@ -17,7 +19,15 @@ export default async function NuevaVentaPage({
   searchParams: Promise<{ desde?: string; cliente?: string }>;
 }) {
   const profile = await requirePagePermission('ventas.crear', 'cotizaciones.crear');
-  const note = await loadNewNote(profile, await searchParams);
+  const params = await searchParams;
+  if (!profile.permissions.includes('ventas.crear')) {
+    const next = new URLSearchParams();
+    if (params.cliente) next.set('cliente', params.cliente);
+    if (params.desde) next.set('desde', params.desde);
+    const qs = next.toString();
+    redirect(`/cotizaciones/nueva${qs ? `?${qs}` : ''}` as Route);
+  }
+  const note = await loadNewNote(profile, params);
 
-  return <QuoteForm quote={null} back={'/pedidos'} {...note} />;
+  return <QuoteForm mode="venta" quote={null} back={'/pedidos'} {...note} />;
 }

@@ -1,7 +1,15 @@
 import 'server-only';
 
 import { isLostReason, isQuoteStatus, type SalePaymentMethod } from '@/lib/quotes/model';
-import { isOrderStage, OPEN_STAGES, type OrderRow, type TimelineEvent } from '@/lib/orders/model';
+import {
+  isOrderedSource,
+  isOrderStage,
+  OPEN_STAGES,
+  QUOTE_ONLY_STAGES,
+  type OrderRow,
+  type TimelineEvent,
+} from '@/lib/orders/model';
+import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 import type { DeliveryKind, DeliveryStatus } from '@/lib/sales/model';
 import { createClient } from '@/lib/supabase/server';
 
@@ -77,20 +85,54 @@ export function toOrderRow(r: OrderRecord): OrderRow | null {
     nextDueDate: r.next_due_date,
     stage: r.stage,
     orderedAt: r.ordered_at,
+    orderedSource: isOrderedSource(r.ordered_source) ? r.ordered_source : null,
     createdByName: r.created_by_name,
   };
 }
 
 /**
- * Pedidos abiertos (de cualquier fecha) más los del periodo. RLS de cada
- * tabla (vista `security_invoker`): quien solo ve ventas no ve cotizaciones.
+ * Pedidos abiertos (de cualquier fecha) más los del periodo, sin lo que el
+ * cliente todavía no aprueba (eso vive en Cotizaciones). RLS de cada tabla
+ * (vista `security_invoker`): quien solo ve ventas no ve cotizaciones.
  */
 export async function listOrders(period: { from: string; to: string }): Promise<OrderRow[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('orders')
     .select('*')
+    .not('stage', 'in', `(${QUOTE_ONLY_STAGES.join(',')})`)
     .or(`stage.in.(${OPEN_STAGES.join(',')}),and(date.gte.${period.from},date.lte.${period.to})`)
+    .order('created_at', { ascending: false })
+    .limit(ORDERS_LIMIT);
+  if (error) throw new Error(`orders: ${error.message}`);
+  return (data ?? []).flatMap((r) => toOrderRow(r) ?? []);
+}
+
+/** Días hacia atrás que «Vencidas» sigue mostrando una cotización vencida. */
+export const EXPIRED_WINDOW_DAYS = 30;
+
+/**
+ * Cotizaciones (los pedidos que nacieron de una): las abiertas y las aceptadas
+ * sin confirmar de cualquier fecha, las vencidas de los últimos 30 días y las
+ * del periodo (`cotizaciones.ver` por la RLS).
+ */
+export async function listQuoteOrders(
+  period: { from: string; to: string },
+  today: string,
+): Promise<OrderRow[]> {
+  const supabase = await createClient();
+  const expiredSince = toIsoDate(addDays(parseIsoDate(today), -EXPIRED_WINDOW_DAYS));
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .not('quote_id', 'is', null)
+    .or(
+      [
+        'stage.in.(cotizacion,pedido)',
+        `and(stage.eq.vencida,valid_until.gte.${expiredSince})`,
+        `and(date.gte.${period.from},date.lte.${period.to})`,
+      ].join(','),
+    )
     .order('created_at', { ascending: false })
     .limit(ORDERS_LIMIT);
   if (error) throw new Error(`orders: ${error.message}`);

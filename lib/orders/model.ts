@@ -19,8 +19,8 @@ import { pendingPaymentLabel, type DeliveryKind, type DeliveryStatus } from '@/l
 
 /**
  * Etapa del pedido (columna `stage` de la vista). `pedido` = una cotización
- * que un vendedor mandó desde el portal porque el cliente dijo que sí: espera
- * que la oficina la confirme.
+ * que el cliente aceptó (desde su link, o con un vendedor en el portal):
+ * espera que la oficina la confirme.
  */
 export type OrderStage =
   | 'cotizacion'
@@ -57,6 +57,23 @@ export const OPEN_STAGES: OrderStage[] = [
   'por_entregar',
   'por_cobrar',
 ];
+
+/**
+ * Lo que el cliente todavía no aprueba: vive solo en Cotizaciones. Pedidos
+ * empieza cuando el cliente dice que sí (`pedido`) o la oficina la confirma.
+ */
+export const QUOTE_ONLY_STAGES: OrderStage[] = ['cotizacion', 'vencida', 'perdida'];
+
+export function isQuoteOnly(o: Pick<OrderRow, 'stage'>): boolean {
+  return QUOTE_ONLY_STAGES.includes(o.stage);
+}
+
+/** Quién dijo que sí: un vendedor en el portal o el cliente desde su link (0028). */
+export type OrderedSource = 'vendedor' | 'cliente';
+
+export function isOrderedSource(value: string | null | undefined): value is OrderedSource {
+  return value === 'vendedor' || value === 'cliente';
+}
 
 export type OrderRow = {
   /** Id de la cotización o, sin ella, de la venta. */
@@ -97,8 +114,9 @@ export type OrderRow = {
   daysLate: number;
   nextDueDate: string | null;
   stage: OrderStage;
-  /** Cuándo lo mandó como pedido un vendedor desde el portal. */
+  /** Cuándo dijo que sí el cliente (desde su link o con un vendedor). */
   orderedAt: string | null;
+  orderedSource: OrderedSource | null;
   /** Quien levantó la cotización o, sin ella, registró la venta. */
   createdByName: string | null;
 };
@@ -141,13 +159,14 @@ export const ORDER_QUEUE_LABEL: Record<OrderQueue, string> = {
 
 /** Qué explica cada cola (debajo de las pestañas). */
 export const ORDER_QUEUE_HINT: Record<OrderQueue, string> = {
-  abiertos: 'Todo lo que falta confirmar, entregar o cobrar, sin importar el mes.',
+  abiertos: 'Todo lo aprobado que falta confirmar, entregar o cobrar, sin importar el mes.',
   confirmar:
-    'Pedidos de los vendedores, primero, y cotizaciones vigentes que esperan el sí del cliente.',
+    'Cotizaciones que el cliente aceptó desde su link y pedidos de los vendedores: confírmalos con la forma de pago y la entrega.',
   entregar: 'Ventas confirmadas que todavía no llegan al cliente.',
   cobrar: 'Ventas con saldo, entregadas o no. Las atrasadas primero.',
   cerrados: 'Entregados y cobrados en el periodo.',
-  todos: 'Todos los pedidos del periodo, incluidos perdidos, vencidos y cancelados.',
+  todos:
+    'Todos los pedidos del periodo, incluidos los cancelados. Lo que espera respuesta está en Cotizaciones.',
 };
 
 /** Las colas de trabajo no dependen del periodo; «Cerrados» y «Todos» sí. */
@@ -164,12 +183,14 @@ export function inQueue(
   queue: OrderQueue,
   period: { from: string; to: string },
 ): boolean {
+  // Lo que el cliente no ha aprobado vive en Cotizaciones, no en Pedidos.
+  if (isQuoteOnly(o)) return false;
   const inPeriod = o.date >= period.from && o.date <= period.to;
   switch (queue) {
     case 'abiertos':
       return OPEN_STAGES.includes(o.stage);
     case 'confirmar':
-      return o.stage === 'cotizacion' || o.stage === 'pedido';
+      return o.stage === 'pedido';
     case 'entregar':
       return o.stage === 'por_entregar';
     case 'cobrar':
@@ -182,7 +203,7 @@ export function inQueue(
 }
 
 /** Orden de cada cola: lo más urgente arriba. */
-export function queueSort(queue: OrderQueue, today: string) {
+export function queueSort(queue: OrderQueue) {
   return (a: OrderRow, b: OrderRow): number => {
     if (queue === 'cobrar') {
       return b.daysLate - a.daysLate || b.balance - a.balance;
@@ -191,12 +212,8 @@ export function queueSort(queue: OrderQueue, today: string) {
       return (a.delivery.date ?? '9999').localeCompare(b.delivery.date ?? '9999');
     }
     if (queue === 'confirmar') {
-      // Los pedidos del portal ya tienen el sí del cliente: van primero, el más viejo arriba.
-      const pa = a.stage === 'pedido';
-      const pb = b.stage === 'pedido';
-      if (pa !== pb) return pa ? -1 : 1;
-      if (pa && pb) return (a.orderedAt ?? '').localeCompare(b.orderedAt ?? '');
-      return (a.quote?.validUntil ?? today).localeCompare(b.quote?.validUntil ?? today);
+      // El que lleva más tiempo esperando, arriba.
+      return (a.orderedAt ?? '').localeCompare(b.orderedAt ?? '');
     }
     return b.createdAt.localeCompare(a.createdAt);
   };
@@ -221,7 +238,9 @@ export function orderPill(o: OrderRow): OrderPill {
         ? { label: 'Enviada', tone: 'info' }
         : { label: 'Cotización', tone: 'neutral' };
     case 'pedido':
-      return { label: 'Pedido', tone: 'info' };
+      return o.orderedSource === 'cliente'
+        ? { label: 'Aceptada', tone: 'info' }
+        : { label: 'Pedido', tone: 'info' };
     case 'vencida':
       return { label: 'Vencida', tone: 'warning' };
     case 'perdida':
@@ -317,7 +336,7 @@ export function orderSteps(o: OrderRow, today: string): OrderStep[] | null {
           state: 'current',
           caption:
             o.stage === 'pedido' && o.orderedAt
-              ? `Pedido ${shortDate(isoDateEnMexico(o.orderedAt))}`
+              ? `${o.orderedSource === 'cliente' ? 'Aceptada' : 'Pedido'} ${shortDate(isoDateEnMexico(o.orderedAt))}`
               : o.quote?.validUntil
                 ? `Vence ${shortDate(o.quote.validUntil)}`
                 : 'Por confirmar',
@@ -356,11 +375,15 @@ export function orderSteps(o: OrderRow, today: string): OrderStep[] | null {
 export function nextStep(o: OrderRow, today: string): string | null {
   switch (o.stage) {
     case 'cotizacion':
-      return 'Confirmar la venta cuando el cliente diga que sí.';
+      return o.quote?.status === 'borrador'
+        ? 'Mándasela al cliente por WhatsApp; desde el link la puede aceptar.'
+        : 'Espera su respuesta o, si ya dijo que sí, conviértela en pedido.';
     case 'pedido':
-      return `${o.createdByName ?? 'El vendedor'} lo levantó con el cliente: confirma la venta con su forma de pago.`;
+      return o.orderedSource === 'cliente'
+        ? 'El cliente la aceptó desde su link: confírmala con su forma de pago y la entrega.'
+        : `${o.createdByName ?? 'El vendedor'} lo levantó con el cliente: confirma la venta con su forma de pago.`;
     case 'vencida':
-      return 'Ya venció: ábrela en la nota para confirmarla con los precios de hoy.';
+      return 'Ya venció: renuévala con los precios de hoy para mandarla otra vez o convertirla en pedido.';
     case 'por_entregar': {
       if (o.delivery.status === 'en_camino') return 'Va en camino con el cliente.';
       if (o.delivery.status === 'no_entregada')
@@ -401,6 +424,11 @@ export type TimelineEvent = {
 
 export type TimelineKind = 'quote' | 'sale' | 'payment' | 'delivery' | 'problem';
 
+/** Quién lo hizo: lo que llega del link público no tiene usuario, lo hizo el cliente. */
+export function eventActor(e: TimelineEvent): string {
+  return e.user ?? (e.metadata.origin === 'link' ? 'El cliente' : 'Sistema');
+}
+
 const money = (value: unknown) =>
   typeof value === 'number' || (typeof value === 'string' && value !== '')
     ? formatCurrency(Number(value))
@@ -435,6 +463,12 @@ export function describeEvent(
       return { title: 'Cotización editada', detail: money(m.total), kind: 'quote' };
     case 'cotizacion.enviada':
       return { title: 'Cotización enviada al cliente', detail: null, kind: 'quote' };
+    case 'cotizacion.aceptada':
+      return {
+        title: 'Aceptada por el cliente desde su link',
+        detail: text(m.notes) ? `«${text(m.notes)}»` : null,
+        kind: 'quote',
+      };
     case 'cotizacion.convertida':
       return {
         title: `Confirmada como venta ${text(m.sale_folio) ?? ''}`,

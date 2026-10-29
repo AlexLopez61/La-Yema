@@ -43,7 +43,7 @@ const blank: Cell[] = [];
 export async function buildReportSheet(report: ReportExport, period: Period): Promise<Sheet> {
   const span = `${period.from}_${period.to}`;
   const header: Cell[][] = [
-    ['LA YEMA'],
+    ['Doña Huevos'],
     ['Periodo', `${formatDate(period.from)} a ${formatDate(period.to)}`],
     blank,
   ];
@@ -54,7 +54,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `ventas_${span}.csv`,
         rows: [
-          ['LA YEMA · Ventas'],
+          ['Doña Huevos · Ventas'],
           ...header.slice(1),
           ['Total vendido', r.total],
           ['Número de ventas', r.count],
@@ -76,7 +76,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `clientes_${span}.csv`,
         rows: [
-          ['LA YEMA · Clientes que más compran'],
+          ['Doña Huevos · Clientes que más compran'],
           ...header.slice(1),
           ['Folio', 'Cliente', 'Zona', 'Ventas', 'Total comprado', 'Saldo a crédito hoy'],
           ...rows.map((c) => [c.folio, c.name, c.zone ?? '', c.sales, c.total, c.balance]),
@@ -88,7 +88,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `productos_${span}.csv`,
         rows: [
-          ['LA YEMA · Productos más vendidos'],
+          ['Doña Huevos · Productos más vendidos'],
           ...header.slice(1),
           ['Producto', 'Cantidad', 'Unidad', 'Ventas', 'Total vendido'],
           ...rows.map((p) => [p.product, p.qtyBase, p.baseUnit, p.sales, p.total]),
@@ -100,7 +100,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `tipos-de-cliente_${span}.csv`,
         rows: [
-          ['LA YEMA · Ventas por tipo de cliente'],
+          ['Doña Huevos · Ventas por tipo de cliente'],
           ...header.slice(1),
           ['Tipo de cliente', 'Ventas', 'Clientes', 'Total vendido'],
           ...rows.map((t) => [t.customerType, t.sales, t.customers, t.total]),
@@ -112,7 +112,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `zonas_${span}.csv`,
         rows: [
-          ['LA YEMA · Ventas por zona'],
+          ['Doña Huevos · Ventas por zona'],
           ...header.slice(1),
           ['Zona', 'Ventas', 'Clientes', 'Total vendido'],
           ...rows.map((z) => [z.zone, z.sales, z.customers, z.total]),
@@ -124,7 +124,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `cuentas-por-cobrar_${period.to}.csv`,
         rows: [
-          ['LA YEMA · Cuentas por cobrar'],
+          ['Doña Huevos · Cuentas por cobrar'],
           ['Al día', formatDate(period.to)],
           blank,
           ['Por cobrar', r.total],
@@ -151,7 +151,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `ingresos-egresos_${span}.csv`,
         rows: [
-          ['LA YEMA · Ingresos y egresos'],
+          ['Doña Huevos · Ingresos y egresos'],
           ...header.slice(1),
           ['Ingresos', r.incomeTotal],
           ['Egresos', r.expenseTotal],
@@ -173,7 +173,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `compras_${span}.csv`,
         rows: [
-          ['LA YEMA · Compras'],
+          ['Doña Huevos · Compras'],
           ...header.slice(1),
           ['Total comprado', r.total],
           ['Número de compras', r.count],
@@ -191,7 +191,7 @@ export async function buildReportSheet(report: ReportExport, period: Period): Pr
       return {
         filename: `cortes_${span}.csv`,
         rows: [
-          ['LA YEMA · Cortes de caja'],
+          ['Doña Huevos · Cortes de caja'],
           ...header.slice(1),
           [
             'Folio',

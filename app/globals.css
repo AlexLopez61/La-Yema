@@ -4,17 +4,17 @@
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
-  /* ── Marca Doña Huevos (16/10/2026) ──────────────────────────────────
+  /* ── Marca Doña Huevos (16/10/2026) en blanco y grises (28/10/2026) ──
      Fuente: docs/design/marca-dona-huevos.md (manual de identidad v2.0), §2.
-     Interfaz neutra (Cascarón, blanco, Tinta, Café tostado y sus derivados)
-     con un solo acento fuerte: la Yema, que como relleno es solo del botón
-     primario y siempre lleva texto Tinta. Pastoreo = positivo, Achiote =
-     alerta. Esta es la ÚNICA capa con valores de color: todo lo demás (alias
-     --ds-*, @theme) apunta aquí. Derivación y contraste de cada valor:
-     apéndices A y B de la especificación. */
+     Interfaz en grises sin tinte (Alex 28/10/2026: el Cascarón y los cafés
+     se leían amarillentos) con un solo acento fuerte: la Yema, que como
+     relleno es solo del botón primario y siempre lleva texto Tinta.
+     Pastoreo = positivo, Achiote = alerta. Esta es la ÚNICA capa con valores
+     de color: todo lo demás (alias --ds-*, @theme) apunta aquí. Derivación y
+     contraste de cada valor: apéndices A y B de la especificación. */
 
-  /* Paleta oficial · manual, pág. 10. Solo se usa dentro de este archivo:
-     no se mapea en @theme. */
+  /* Paleta oficial · manual, pág. 10. Solo se usa dentro de este archivo (y
+     la vitrina la lee para mostrarla): no se mapea en @theme. */
   :root {
     --dh-tinta: #231c15;
     --dh-yema: #f0a01c;
@@ -32,42 +32,47 @@
     color-scheme: light;
     --radius: 0.625rem; /* 10px: base de la escala. Tarjetas usan rounded-2xl (16px) */
 
-    /* Superficies */
-    --background: var(--dh-cascaron); /* «Fondo principal» del manual */
+    /* Superficies: grises sin tinte; las tarjetas se separan del piso por tono */
+    --background: #f4f4f4;
     --card: #ffffff;
-    --card-foreground: var(--dh-tinta);
+    --card-foreground: #171717;
     --popover: #ffffff;
-    --popover-foreground: var(--dh-tinta);
-    --muted: #f3ebe2; /* Cascarón + 7 % Café */
-    --secondary: #f3ebe2;
-    --secondary-foreground: var(--dh-tinta);
-    --accent: #f3ebe2; /* en shadcn «accent» es el hover, no el acento de marca */
-    --accent-foreground: var(--dh-tinta);
-    --border: #e5dad0; /* Cascarón + 16 % Café */
-    --input: #e5dad0;
+    --popover-foreground: #171717;
+    --muted: #ededed;
+    --secondary: #ededed;
+    --secondary-foreground: #171717;
+    --accent: #ededed; /* en shadcn «accent» es el hover, no el acento de marca */
+    --accent-foreground: #171717;
+    --border: #e0e0e0;
+    --input: #e0e0e0;
 
     /* Texto */
-    --foreground: var(--dh-tinta);
-    --soft-foreground: #3e2a1d; /* navegación, etiquetas de estado, badges */
-    --muted-foreground: var(--dh-cafe); /* «Textos secundarios» del manual */
-    --subtle-foreground: #9f897a; /* íconos decorativos; como texto solo placeholders */
+    --foreground: #171717; /* tinta neutra */
+    --soft-foreground: #404040; /* navegación, etiquetas de estado, badges */
+    --muted-foreground: #595959; /* texto secundario */
+    --subtle-foreground: #8f8f8f; /* íconos decorativos; como texto solo placeholders */
 
     /* Acción */
     --primary: var(--dh-yema);
     --primary-foreground: var(--dh-tinta); /* sobre Yema, siempre Tinta */
     --primary-hover: #de941d;
-    --link: #935f04; /* Yema profunda: la Yema pura sobre fondo claro da 2.1:1 */
-    --ring: #935f04;
+    /* Enlaces, ícono activo y foco en tinta neutra: la Yema pura sobre fondo
+       claro da 2.15:1 y su versión profunda se leía mostaza. */
+    --link: var(--foreground);
+    --ring: var(--foreground);
 
     /* Estados */
     --success: var(--dh-pastoreo);
     --success-dot: #4b8b5a;
     --destructive: var(--dh-achiote); /* texto de alerta */
     --destructive-dot: var(--dh-achiote);
-    --destructive-soft: #f5e2d7; /* solo avisos */
+    --destructive-soft: #f5e7e4; /* solo avisos: blanco + 12 % Achiote */
     --destructive-soft-foreground: #792e1c;
     --info-dot: var(--dh-yema);
-    --neutral-dot: #9f897a;
+    /* Texto ámbar sobre el tinte de la Yema (StatusPill teñida de Cotizaciones y
+       Pedidos, Alex 28/10): 4.8:1 sobre la fila seleccionada; la Yema profunda daba 4.2. */
+    --info-foreground: #87570a;
+    --neutral-dot: #8f8f8f;
 
     /* Código de producto (manual, pág. 12): crema = blanco, Achiote = rojo */
     --producto-blanco: var(--dh-cascaron);
@@ -77,20 +82,20 @@
 
     /* Gráficas */
     --chart-1: var(--dh-yema); /* serie actual */
-    --chart-2: #d7cbbf; /* comparativo */
-    --chart-3: #9f897a; /* barras neutras */
+    --chart-2: #d4d4d4; /* comparativo */
+    --chart-3: #8c8c8c; /* barras neutras */
     --chart-4: var(--dh-achiote); /* excepción */
-    --chart-5: #935f04; /* resaltado (p. ej. "hoy") */
+    --chart-5: var(--foreground); /* resaltado (p. ej. "hoy") */
 
     /* Barra lateral (shadcn Sidebar) */
     --sidebar: #ffffff;
-    --sidebar-foreground: #3e2a1d;
+    --sidebar-foreground: #404040;
     --sidebar-primary: var(--dh-yema);
     --sidebar-primary-foreground: var(--dh-tinta);
-    --sidebar-accent: #f3ebe2;
-    --sidebar-accent-foreground: var(--dh-tinta);
-    --sidebar-border: #e5dad0;
-    --sidebar-ring: #935f04;
+    --sidebar-accent: #ededed;
+    --sidebar-accent-foreground: #171717;
+    --sidebar-border: #e0e0e0;
+    --sidebar-ring: var(--ring);
 
     /* Logotipo provisional: se retira en la Fase 2 de marca, cuando el
        logotipo sea el archivo oficial del kit. */
@@ -98,10 +103,10 @@
     --brand-yolk: var(--dh-yema);
 
     /* Propios (no vienen en la especificación; docs/01-sistema §3) */
-    --border-strong: #d7cbbf; /* = chart-2: chips activos, contorno de foco */
+    --border-strong: #d4d4d4; /* = chart-2: chips activos, contorno de foco */
     /* Filas alternas y campos (buscadores, inputs recesados): a medio camino
-       entre card y el fondo, distinto de los dos (Alex 24/09). Cascarón + 50 % blanco. */
-    --recessed: #fffcf8;
+       entre card y el fondo, distinto de los dos (Alex 24/09). */
+    --recessed: #fafafa;
     --ink-filter: none; /* imágenes de tinta oscura sobre transparente (firma) */
     /* Teselado del mapa (Leaflet + OSM): claro de origen; en oscuro se invierte
        con un filtro, como la firma. Se aplica solo al panel de tiles. */
@@ -135,29 +140,29 @@
   .dark {
     color-scheme: dark;
 
-    --background: var(--dh-tinta); /* nivel 0 */
-    --card: #2d261f; /* nivel 1: Tinta + 4.5 % Cascarón */
-    --card-foreground: var(--dh-cascaron);
-    --popover: #2d261f;
-    --popover-foreground: var(--dh-cascaron);
-    --muted: #38312a; /* nivel 2: Tinta + 9.5 % Cascarón */
-    --secondary: #38312a;
-    --secondary-foreground: var(--dh-cascaron);
-    --accent: #38312a;
-    --accent-foreground: var(--dh-cascaron);
-    --border: #443d36; /* nivel 3: Tinta + 15 % Cascarón */
-    --input: #443d36;
+    --background: #111111; /* nivel 0 */
+    --card: #1b1b1b; /* nivel 1 */
+    --card-foreground: #ededed;
+    --popover: #1b1b1b;
+    --popover-foreground: #ededed;
+    --muted: #262626; /* nivel 2 */
+    --secondary: #262626;
+    --secondary-foreground: #ededed;
+    --accent: #262626;
+    --accent-foreground: #ededed;
+    --border: #303030; /* nivel 3 */
+    --input: #303030;
 
-    --foreground: var(--dh-cascaron);
-    --soft-foreground: #e0dad1;
-    --muted-foreground: #bdb7ae;
-    --subtle-foreground: #8d867e;
+    --foreground: #ededed;
+    --soft-foreground: #d4d4d4;
+    --muted-foreground: #a8a8a8;
+    --subtle-foreground: #757575;
 
     --primary: var(--dh-yema);
     --primary-foreground: var(--dh-tinta);
     --primary-hover: #f3b44b;
-    --link: var(--dh-yema);
-    --ring: var(--dh-yema);
+    --link: var(--foreground);
+    --ring: var(--foreground);
 
     /* Verde de la hoja del logotipo sobre fondo oscuro (medido en el manual,
        aproximado): si el SVG oficial trae otro hex para la hoja, va ese. */
@@ -165,36 +170,37 @@
     --success-dot: #a6ca9b;
     --destructive: #e58872; /* Achiote aclarado para texto */
     --destructive-dot: #e1755c;
-    --destructive-soft: #432317;
-    --destructive-soft-foreground: #f1dacf;
+    --destructive-soft: #3d221c; /* tarjeta + 24 % Achiote */
+    --destructive-soft-foreground: #f1dfdb;
     --info-dot: var(--dh-yema);
-    --neutral-dot: #8d867e;
+    --info-foreground: var(--dh-yema);
+    --neutral-dot: #757575;
 
     --producto-blanco: var(--dh-cascaron);
     --producto-blanco-borde: var(--dh-cascaron);
     --producto-rojo: var(--dh-achiote);
-    --producto-rojo-borde: #e1755c; /* el Achiote solo da 2.3:1 sobre la card oscura */
+    --producto-rojo-borde: #e1755c; /* el Achiote solo da 2.7:1 sobre la card oscura */
 
     --chart-1: var(--dh-yema);
-    --chart-2: #534d45;
-    --chart-3: #867f78;
+    --chart-2: #474747;
+    --chart-3: #8a8a8a;
     --chart-4: #e1755c;
-    --chart-5: #f6c575;
+    --chart-5: var(--foreground);
 
-    --sidebar: #2d261f;
-    --sidebar-foreground: #e0dad1;
+    --sidebar: #1b1b1b;
+    --sidebar-foreground: #d4d4d4;
     --sidebar-primary: var(--dh-yema);
     --sidebar-primary-foreground: var(--dh-tinta);
-    --sidebar-accent: #38312a;
-    --sidebar-accent-foreground: var(--dh-cascaron);
-    --sidebar-border: #38312a;
-    --sidebar-ring: var(--dh-yema);
+    --sidebar-accent: #262626;
+    --sidebar-accent-foreground: #ededed;
+    --sidebar-border: #262626;
+    --sidebar-ring: var(--ring);
 
     --brand: var(--dh-cascaron);
     --brand-yolk: var(--dh-yema);
 
-    --border-strong: #534d45;
-    --recessed: #28211a; /* Tinta + 50 % del nivel 1 */
+    --border-strong: #474747;
+    --recessed: #161616; /* entre el fondo y el nivel 1 */
     --ink-filter: invert(1);
     --map-filter: invert(0.9) hue-rotate(180deg) brightness(0.95) saturate(0.55);
     --glass-bg: color-mix(in oklab, var(--card) 45%, transparent);
@@ -492,6 +498,7 @@
   --color-success: var(--success);
   --color-success-dot: var(--success-dot);
   --color-info-dot: var(--info-dot);
+  --color-info-foreground: var(--info-foreground);
   --color-neutral-dot: var(--neutral-dot);
   /* Código de producto: huevo blanco y huevo rojo (ProductoSwatch, Fase 3 de marca) */
   --color-producto-blanco: var(--producto-blanco);

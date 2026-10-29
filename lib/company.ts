@@ -1,10 +1,10 @@
 /**
  * Datos de la empresa que se imprimen en documentos para clientes (PDF de
  * cotización, página pública). Completar teléfono y dirección con los datos
- * reales de LA YEMA antes de la entrega; vacío = no se imprime.
+ * reales de Doña Huevos antes de la entrega; vacío = no se imprime.
  */
 export const COMPANY = {
-  name: 'LA YEMA',
+  name: 'Doña Huevos',
   phone: '',
   address: '',
   email: '',

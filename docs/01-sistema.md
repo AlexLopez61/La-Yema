@@ -1,8 +1,9 @@
 # Sistema de diseño — Doña Huevos sobre el kit estilo Vercel
 
-> Versión 3.0 · 16/10/2026 · copia del kit con la marca Doña Huevos.
+> Versión 3.1 · 28/10/2026 · copia del kit con la marca Doña Huevos.
 > Describe el sistema tal como está **implementado en este repositorio**: `app/globals.css`, `components/ui`, `components/shared`, `components/patterns`, `components/modals` y el showcase `/design-system` cumplen todo lo que sigue. Ante una diferencia entre este documento y el código del kit, es un bug del kit.
 > Complementa: `02-moldes.md` (recetas de pantalla). El origen y el historial de decisiones del kit viven en el repositorio `naja-app-2` (`docs/design/CHANGELOG.md`).
+> **Interfaz en blanco y grises (28/10/2026).** Decisión de Alex: el Cascarón de fondo, los grises cafés y la Yema profunda se leían amarillentos. Los neutros de la interfaz pasan a grises sin tinte (fondo `#F4F4F4` / `#111111`, texto `#171717` / `#EDEDED`); enlaces, ícono activo y foco van en tinta neutra; la Yema queda solo en el botón primario (con texto Tinta), la serie actual y el punto «en ruta». Pastoreo, Achiote y el código de producto no cambian. Valores en §3 y en el apéndice A de la especificación de marca.
 > **Marca Doña Huevos (16/10/2026).** Color, tipografía, logotipo y voz salen de `docs/design/marca-dona-huevos.md` (manual de identidad v2.0), que manda sobre la especificación del tema (`docs/design/tema-y-dashboard.md`). Se conservan los nombres de token y cambian sus valores. Decisiones de Alex del 16/10/2026: siguen las cuatro superficies de vidrio (§8, §11) aunque la marca prohíbe el glassmorphism; la `StatusPill` conserva su forma con el fondo neutro y el color solo en el punto, y la tarjeta de Pedidos su sombra; las cifras de KPI van a `text-xl` en celular y a `text-3xl` desde `md`; Bricolage solo en el H1 de `PageHeader` (los títulos del `TableToolbar` y de las barras M7 siguen a 13 px).
 > **Antes, tema de La Yema (24/09/2026).** De la especificación del tema quedan los radios y las tarjetas; los tokens del kit (`bg-bg-*`, `text-text-*`, `border-border-*`, semánticos) son **alias** de la paleta y las vistas pasan a los nombres shadcn al tocar cada módulo; se conserva la escala tipográfica compacta del kit; las pastillas `*-subtle` quedan neutras.
 
@@ -10,10 +11,10 @@
 
 ## 1. Principios
 
-1. **Base neutra y cálida.** Fondos, tarjetas, bordes, iconos y texto salen de Cascarón, blanco, Tinta, Café tostado y sus derivados. La Yema es el único acento fuerte: ≈ 95 % neutros y ≈ 5 % acento por pantalla.
+1. **Base neutra: blanco y grises.** Fondos, tarjetas, bordes, iconos y texto son grises sin tinte, del blanco a la tinta neutra `#171717` (Alex, 28/10/2026: nada de crema, beige ni café). La Yema es el único acento fuerte: ≈ 95 % neutros y ≈ 5 % acento por pantalla.
 2. **Elevación por tono, no por borde ni sombra.** Tarjetas y KPIs van sin borde y sin sombra en los dos temas: se separan del fondo por el tono de la superficie (§5). La sombra queda para lo que flota (overlays).
 3. **Densidad legible.** Escala tipográfica un paso más chica que la de Tailwind (13 px de cuerpo en listas), filas de 40 a 64 px, números tabulares.
-4. **Color con motivo.** Yema = acción: relleno solo en el botón primario y siempre con texto Tinta. Los enlaces, el icono del menú activo y el foco usan la Yema profunda (`--link`, `--ring`: `#935F04` en claro, la Yema en oscuro) y la serie de datos actual `--chart-1`. Pastoreo = positivo; Achiote = alerta (atención y peligro comparten el Achiote); Café y grises cálidos = neutro. Pastoreo y Achiote solo como texto, puntos o el huevo del código de producto, nunca como fondo de tarjeta ni pastilla rellena. Nunca Yema como texto sobre un fondo claro (da 2.1:1) ni texto blanco o Cascarón sobre Yema.
+4. **Color con motivo.** Yema = acción: relleno solo en el botón primario y siempre con texto Tinta; también es la serie de datos actual (`--chart-1`) y el punto «en ruta». Los enlaces, el icono del menú activo y el foco van en tinta neutra (`--link` y `--ring`, iguales a `--foreground`), sin Yema. Pastoreo = positivo; Achiote = alerta (atención y peligro comparten el Achiote); grises = neutro. Pastoreo y Achiote solo como texto, puntos o el huevo del código de producto, nunca como fondo de tarjeta ni pastilla rellena. Nunca Yema como texto ni icono sobre un fondo claro (da 2.15:1) ni texto blanco o Cascarón sobre Yema.
 5. **Una sola acción primaria por pantalla**, Yema con texto Tinta. El resto son outline o ghost.
 6. **Sentence case siempre.** Sin Title Case ni MAYÚSCULAS, ni en encabezados de tabla ni en etiquetas pequeñas.
 7. **Microinteracciones discretas.** 150 ms para hover, 300 ms para paneles y tabs, entradas con fade y 4 px de subida. Sin bounce, sin elastic, sin escala.
@@ -45,7 +46,7 @@
 
 Tres capas en `globals.css`:
 
-1. **Variables por tema** en `:root, .light` y `.dark`: la paleta de Doña Huevos con nombres shadcn (`--background`, `--card`, `--muted`, `--border`, `--primary`…) más los tokens propios (`--soft-foreground`, `--subtle-foreground`, `--primary-hover`, `--link`, `--success`, `--success-dot`, `--destructive-dot`, `--destructive-soft`, `--info-dot`, `--neutral-dot`, `--producto-*`, `--recessed`, `--border-strong`). Toman sus valores de la paleta oficial del manual, que vive como `--dh-*` (`--dh-tinta`, `--dh-yema`, `--dh-achiote`, `--dh-pastoreo`, `--dh-cafe`, `--dh-cascaron`) en un `:root` propio y no se expone en `@theme`, o de sus derivados (apéndice B de la especificación). Es la **única** capa con valores de color. El bloque claro responde también a `.light` para que una superficie pueda fijar su tema dentro del otro (la vitrina pone los dos lado a lado). `--brand` y `--brand-yolk` (el logotipo provisional) apuntan a Cascarón y Yema y se retiran en la Fase 2 de marca.
+1. **Variables por tema** en `:root, .light` y `.dark`: la paleta de Doña Huevos con nombres shadcn (`--background`, `--card`, `--muted`, `--border`, `--primary`…) más los tokens propios (`--soft-foreground`, `--subtle-foreground`, `--primary-hover`, `--link`, `--success`, `--success-dot`, `--destructive-dot`, `--destructive-soft`, `--info-dot`, `--neutral-dot`, `--producto-*`, `--recessed`, `--border-strong`). Los neutros son grises sin tinte escritos en hex; los colores de marca y de estado toman sus valores de la paleta oficial del manual, que vive como `--dh-*` (`--dh-tinta`, `--dh-yema`, `--dh-achiote`, `--dh-pastoreo`, `--dh-cafe`, `--dh-cascaron`) en un `:root` propio y no se expone en `@theme` (solo la vitrina la lee, para mostrarla), o de sus derivados (apéndice B de la especificación). Es la **única** capa con valores de color. El bloque claro responde también a `.light` para que una superficie pueda fijar su tema dentro del otro (la vitrina pone los dos lado a lado). `--brand` y `--brand-yolk` (el logotipo provisional) apuntan a Cascarón y Yema y se retiran en la Fase 2 de marca.
 2. **Alias del kit** (`--ds-*`), en un bloque `:root, .light, .dark`: no llevan valores propios, solo apuntan a la capa 1 (`--ds-bg-surface: var(--card)`). Existen para que las ~1,400 clases del kit que ya usan las vistas sigan funcionando.
 3. **`@theme inline`** que expone ambas como colores de Tailwind (`bg-card`, `text-soft-foreground`, `bg-bg-surface`…). En los componentes se escribe siempre la utilidad, nunca el valor.
 
@@ -62,24 +63,24 @@ Paleta oficial del manual de identidad Doña Huevos v2.0 (pág. 10):
 
 | Nombre | HEX | Papel en la app |
 | --- | --- | --- |
-| Tinta | `#231C15` | Texto principal en claro; fondo de la app en oscuro; texto sobre Yema |
-| Yema | `#F0A01C` | El único acento fuerte: relleno del botón primario y serie de datos actual; en oscuro también enlaces y foco |
+| Tinta | `#231C15` | Texto sobre Yema (botón primario); contorno del huevo blanco. El texto de la interfaz es la tinta neutra `#171717` (§3.5) |
+| Yema | `#F0A01C` | El único acento fuerte: relleno del botón primario, serie de datos actual y punto «en ruta» |
 | Achiote | `#A8381F` | Alerta; huevo rojo del código de producto |
 | Pastoreo | `#2E4A34` | Positivo |
-| Café tostado | `#5A3825` | Texto secundario en claro |
-| Cascarón | `#FFF9F0` | Fondo de la app en claro; texto principal en oscuro; huevo blanco |
+| Café tostado | `#5A3825` | Solo piezas de marca: la interfaz no lo usa desde el 28/10/2026 |
+| Cascarón | `#FFF9F0` | Huevo blanco del código de producto y logotipo provisional; ya no es fondo de la app |
 
-La proporción del manual (Cascarón 50 %, Tinta 22 %, Yema 12 %, Achiote 8 %, Pastoreo 5 %, Café 3 %) es para piezas de marca; en la interfaz manda ≈ 95 % neutros y ≈ 5 % acento. Los derivados (superficies, bordes, hover, versiones para oscuro) salen de mezclas de la paleta y su contraste está medido en los apéndices A y B de la especificación; un valor nuevo se deriva igual.
+La proporción del manual (Cascarón 50 %, Tinta 22 %, Yema 12 %, Achiote 8 %, Pastoreo 5 %, Café 3 %) es para piezas de marca; en la interfaz manda ≈ 95 % neutros y ≈ 5 % acento. Los neutros son grises sin tinte (R = G = B), elegidos por luminosidad; los derivados de marca y de estado (hover del primario, versiones para oscuro, avisos) salen de mezclas de la paleta. El contraste de todos está medido en el apéndice A de la especificación y la derivación en el B; un valor nuevo se elige igual.
 
 ### 3.3 Fondos
 
 | Token | Utilidad | Claro | Oscuro | Uso |
 | --- | --- | --- | --- | --- |
-| `background` | `bg-background` | `#FFF9F0` (Cascarón) | `#231C15` (Tinta, nivel 0) | Fondo de la app y de la vista |
-| `card` | `bg-card` · alias `bg-bg-surface` | `#FFFFFF` | `#2D261F` (nivel 1) | Tarjetas, KPIs, tablas, barra lateral, popovers |
-| `recessed` | `bg-recessed` · alias `bg-bg-base` | `#FFFCF8` | `#28211A` | Filas alternas (zebra) y campos sobre una card: buscadores de toolbar e inputs recesados de StepCard. A medio camino entre `card` y el fondo, distinto de los dos (Alex, 24/09/2026). Token propio: Cascarón + 50 % blanco en claro, Tinta + 50 % del nivel 1 en oscuro |
-| `muted` | `bg-muted` · alias `bg-bg-elevated` y `bg-bg-overlay` | `#F3EBE2` | `#38312A` (nivel 2) | Fila seleccionada, panel derecho, chips, pistas de barras, hover de menú, tooltips, inputs recesados |
-| `border` | solo borde | `#E5DAD0` | `#443D36` (nivel 3) | Bordes e inputs |
+| `background` | `bg-background` | `#F4F4F4` | `#111111` (nivel 0) | Fondo de la app y de la vista |
+| `card` | `bg-card` · alias `bg-bg-surface` | `#FFFFFF` | `#1B1B1B` (nivel 1) | Tarjetas, KPIs, tablas, barra lateral, popovers |
+| `recessed` | `bg-recessed` · alias `bg-bg-base` | `#FAFAFA` | `#161616` | Filas alternas (zebra) y campos sobre una card: buscadores de toolbar e inputs recesados de StepCard. A medio camino entre `card` y el fondo, distinto de los dos (Alex, 24/09/2026). Token propio: el punto medio entre los dos en cada tema |
+| `muted` | `bg-muted` · alias `bg-bg-elevated` y `bg-bg-overlay` | `#EDEDED` | `#262626` (nivel 2) | Fila seleccionada, panel derecho, chips, pistas de barras, hover de menú, tooltips, inputs recesados |
+| `border` | solo borde | `#E0E0E0` | `#303030` (nivel 3) | Bordes e inputs |
 
 `secondary` y `accent` = `muted`; `popover` = `card`. En oscuro la escala se define solo por esos cuatro niveles. En shadcn `accent` es el hover, no el acento de marca.
 
@@ -87,22 +88,22 @@ La proporción del manual (Cascarón 50 %, Tinta 22 %, Yema 12 %, Achiote 8 %, P
 
 | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
-| `border` · alias `border-border-subtle`, `border-border-card` | `#E5DAD0` | `#443D36` | Divisores, encabezados de tabla, cards planas dentro de modales |
-| `input` · alias `border-border-default` | `#E5DAD0` | `#443D36` | Inputs, botones outline |
-| `border-strong` · alias `border-border-strong` | `#D7CBBF` | `#534D45` | Chips activos, contorno de foco de tarjetas outline. Token propio (= `chart-2`; no viene en la especificación) |
-| `muted` como borde | `#F3EBE2` | `#38312A` | Divisor entre filas de una tabla o lista (`divide-muted`) |
+| `border` · alias `border-border-subtle`, `border-border-card` | `#E0E0E0` | `#303030` | Divisores, encabezados de tabla, cards planas dentro de modales |
+| `input` · alias `border-border-default` | `#E0E0E0` | `#303030` | Inputs, botones outline |
+| `border-strong` · alias `border-border-strong` | `#D4D4D4` | `#474747` | Chips activos, contorno de foco de tarjetas outline. Token propio (= `chart-2`; no viene en la especificación) |
+| `muted` como borde | `#EDEDED` | `#262626` | Divisor entre filas de una tabla o lista (`divide-muted`) |
 
 ### 3.5 Texto
 
 | Token | Alias del kit | Claro | Oscuro | Uso |
 | --- | --- | --- | --- | --- |
-| `foreground` | `text-text-primary` | `#231C15` (Tinta) | `#FFF9F0` (Cascarón) | Títulos, valores, cuerpo principal |
-| `soft-foreground` | `text-text-secondary` | `#3E2A1D` | `#E0DAD1` | Navegación, etiquetas de estado, badges, labels |
-| `muted-foreground` | `text-text-tertiary` | `#5A3825` (Café tostado) | `#BDB7AE` | Texto secundario, metadata, encabezados de tabla, sublines, folios |
-| `subtle-foreground` | `text-text-disabled` | `#9F897A` | `#8D867E` | Iconos decorativos; como texto, solo placeholders y deshabilitados |
-| `link` | `text-brand-text`, `text-info-text` | `#935F04` (Yema profunda) | `#F0A01C` (Yema) | Enlaces, acciones de texto e icono del menú activo |
+| `foreground` | `text-text-primary` | `#171717` (tinta neutra) | `#EDEDED` | Títulos, valores, cuerpo principal |
+| `soft-foreground` | `text-text-secondary` | `#404040` | `#D4D4D4` | Navegación, etiquetas de estado, badges, labels |
+| `muted-foreground` | `text-text-tertiary` | `#595959` | `#A8A8A8` | Texto secundario, metadata, encabezados de tabla, sublines, folios |
+| `subtle-foreground` | `text-text-disabled` | `#8F8F8F` | `#757575` | Iconos decorativos; como texto, solo placeholders y deshabilitados |
+| `link` | `text-brand-text`, `text-info-text` | `#171717` (= `foreground`) | `#EDEDED` (= `foreground`) | Enlaces, acciones de texto, icono del menú activo y texto de los tonos `info` y `brand` |
 
-Nunca blanco puro para texto. Nunca texto blanco o Cascarón sobre Yema, ni Yema como texto sobre un fondo claro: en claro los enlaces usan la Yema profunda.
+Nunca blanco puro para texto. Nunca texto blanco o Cascarón sobre Yema, ni Yema como texto o icono sobre un fondo claro. Como `link` ya no tiene color propio, **un enlace sin icono va subrayado** (`underline underline-offset-2`, con `hover:decoration-2`); uno con icono (↗, →) basta con el subrayado al pasar el puntero.
 
 ### 3.6 Acción y estados
 
@@ -110,18 +111,19 @@ Nunca blanco puro para texto. Nunca texto blanco o Cascarón sobre Yema, ni Yema
 | --- | --- | --- | --- |
 | `primary` / `primary-foreground` | `#F0A01C` / `#231C15` | `#F0A01C` / `#231C15` | Botón primario (uno por vista), siempre con texto Tinta |
 | `primary-hover` | `#DE941D` | `#F3B44B` | Hover del botón primario |
-| `ring` | `#935F04` | `#F0A01C` | Foco (§6.1) |
+| `ring` | `#171717` | `#EDEDED` | Foco (§6.1), la tinta neutra de `foreground` |
 | `success` · alias `success-text` | `#2E4A34` (Pastoreo) | `#A6CA9B` (hoja del logotipo) | Texto positivo |
 | `success-dot` | `#4B8B5A` | `#A6CA9B` | Punto positivo, franja de fila seleccionada |
 | `destructive` · alias `danger-text`, `warning-text` | `#A8381F` (Achiote) | `#E58872` | Texto de alerta (atención y peligro) |
 | `destructive-dot` · alias `bg-danger`, `bg-warning` | `#A8381F` | `#E1755C` | Punto de alerta, barra bajo umbral |
-| `destructive-soft` / `-foreground` | `#F5E2D7` / `#792E1C` | `#432317` / `#F1DACF` | **Solo avisos y banners** |
+| `destructive-soft` / `-foreground` | `#F5E7E4` / `#792E1C` | `#3D221C` / `#F1DFDB` | **Solo avisos y banners** |
 | `info-dot` · alias `bg-info` | `#F0A01C` | `#F0A01C` | Punto informativo («en ruta») |
-| `neutral-dot` | `#9F897A` | `#8D867E` | Punto neutro; «pendiente» como anillo |
+| `info-foreground` | `#87570A` | `#F0A01C` | Texto ámbar sobre el tinte de la Yema: solo en la `StatusPill` teñida (4.8:1 en el peor caso, la fila seleccionada) |
+| `neutral-dot` | `#8F8F8F` | `#757575` | Punto neutro; «pendiente» como anillo |
 | `producto-blanco` / `-borde` | `#FFF9F0` / `#231C15` | `#FFF9F0` / `#FFF9F0` | Huevo blanco del código de producto (Fase 3 de marca) |
-| `producto-rojo` / `-borde` | `#A8381F` / `#A8381F` | `#A8381F` / `#E1755C` | Huevo rojo (el Achiote solo da 2.3:1 sobre la card oscura: lleva contorno) |
+| `producto-rojo` / `-borde` | `#A8381F` / `#A8381F` | `#A8381F` / `#E1755C` | Huevo rojo (el Achiote solo da 2.7:1 sobre la card oscura: lleva contorno) |
 
-- Estados en tablas y listas: **punto de color + texto**. Nada de pastillas con fondo de color. Excepción de Alex (25/09 y 16/10/2026): la `StatusPill` de Pedidos, Ubicaciones, Portal e Importar conserva la forma de pastilla, con fondo neutro (`bg-muted`) y el color solo en el punto.
+- Estados en tablas y listas: **punto de color + texto**. Nada de pastillas con fondo de color. Excepción de Alex (25/09 y 16/10/2026): la `StatusPill` de Pedidos, Cotizaciones (que salió de Pedidos el 22/10/2026), Ubicaciones, Portal e Importar conserva la forma de pastilla, con fondo neutro (`bg-muted`) y el color solo en el punto. **En las tablas de Cotizaciones y Pedidos la pastilla va teñida** con el color del estado (`StatusPill tinted`, Alex 28/10/2026; en Pedidos, las tres columnas: Estado, Entrega y Cobro): fondo del punto al 15 % (`bg-success-dot/15`, `bg-info-dot/15`, `bg-destructive-dot/15`; el neutro, `bg-muted`) y el texto en su tono (`text-success`, `text-info-foreground`, `text-destructive-soft-foreground`, `text-soft-foreground`), todos arriba de 4.5:1 también en la fila seleccionada. Las demás tablas siguen neutras.
 - Los alias `*-subtle` del kit (`bg-success-subtle`, `bg-danger-subtle`, `bg-brand-subtle`…) apuntan a `muted`: la pastilla queda neutra y conserva el color del texto. Es transitorio, hasta que `Badge` pase a punto + texto (Fase 3 del tema).
 - `brand` del kit era su acento: sus alias quedan en `bg-brand-subtle` = `muted` y `text-brand-text` = `link`. La utilidad sin sufijo (`bg-brand`, `text-brand`) era la crema del logotipo provisional: apunta a Cascarón y se retira en la Fase 2 de marca, cuando el logotipo sea archivo.
 - `success` sin sufijo es texto (la especificación); para puntos, barras y franjas se usa `success-dot`.
@@ -157,9 +159,9 @@ Sin sombras internas, sin sombras con tinte, sin sombras decorativas. Tarjetas y
 
 - `--color-row-hover`: `foreground` al 5 % en claro y al 7 % en oscuro. Utilidad `hover:bg-row-hover`.
 - Scrollbar: thumb `foreground` al 16 %, hover 20 %; 10 px con borde transparente, track invisible; oculto en móvil salvo `.scrollbar-soft`.
-- Barra lateral: `--sidebar` = `card` (mismo nivel que las tarjetas), `--sidebar-primary` = Yema (con `--sidebar-primary-foreground` Tinta), `--sidebar-accent` = `muted`. El ítem activo lleva fondo `sidebar-accent`, texto en 600 y el icono en `text-link`. La vista (`SidebarInset`) usa `bg-background` en los dos temas.
+- Barra lateral: `--sidebar` = `card` (mismo nivel que las tarjetas), `--sidebar-primary` = Yema (con `--sidebar-primary-foreground` Tinta), `--sidebar-accent` = `muted`. El ítem activo lleva fondo `sidebar-accent`, texto en 600 y el icono en `text-link` (tinta neutra). La vista (`SidebarInset`) usa `bg-background` en los dos temas.
 - `--ink-filter`: `none` en claro, `invert(1)` en oscuro. Para imágenes de tinta oscura sobre transparente que también se imprimen (la firma de entrega): `[filter:var(--ink-filter)]`.
-- Gráficas (`--chart-1…5`): 1 = serie actual (Yema), 2 = comparativo, 3 = barras neutras (café), 4 = excepción (Achiote), 5 = resaltado («hoy»: Yema profunda en claro, Yema clara en oscuro). Si una gráfica separa huevo blanco y rojo, usa `--producto-*` de relleno y su `-borde` de contorno. Los reportes nombran sus series en `components/reports/series.ts` y las resuelven a estos tokens, sin `dark:`: ingresos y ventas = `--chart-1`, egresos = `--chart-3` (par revalidado el 16/10/2026 con el verificador de paletas: visión normal ΔE 17.4 claro · 22.0 oscuro; el par anterior `--chart-5` + `--chart-3` ya no separa en claro). La Yema queda a 2.15:1 sobre blanco: la leyenda y la tabla «Detalle por día» son obligatorias.
+- Gráficas (`--chart-1…5`): 1 = serie actual (Yema), 2 = comparativo (gris claro), 3 = barras neutras (gris medio), 4 = excepción (Achiote), 5 = resaltado («hoy», en tinta neutra). Si una gráfica separa huevo blanco y rojo, usa `--producto-*` de relleno y su `-borde` de contorno. Los reportes nombran sus series en `components/reports/series.ts` y las resuelven a estos tokens, sin `dark:`: ingresos y ventas = `--chart-1`, egresos = `--chart-3` (par revalidado el 28/10/2026 con el verificador de paletas y la paleta neutra: daltonismo ΔE 17.0 claro · 17.3 oscuro, visión normal ΔE 20.3 · 20.7; croma y banda de luminosidad fallan por diseño, un acento + un gris). La Yema queda a 2.15:1 sobre blanco: la leyenda y la tabla «Detalle por día» son obligatorias.
 
 ---
 
@@ -238,7 +240,7 @@ Reglas:
 
 ### 6.1 Foco
 
-Glow de la Yema (`--ring`: Yema profunda `#935F04` en claro, Yema en oscuro), nunca línea: `focus-visible:border-ring/50 focus-visible:shadow-focus`. Ya está en todas las primitivas; un control custom lo copia. Prohibido `ring-2`, `ring-[3px]`, `ring-brand`, borde Yema al 100 %. Un input sin caja (título grande) lleva `border border-transparent border-b-border-subtle` en reposo y al enfocar muestra la caja completa con glow.
+Glow de tinta neutra (`--ring` = `foreground`: `#171717` en claro, `#EDEDED` en oscuro), nunca línea: `focus-visible:border-ring/50 focus-visible:shadow-focus`. Ya está en todas las primitivas; un control custom lo copia. Prohibido `ring-2`, `ring-[3px]`, `ring-brand`, borde Yema al 100 %. Un input sin caja (título grande) lleva `border border-transparent border-b-border-subtle` en reposo y al enfocar muestra la caja completa con glow.
 
 ### 6.2 Filas y listas
 
@@ -297,7 +299,7 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 | `Kbd` | Chip `rounded-sm` para atajos (`F` en buscadores), en Instrument Sans 600 |
 | `Sidebar` | Variante `inset`: 16 rem expandido, 3 rem en icono, 18 rem en móvil; fondo `bg-sidebar` (= `card`); la vista (`SidebarInset`) lleva `m-2 rounded-xl shadow-md z-20` y `bg-background` en los dos temas. Ítem activo: `bg-sidebar-accent`, texto en 600 e icono en `text-link`. La Fase 2 del tema rehace el shell (264 px, `border-r`) |
 | `Sonner` | Tema de `resolvedTheme`; mensajes en español |
-| `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `Calendar` | Marcado y seleccionado en **tinta** (`bg-foreground text-background`), no en Yema: el relleno Yema es solo del botón primario, y el menú activo, los enlaces, el foco y la serie actual usan `--link`, `--ring` y `--chart-1` |
+| `Checkbox`, `Switch`, `RadioGroup`, `Slider`, `Calendar` | Marcado y seleccionado en **tinta** (`bg-foreground text-background`), no en Yema: el relleno Yema es solo del botón primario; el menú activo, los enlaces y el foco también van en tinta (`--link`, `--ring`) y la serie actual en Yema (`--chart-1`) |
 | `Progress` (`h-1.5`) | Relleno neutro `bg-chart-3` por defecto sobre pista `bg-muted`; `bg-chart-1` cuando la barra es la serie actual (progreso de ruta) y `bg-destructive-dot` bajo umbral |
 | `Skeleton`, `Empty`, `Spinner` | Sin cambios de estilo |
 
@@ -347,7 +349,7 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 6. Nunca emojis decorativos ni un segundo sistema de iconos.
 7. Pesos según §4.3: Instrument Sans en 400 / 600 (700 solo si hace falta un nivel más), Bricolage solo en 800; nunca 500.
 8. Una sola acción primaria visible por pantalla, y es Yema con texto Tinta. Es el único relleno Yema de la pantalla.
-9. Pastoreo y Achiote solo como texto, puntos pequeños o el huevo del código de producto; `destructive-soft` solo en avisos; estados como punto + texto. Sobre Yema, siempre Tinta; nunca Yema como texto sobre fondo claro.
+9. Pastoreo y Achiote solo como texto, puntos pequeños o el huevo del código de producto; `destructive-soft` solo en avisos; estados como punto + texto. Sobre Yema, siempre Tinta; nunca Yema como texto ni icono sobre fondo claro.
 10. Ocultar el botón que un rol no puede usar; nunca `disabled` sin alternativa. Si hay alternativa, mostrarla ("Solicitar corrección").
 11. Skeleton sobre spinner para listas.
 12. Tablas sin bordes verticales; montos a la derecha con `tabular-nums`.
@@ -360,6 +362,7 @@ Las 57 primitivas de shadcn viven copiadas en el repo. Ajustes que las distingue
 19. Toda página dentro de `PageContainer`.
 20. Fechas y moneda por los formatters; periodos cerrados en filtros financieros.
 21. Datos sensibles con visibilidad progresiva (colapsados, fuera de listas y exportaciones), no con restricción visual improvisada.
+22. Neutros sin tinte: nada de crema, beige ni café en fondos, bordes, iconos o texto (Alex, 28/10/2026). Un gris nuevo lleva R = G = B.
 
 ---
 
@@ -376,10 +379,12 @@ Tema de La Yema, Fase 1 (24/09/2026): paleta cálida con primaria azul, alias `-
 
 Marca Doña Huevos, Fase 1 (16/10/2026): paleta oficial del manual (`--dh-*`) con sus derivados en los mismos nombres de token, primaria Yema con texto Tinta, enlaces y foco en Yema profunda, Pastoreo y Achiote como estados, tokens del código de producto, Instrument Sans / Bricolage Grotesque / Instrument Serif en lugar de Geist, Geist Mono y Fraunces, `font-medium` → `font-semibold` en toda la app, folios sin mono, H1 de `PageHeader` y cifras de KPI en Bricolage, `StatusPill` con fondo neutro y bloque claro también en `.light`. Pendiente en las fases 2–4 de marca: logotipo, favicon e íconos, metadatos y manifest; código de producto, estados vacíos, renombre visible, voz, PDF, correo y WhatsApp.
 
+Interfaz en blanco y grises (28/10/2026, decisión de Alex): grises sin tinte en superficies, bordes, texto e iconos en lugar de Cascarón, Tinta y Café; enlaces, ícono activo y foco en tinta neutra (los enlaces sin icono, subrayados); la Yema solo en el botón primario, la serie actual y «en ruta»; avisos rederivados sobre blanco y la tarjeta; par de series de Reportes revalidado.
+
 ## 13. Test mental antes de aprobar un componente
 
 - [ ] ¿Está en un nivel de la escala de elevación y solo en uno?
-- [ ] ¿Todos los colores salen de tokens? ¿Se ve bien en oscuro sin ninguna clase `dark:`?
+- [ ] ¿Todos los colores salen de tokens? ¿Se ve bien en oscuro sin ninguna clase `dark:`? ¿Los neutros son grises sin tinte?
 - [ ] ¿La jerarquía lleva el ojo al dato más importante primero?
 - [ ] ¿Hay una sola primaria y es Yema con texto Tinta? ¿Es el único relleno Yema?
 - [ ] ¿Pastoreo y Achiote solo como texto o punto? ¿Tarjetas sin borde ni sombra?

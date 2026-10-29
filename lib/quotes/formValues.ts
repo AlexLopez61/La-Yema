@@ -60,7 +60,8 @@ export function newQuoteValues(today: string, customerId?: string): QuoteFormVal
     address: '',
     deliveryReferences: '',
     notes: '',
-    lines: [EMPTY_QUOTE_LINE],
+    // Sin renglones: el buscador de productos agrega cada uno (M7 · captura con resumen).
+    lines: [],
   };
 }
 
@@ -103,14 +104,22 @@ export function quoteToDeliveryInitial(quote: QuoteRow, today: string): NoteDeli
 /**
  * Estado inicial a partir de una cotización existente. Al duplicar se reinician
  * la fecha y la vigencia y se sueltan los precios manuales: la copia vuelve a
- * tomar los precios automáticos de hoy. Se omiten las presentaciones que no
+ * tomar los precios automáticos de hoy. Al renovar una vencida (`renew`) se
+ * reinician la fecha y la vigencia; los precios automáticos se vuelven a
+ * resolver y los manuales se conservan. Se omiten las presentaciones que no
  * vengan en `availablePresentationIds`: al duplicar, lo que salió del catálogo;
  * al editar, la página también pasa esas (`retired`) y el renglón se conserva.
  */
 export function quoteToFormValues(
   quote: QuoteRow,
-  options: { duplicate: boolean; today: string; availablePresentationIds: Set<string> },
+  options: {
+    duplicate: boolean;
+    renew?: boolean;
+    today: string;
+    availablePresentationIds: Set<string>;
+  },
 ): QuoteFormValues {
+  const restart = options.duplicate || Boolean(options.renew);
   const lines = quote.lines
     .filter((l) => options.availablePresentationIds.has(l.presentation.id))
     .map((l) => {
@@ -128,14 +137,14 @@ export function quoteToFormValues(
 
   return {
     customerId: quote.customer.id,
-    date: options.duplicate ? options.today : quote.date,
-    validUntil: options.duplicate ? defaultValidUntil(options.today) : quote.validUntil,
+    date: restart ? options.today : quote.date,
+    validUntil: restart ? defaultValidUntil(options.today) : quote.validUntil,
     proposedPayment: quote.proposedPayment ?? '',
     globalDiscount: quote.globalDiscount > 0 ? String(quote.globalDiscount) : '',
     location: quote.location ?? '',
     address: quote.address ?? '',
     deliveryReferences: quote.deliveryReferences ?? '',
     notes: quote.notes ?? '',
-    lines: lines.length > 0 ? lines : [EMPTY_QUOTE_LINE],
+    lines,
   };
 }

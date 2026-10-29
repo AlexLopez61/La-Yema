@@ -1,10 +1,12 @@
 'use client';
 
 /**
- * Ficha del pedido en Pedidos. Carga bajo demanda la venta (o, si todavía no
- * la hay, la cotización) y su historial, y reutiliza las fichas de venta y de
- * cotización con el avance del pedido arriba y el historial al final. Se
- * vuelve a cargar cuando la fila cambia (un abono, una entrega, confirmar…).
+ * Ficha del pedido en Pedidos y en Cotizaciones. Carga bajo demanda la venta
+ * (o, si todavía no la hay, la cotización) y su historial, y reutiliza las
+ * fichas de venta y de cotización con el avance del pedido arriba y el
+ * historial al final. En Cotizaciones (`view="quote"`) siempre muestra la
+ * cotización, aunque ya tenga venta. Se vuelve a cargar cuando la fila cambia
+ * (un abono, una entrega, confirmar…).
  */
 
 import * as React from 'react';
@@ -12,13 +14,13 @@ import * as React from 'react';
 import { OrderProgress } from '@/components/orders/OrderProgress';
 import { OrderTimeline } from '@/components/orders/OrderTimeline';
 import { QuoteDetailPanel } from '@/components/quotes/QuoteDetailPanel';
+import type { QuoteActionHandlers } from '@/components/quotes/useQuoteActions';
 import { SaleDetailPanel } from '@/components/sales/SaleDetailPanel';
 import { DetailPanelFrame } from '@/components/shared/DetailPanel';
 import { DetailSkeleton } from '@/components/shared/DetailSkeleton';
 import { Button } from '@/components/ui/button';
 import { getOrderDetailAction, type OrderDetail as Detail } from '@/lib/orders/actions';
 import { orderSignature, type OrderRow } from '@/lib/orders/model';
-import type { QuoteRow } from '@/lib/quotes/model';
 import type { SaleRow } from '@/lib/sales/model';
 
 type Loaded = { key: string; orderId: string } & (
@@ -35,27 +37,32 @@ export type OrderDetailActions = {
   };
   onPay: (sale: SaleRow) => void;
   onCancelSale: (sale: SaleRow) => void;
-  onShare: (quote: QuoteRow) => void;
-  onCopyLink: (quote: QuoteRow) => void;
-  onConvert: (quote: QuoteRow) => void;
-  onMarkLost: (quote: QuoteRow) => void;
-  onReopen: (quote: QuoteRow) => void;
-};
+} & QuoteActionHandlers;
 
 export function OrderDetail({
   order,
   today,
   actions,
   onClose,
+  view = 'order',
+  autoSend = false,
+  onAutoSend,
 }: {
   order: OrderRow;
   today: string;
   actions: OrderDetailActions;
   onClose: () => void;
+  /** `quote`: la ficha de la cotización aunque ya tenga venta (Cotizaciones). */
+  view?: 'order' | 'quote';
+  /** Abre «Enviar» en cuanto carga la cotización («Enviar» del aviso al crearla). */
+  autoSend?: boolean;
+  /** Ya se abrió: la vista quita `?enviar=` de la URL. */
+  onAutoSend?: () => void;
 }) {
   const key = `${order.id}|${orderSignature(order)}`;
   const quoteId = order.quote?.id ?? null;
-  const saleId = order.sale?.id ?? null;
+  // En Cotizaciones manda la cotización: sin la venta, la acción la trae a ella.
+  const saleId = view === 'quote' && quoteId ? null : (order.sale?.id ?? null);
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
   const [retry, setRetry] = React.useState(0);
 
@@ -87,6 +94,16 @@ export function OrderDetail({
 
   // Mientras se refresca el mismo pedido se sigue mostrando lo anterior.
   const current = loaded && loaded.orderId === order.id ? loaded : null;
+
+  const loadedQuote = current?.status === 'ok' ? current.detail.quote : null;
+  const autoSent = React.useRef(false);
+  React.useEffect(() => {
+    if (!autoSend || !loadedQuote || autoSent.current) return;
+    autoSent.current = true;
+    actions.onSend(loadedQuote);
+    onAutoSend?.();
+  }, [autoSend, loadedQuote, actions, onAutoSend]);
+
   if (!current) return <DetailSkeleton />;
 
   if (current.status === 'error') {
@@ -135,7 +152,7 @@ export function OrderDetail({
         canSell={actions.quote.canSell}
         canSeeSales={actions.quote.canSeeSales}
         onClose={onClose}
-        onShare={() => actions.onShare(quote)}
+        onSend={() => actions.onSend(quote)}
         onCopyLink={() => actions.onCopyLink(quote)}
         onConvert={() => actions.onConvert(quote)}
         onMarkLost={() => actions.onMarkLost(quote)}

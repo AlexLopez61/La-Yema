@@ -76,7 +76,7 @@ export function LoginForm({ next, reason }: { next?: string; reason?: string }) 
       <div className="mt-4 text-center">
         <Link
           href={'/recuperar' as Route}
-          className="text-link focus-visible:shadow-focus rounded-sm text-sm underline-offset-2 outline-none hover:underline"
+          className="text-link focus-visible:shadow-focus rounded-sm text-sm underline underline-offset-2 outline-none hover:decoration-2"
         >
           ¿Olvidaste tu contraseña?
         </Link>

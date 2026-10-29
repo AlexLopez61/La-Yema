@@ -5,6 +5,7 @@ import { formatDateTime } from '@/lib/i18n/formatters';
 import {
   collapseTimeline,
   describeEvent,
+  eventActor,
   type TimelineEvent,
   type TimelineKind,
 } from '@/lib/orders/model';
@@ -59,7 +60,7 @@ export function OrderTimeline({
                   <p className="text-foreground text-sm font-semibold">{title}</p>
                   {detail && <p className="text-soft-foreground text-xs tabular-nums">{detail}</p>}
                   <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
-                    {event.user ?? 'Sistema'} · {formatDateTime(event.at)}
+                    {eventActor(event)} · {formatDateTime(event.at)}
                   </p>
                 </div>
               </li>

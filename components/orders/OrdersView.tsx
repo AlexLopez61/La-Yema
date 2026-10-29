@@ -3,13 +3,15 @@
 /**
  * Pedidos · M2 lista + ficha en panel (`?ver=`). Una fila por pedido
  * (cotización y su venta) con tres estados independientes, como en los
- * sistemas de pedidos de las distribuidoras: Pedido (cotizado → confirmado →
- * cerrado), Entrega y Cobro. Las pestañas son colas de trabajo: Abiertos ·
- * Por confirmar · Por entregar · Por cobrar (sin periodo: lo pendiente no
+ * sistemas de pedidos de las distribuidoras: Pedido (aprobado → confirmado →
+ * cerrado), Entrega y Cobro. Empieza cuando el cliente dice que sí: lo que
+ * todavía espera respuesta vive en Cotizaciones. Las pestañas son colas de
+ * trabajo: Abiertos · Por confirmar (aceptadas desde el link y pedidos de
+ * vendedores) · Por entregar · Por cobrar (sin periodo: lo pendiente no
  * depende del mes) · Cerrados · Todos (del periodo, con `MonthPicker` en la
  * URL). Búsqueda, cliente y zona filtran en el cliente (`?q&cliente&zona`).
- * Reemplaza a Ventas y Cotizaciones; Entregas y Cuentas por cobrar siguen
- * como mesas de trabajo y abren el mismo pedido.
+ * Reemplaza a Ventas; Entregas y Cuentas por cobrar siguen como mesas de
+ * trabajo y abren el mismo pedido.
  */
 
 import * as React from 'react';
@@ -17,14 +19,12 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ClipboardList, Plus, SearchX } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { OrderDetail, type OrderDetailActions } from '@/components/orders/OrderDetail';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
-import { ConvertQuoteModal } from '@/components/quotes/ConvertQuoteModal';
-import { LostQuoteModal } from '@/components/quotes/LostQuoteModal';
+import { useQuoteActions } from '@/components/quotes/useQuoteActions';
 import { PaymentSheet } from '@/components/receivables/PaymentSheet';
 import { CancelSaleModal } from '@/components/sales/CancelSaleModal';
 import type { DateRangeValue } from '@/components/shared/DateRangePicker';
@@ -59,8 +59,6 @@ import {
   type OrderQueue,
   type OrderRow,
 } from '@/lib/orders/model';
-import { markQuoteSentAction, reopenQuoteAction } from '@/lib/quotes/actions';
-import type { QuoteRow } from '@/lib/quotes/model';
 import {
   refundModeOf,
   type NoteCustomerCredit,
@@ -77,12 +75,12 @@ const NEW_NOTE: Route = '/ventas/nueva';
 const EMPTY: Record<OrderQueue, { title: string; description: string }> = {
   abiertos: {
     title: 'No hay pedidos abiertos',
-    description: 'Todo lo cotizado ya se confirmó, se entregó y se cobró.',
+    description: 'Todo lo aprobado ya se confirmó, se entregó y se cobró.',
   },
   confirmar: {
     title: 'No hay nada por confirmar',
     description:
-      'Los pedidos que mandan los vendedores y las cotizaciones sin respuesta aparecen aquí.',
+      'Cuando un cliente acepte una cotización desde su link o un vendedor mande un pedido, aparece aquí.',
   },
   entregar: {
     title: 'No hay entregas pendientes',
@@ -102,13 +100,25 @@ const EMPTY: Record<OrderQueue, { title: string; description: string }> = {
   },
 };
 
+/** Estado, entrega y cobro, teñidos con su color: pedido de Alex (28/10/2026). */
 function Pill({ pill }: { pill: OrderPill | null }) {
   if (!pill) return <span className="text-text-disabled text-sm">—</span>;
-  return <StatusPill tone={pill.tone}>{pill.label}</StatusPill>;
+  return (
+    <StatusPill tone={pill.tone} tinted>
+      {pill.label}
+    </StatusPill>
+  );
 }
 
 function folios(o: OrderRow): string {
   return [o.sale?.folio, o.quote?.folio].filter(Boolean).join(' · ');
+}
+
+/** De dónde vino el sí de un pedido por confirmar. */
+function orderedBy(o: OrderRow): string {
+  return o.orderedSource === 'cliente'
+    ? 'Aceptada por el cliente'
+    : `Pedido de ${o.createdByName ?? 'un vendedor'}`;
 }
 
 /**
@@ -118,7 +128,7 @@ function folios(o: OrderRow): string {
  */
 function compactStatus(o: OrderRow, today: string): { text: string; alert: boolean } {
   if (o.stage === 'pedido') {
-    return { text: `Pedido de ${o.createdByName ?? 'un vendedor'}`, alert: false };
+    return { text: orderedBy(o), alert: false };
   }
   if (!o.sale || o.sale.cancelled) return { text: orderPill(o).label, alert: false };
   const pills = [deliveryPill(o, today), paymentPill(o)].filter((p): p is OrderPill => p !== null);
@@ -154,8 +164,10 @@ export function OrdersView({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const permissions = usePermissions();
-  const canNewNote = permissions.has('ventas.crear') || permissions.has('cotizaciones.crear');
+  // La nota es la venta directa; las cotizaciones se arman en Cotizaciones.
+  const canNewNote = permissions.has('ventas.crear');
   const canSell = permissions.has('ventas.crear') && warehouses.length > 0;
+  const quoteActions = useQuoteActions({ warehouses, defaultWarehouseId, credit, zones });
   const [isPending, startTransition] = React.useTransition();
 
   const [ver, setVer] = useShallowSearchParam('ver');
@@ -170,8 +182,6 @@ export function OrdersView({
     { open: false, target: null },
   );
   const [cancelTarget, setCancelTarget] = React.useState<SaleRow | null>(null);
-  const [convertTarget, setConvertTarget] = React.useState<QuoteRow | null>(null);
-  const [lostTarget, setLostTarget] = React.useState<QuoteRow | null>(null);
 
   function setRange(next: DateRangeValue) {
     const params = new URLSearchParams(searchParams.toString());
@@ -201,7 +211,7 @@ export function OrdersView({
       (!zonaParam || o.zone?.id === zonaParam),
   );
   const period = { from: range.from, to: range.to };
-  const filtered = base.filter((o) => inQueue(o, vista, period)).sort(queueSort(vista, today));
+  const filtered = base.filter((o) => inQueue(o, vista, period)).sort(queueSort(vista));
 
   const matches = (o: OrderRow) => o.id === ver || o.sale?.id === ver || o.quote?.id === ver;
   const selected = ver
@@ -249,51 +259,6 @@ export function OrdersView({
   }
 
   // --- Acciones de la ficha ------------------------------------------------
-  function publicUrl(quote: QuoteRow): string {
-    return `${window.location.origin}/c/${quote.publicToken}`;
-  }
-  async function markSent(quote: QuoteRow) {
-    if (quote.status !== 'borrador') return;
-    const res = await markQuoteSentAction(quote.id);
-    if (res.ok) router.refresh();
-  }
-  async function copyLink(quote: QuoteRow) {
-    try {
-      await navigator.clipboard.writeText(publicUrl(quote));
-      toast.success('Link de la cotización copiado');
-      void markSent(quote);
-    } catch {
-      toast.error('No se pudo copiar el link');
-    }
-  }
-  async function share(quote: QuoteRow) {
-    if (typeof navigator.share !== 'function') {
-      await copyLink(quote);
-      return;
-    }
-    try {
-      await navigator.share({
-        title: `Cotización ${quote.folio}`,
-        text: `Cotización ${quote.folio} de LA YEMA por ${formatCurrency(quote.total)}, válida hasta el ${formatDate(quote.validUntil)}.`,
-        url: publicUrl(quote),
-      });
-      void markSent(quote);
-    } catch (error) {
-      // El usuario cerró la hoja de compartir: no es un error.
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      await copyLink(quote);
-    }
-  }
-  async function reopen(quote: QuoteRow) {
-    const res = await reopenQuoteAction(quote.id);
-    if (!res.ok) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success(`${quote.folio} reabierta`);
-    router.refresh();
-  }
-
   const actions: OrderDetailActions = {
     sale: {
       canPay: permissions.has('cobranza.registrar_abono'),
@@ -319,11 +284,11 @@ export function OrdersView({
         },
       }),
     onCancelSale: setCancelTarget,
-    onShare: (quote) => void share(quote),
-    onCopyLink: (quote) => void copyLink(quote),
-    onConvert: setConvertTarget,
-    onMarkLost: setLostTarget,
-    onReopen: (quote) => void reopen(quote),
+    onSend: quoteActions.onSend,
+    onCopyLink: quoteActions.onCopyLink,
+    onConvert: quoteActions.onConvert,
+    onMarkLost: quoteActions.onMarkLost,
+    onReopen: quoteActions.onReopen,
   };
 
   const grid = open ? GRID_COMPACT : GRID_FULL;
@@ -483,10 +448,13 @@ export function OrdersView({
                             {' '}
                             · {formatDate(o.date)}
                           </span>
-                          {o.stage === 'pedido' && o.createdByName && (
+                          {o.stage === 'pedido' && (
                             <span className={open ? 'hidden' : 'hidden lg:inline'}>
                               {' '}
-                              · de {o.createdByName}
+                              ·{' '}
+                              {o.orderedSource === 'cliente'
+                                ? 'aceptada por el cliente'
+                                : `de ${o.createdByName ?? 'un vendedor'}`}
                             </span>
                           )}
                         </span>
@@ -581,27 +549,7 @@ export function OrdersView({
         }}
         onCancelled={() => router.refresh()}
       />
-      <ConvertQuoteModal
-        quote={convertTarget}
-        warehouses={warehouses}
-        defaultWarehouseId={defaultWarehouseId}
-        credit={convertTarget ? credit[convertTarget.customer.id] : undefined}
-        canExceedCredit={permissions.has('ventas.exceder_credito')}
-        zones={zones}
-        onOpenChange={(o) => {
-          if (!o) setConvertTarget(null);
-        }}
-      />
-      <LostQuoteModal
-        quote={
-          lostTarget
-            ? { id: lostTarget.id, folio: lostTarget.folio, customerName: lostTarget.customer.name }
-            : null
-        }
-        onOpenChange={(o) => {
-          if (!o) setLostTarget(null);
-        }}
-      />
+      {quoteActions.modals}
     </PageContainer>
   );
 }

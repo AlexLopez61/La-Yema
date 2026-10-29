@@ -34,9 +34,9 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'LA YEMA', template: '%s · LA YEMA' },
-  description:
-    'Sistema administrativo LA YEMA: ventas, cotizaciones, clientes, inventario, cobranza y caja.',
+  title: { default: 'Doña Huevos', template: '%s · Doña Huevos' },
+  description: 'Sistema administrativo de Doña Huevos.',
+  applicationName: 'Doña Huevos',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

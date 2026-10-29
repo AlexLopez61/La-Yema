@@ -6,7 +6,7 @@
 
 import { CircleCheck } from 'lucide-react';
 
-import { DETAIL_CARD_CLASS } from '@/components/shared/DetailCard';
+import { DETAIL_CARD_CLASS } from '@/components/shared/detailCardClass';
 import { cn } from '@/lib/utils';
 
 export function AuthCard({

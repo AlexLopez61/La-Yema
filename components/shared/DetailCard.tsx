@@ -22,10 +22,12 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react';
 
+import { DETAIL_CARD_CLASS } from '@/components/shared/detailCardClass';
 import { formatCurrency } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
 
-export const DETAIL_CARD_CLASS = 'bg-card rounded-2xl shadow-none';
+// Las páginas de servidor la importan de `detailCardClass` (este archivo es de cliente).
+export { DETAIL_CARD_CLASS };
 
 /** Fila clicable de lista densa: fondo en hover y foco visible por teclado. */
 export const DENSE_ROW_CLASS =

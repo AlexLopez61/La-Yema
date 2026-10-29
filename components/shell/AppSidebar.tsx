@@ -31,7 +31,7 @@ type AppSidebarProps = Omit<React.ComponentProps<typeof Sidebar>, 'role'> & {
 };
 
 export function AppSidebar({
-  brand = { name: 'LA YEMA', icon: Egg },
+  brand = { name: 'Doña Huevos', icon: Egg },
   permissions,
   user,
   profileHref,

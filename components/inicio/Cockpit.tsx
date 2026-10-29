@@ -87,7 +87,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
   const hasBlocks = Boolean(sales || finance || inventory || cash || purchases || seller);
   // Quien ajusta precios es quien puede cerrar un costo pendiente.
   const canAdjustPrices = permissions.has('precios.editar');
-  // Quien confirma ventas es quien atiende los pedidos que mandan los vendedores.
+  // Quien confirma ventas es quien atiende los pedidos que el cliente ya aceptó.
   const canConfirm = permissions.has('ventas.crear');
 
   const pending: Pending[] = [];
@@ -96,8 +96,8 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
       key: 'portal-orders',
       icon: ClipboardPen,
       tone: 'info',
-      title: `${count(sales.pendingOrders, 'pedido de vendedor', 'pedidos de vendedores')} por confirmar`,
-      sub: 'El cliente ya dijo que sí: confirma la venta con su forma de pago',
+      title: `${count(sales.pendingOrders, 'pedido', 'pedidos')} por confirmar`,
+      sub: 'El cliente ya dijo que sí (desde su link o con un vendedor): confírmalos con su forma de pago',
       href: '/pedidos?vista=confirmar' as Route,
     });
   }
@@ -176,7 +176,7 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
 
   // Solo afirma lo que este rol puede ver.
   const clear = [
-    sales && canConfirm && 'sin pedidos de vendedores por confirmar',
+    sales && canConfirm && 'sin pedidos por confirmar',
     seller && 'sin pedidos ni cotizaciones pendientes',
     finance && 'sin ventas vencidas',
     inventory && 'inventario por encima de su mínimo',

@@ -68,7 +68,7 @@ type TokenGroup = {
 const COLOR_GROUPS: TokenGroup[] = [
   {
     title: 'Superficies',
-    hint: 'Base neutra y cálida: Cascarón y blanco en claro, Tinta y sus niveles en oscuro. Background es el piso de la app; card el de tarjetas, KPIs, tablas y barra lateral; recessed las filas alternas y los campos sobre una card; muted la fila seleccionada, el panel, los chips y las pistas; border separa. Tarjetas sin borde ni sombra: se separan por el tono.',
+    hint: 'Base neutra en blanco y grises sin tinte (Alex 28/10/2026): nada de crema, beige ni café. Background es el piso de la app; card el de tarjetas, KPIs, tablas y barra lateral; recessed las filas alternas y los campos sobre una card; muted la fila seleccionada, el panel, los chips y las pistas; border separa. Tarjetas sin borde ni sombra: se separan por el tono.',
     swatches: [
       { token: '--background', utility: 'bg-background', preview: 'fill' },
       { token: '--card', utility: 'bg-card', preview: 'fill' },
@@ -80,7 +80,7 @@ const COLOR_GROUPS: TokenGroup[] = [
   },
   {
     title: 'Texto',
-    hint: 'Nunca blanco puro, nunca Yema como texto sobre fondo claro. Foreground (Tinta / Cascarón) para títulos y valores; soft para navegación, labels y estados; muted (Café tostado en claro) para texto secundario, encabezados de tabla y folios; subtle solo iconos decorativos y placeholders; link (Yema profunda en claro, Yema en oscuro) para enlaces y el icono del menú activo.',
+    hint: 'Nunca blanco puro, nunca Yema como texto sobre fondo claro. Foreground (tinta neutra) para títulos y valores; soft para navegación, labels y estados; muted para texto secundario, encabezados de tabla y folios; subtle solo iconos decorativos y placeholders; link = foreground para enlaces y el icono del menú activo (un enlace sin icono va subrayado).',
     swatches: [
       { token: '--foreground', utility: 'text-foreground', preview: 'text' },
       { token: '--soft-foreground', utility: 'text-soft-foreground', preview: 'text' },
@@ -91,7 +91,7 @@ const COLOR_GROUPS: TokenGroup[] = [
   },
   {
     title: 'Acción',
-    hint: 'La Yema es el único acento fuerte: como relleno, solo el botón primario (uno por vista), siempre con texto Tinta (primary-foreground). Los enlaces, el icono del menú activo y el foco usan link y ring; la serie de datos actual, chart-1. Nunca texto blanco o Cascarón sobre Yema.',
+    hint: 'La Yema es el único acento fuerte: como relleno, solo el botón primario (uno por vista), siempre con texto Tinta (primary-foreground); también la serie de datos actual (chart-1). Los enlaces, el icono del menú activo y el foco van en tinta neutra (link y ring = foreground). Nunca texto blanco o Cascarón sobre Yema.',
     swatches: [
       { token: '--primary', utility: 'bg-primary', preview: 'fill' },
       { token: '--primary-foreground', utility: 'bg-primary-foreground', preview: 'fill' },
@@ -114,7 +114,7 @@ const COLOR_GROUPS: TokenGroup[] = [
   },
   {
     title: 'Código de producto',
-    hint: 'Un huevo pequeño junto al nombre del producto, tan discreto como un punto de estado: blanco = crema con contorno Tinta, rojo = Achiote. En oscuro el contorno del rojo se aclara porque el Achiote da 2.3:1 sobre la card. Nunca una pastilla de color.',
+    hint: 'Un huevo pequeño junto al nombre del producto, tan discreto como un punto de estado: blanco = crema con contorno Tinta, rojo = Achiote. En oscuro el contorno del rojo se aclara porque el Achiote da 2.7:1 sobre la card. Nunca una pastilla de color.',
     swatches: [
       { token: '--producto-blanco', utility: 'bg-producto-blanco', preview: 'fill' },
       { token: '--producto-blanco-borde', utility: 'bg-producto-blanco-borde', preview: 'fill' },
@@ -124,7 +124,7 @@ const COLOR_GROUPS: TokenGroup[] = [
   },
   {
     title: 'Gráficas',
-    hint: '1 serie actual (Yema), 2 comparativo, 3 barras neutras (café), 4 excepción (Achiote), 5 resaltado («hoy»). Reportes: ingresos y ventas en chart-1, egresos en chart-3 (par revalidado el 16/10/2026).',
+    hint: '1 serie actual (Yema), 2 comparativo (gris claro), 3 barras neutras (gris medio), 4 excepción (Achiote), 5 resaltado («hoy», en tinta). Reportes: ingresos y ventas en chart-1, egresos en chart-3 (par revalidado el 28/10/2026).',
     swatches: [
       { token: '--chart-1', utility: 'bg-chart-1', preview: 'fill' },
       { token: '--chart-2', utility: 'bg-chart-2', preview: 'fill' },
@@ -179,55 +179,50 @@ const SHADCN_FAMILY = [
   'bg-destructive-dot',
 ];
 
-/** Paleta oficial del manual (pág. 10), leída de los tokens del tema claro que
-    la usan tal cual: `--dh-*` solo se usa dentro de globals.css. */
+/** Paleta oficial del manual (pág. 10), leída y pintada de `--dh-*`: desde el
+    28/10/2026 los tokens de fondo y texto son grises sin tinte y ya no la
+    llevan tal cual. Es el único lugar fuera de globals.css que la nombra. */
 const BRAND_PALETTE = [
   {
     name: 'Tinta',
-    token: '--foreground',
-    fill: 'bg-foreground',
-    role: 'Logotipo y textos. Texto principal en claro, fondo de la app en oscuro, texto sobre Yema.',
+    token: '--dh-tinta',
+    role: 'Logotipo y textos de marca. En la app, texto sobre Yema y contorno del huevo blanco.',
   },
   {
     name: 'Yema',
-    token: '--primary',
-    fill: 'bg-primary',
-    role: 'El único acento fuerte: relleno del botón primario y serie de datos actual.',
+    token: '--dh-yema',
+    role: 'El único acento fuerte: botón primario, serie de datos actual y punto «en ruta».',
   },
   {
     name: 'Achiote',
-    token: '--destructive',
-    fill: 'bg-destructive',
+    token: '--dh-achiote',
     role: 'Alertas, como texto o punto. Huevo rojo del código de producto.',
   },
   {
     name: 'Pastoreo',
-    token: '--success',
-    fill: 'bg-success',
+    token: '--dh-pastoreo',
     role: 'Positivo, como texto o punto.',
   },
   {
     name: 'Café tostado',
-    token: '--muted-foreground',
-    fill: 'bg-muted-foreground',
-    role: 'Textos secundarios en claro.',
+    token: '--dh-cafe',
+    role: 'Textos secundarios de las piezas de marca; la interfaz no lo usa.',
   },
   {
     name: 'Cascarón',
-    token: '--background',
-    fill: 'bg-background',
-    role: 'Fondo principal en claro, texto principal en oscuro. Huevo blanco.',
+    token: '--dh-cascaron',
+    role: 'Fondo de las piezas de marca y huevo blanco; ya no es fondo de la app.',
   },
 ];
 
 /** Proporción del manual para piezas de marca; en la interfaz manda ≈ 95/5. */
 const BRAND_PROPORTION = [
-  { name: 'Cascarón', pct: 50, fill: 'bg-background' },
-  { name: 'Tinta', pct: 22, fill: 'bg-foreground' },
-  { name: 'Yema', pct: 12, fill: 'bg-primary' },
-  { name: 'Achiote', pct: 8, fill: 'bg-destructive' },
-  { name: 'Pastoreo', pct: 5, fill: 'bg-success' },
-  { name: 'Café', pct: 3, fill: 'bg-muted-foreground' },
+  { name: 'Cascarón', pct: 50, token: '--dh-cascaron' },
+  { name: 'Tinta', pct: 22, token: '--dh-tinta' },
+  { name: 'Yema', pct: 12, token: '--dh-yema' },
+  { name: 'Achiote', pct: 8, token: '--dh-achiote' },
+  { name: 'Pastoreo', pct: 5, token: '--dh-pastoreo' },
+  { name: 'Café', pct: 3, token: '--dh-cafe' },
 ];
 
 const FONT_FAMILIES = [
@@ -466,7 +461,7 @@ export function FoundationsSection() {
       <Subsection
         id="colores"
         title="Colores"
-        caption="Marca Doña Huevos: interfaz neutra y cálida con la Yema como único acento fuerte (≈ 95 % neutros, ≈ 5 % acento). Cada grupo se ve en claro y en oscuro a la vez: la muestra está pintada con su utilidad y el valor de abajo es el que resuelve en ese tema. Sin clases dark: el tema cambia solo por variables."
+        caption="Marca Doña Huevos: interfaz en blanco y grises sin tinte con la Yema como único acento fuerte (≈ 95 % neutros, ≈ 5 % acento). Cada grupo se ve en claro y en oscuro a la vez: la muestra está pintada con su utilidad y el valor de abajo es el que resuelve en ese tema. Sin clases dark: el tema cambia solo por variables."
       >
         <div className="space-y-10">
           <BrandPalette />
@@ -826,8 +821,8 @@ function TwoFamiliesNote() {
     <div className="rounded-lg border border-border-subtle bg-bg-surface p-5">
       <h4 className="text-sm font-semibold text-text-primary">Regla de las dos familias</h4>
       <p className="mt-1 max-w-3xl text-xs text-text-secondary">
-        Tres capas en globals.css: la paleta de la marca en :root, .light y .dark (la única con
-        valores, hecha de la paleta oficial --dh-* y sus derivados), los alias del kit (--ds-*) que
+        Tres capas en globals.css: la paleta en :root, .light y .dark (la única con valores: grises
+        sin tinte más la paleta oficial --dh-* y sus derivados), los alias del kit (--ds-*) que
         apuntan a ella, y @theme inline que expone ambas como colores de Tailwind. Las dos familias
         resuelven a los mismos valores.
       </p>
@@ -941,13 +936,19 @@ function BrandPalette() {
     <div ref={ref} className="light rounded-xl border border-border bg-card p-5 text-foreground">
       <h4 className="text-sm font-semibold">Paleta oficial</h4>
       <p className="mt-0.5 max-w-3xl text-xs text-muted-foreground">
-        Manual de identidad Doña Huevos v2.0, pág. 10. En globals.css vive como --dh-* y solo la
-        leen los tokens; los componentes usan las utilidades de abajo.
+        Manual de identidad Doña Huevos v2.0, pág. 10. En globals.css vive como --dh-* y la leen los
+        tokens de marca y de estado. Desde el 28/10/2026 la interfaz es blanco y grises sin tinte:
+        Cascarón, Tinta y Café ya no son fondo ni texto. Los componentes usan las utilidades de
+        abajo.
       </p>
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
         {BRAND_PALETTE.map((c) => (
           <div key={c.name} className="min-w-0">
-            <div className={cn('h-16 rounded-lg border border-border', c.fill)} />
+            {/* Ninguna utilidad expone --dh-*: la muestra se pinta con la variable. */}
+            <div
+              className="h-16 rounded-lg border border-border"
+              style={{ backgroundColor: `var(${c.token})` }}
+            />
             <p className="mt-2 text-sm font-semibold">{c.name}</p>
             <p className="text-xs text-muted-foreground tabular-nums">
               {values[c.token]?.toUpperCase() || '…'}
@@ -959,7 +960,7 @@ function BrandPalette() {
       <div className="mt-5">
         <div className="flex h-3 overflow-hidden rounded-full border border-border">
           {BRAND_PROPORTION.map((p) => (
-            <div key={p.name} className={p.fill} style={{ width: `${p.pct}%` }} />
+            <div key={p.name} style={{ width: `${p.pct}%`, backgroundColor: `var(${p.token})` }} />
           ))}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
@@ -1003,6 +1004,21 @@ function BrandStatesDemo() {
         <StatusPill tone="info">En ruta</StatusPill>
         <StatusPill tone="danger">Atrasado</StatusPill>
         <StatusPill tone="neutral">Por confirmar</StatusPill>
+      </div>
+      {/* Teñida: solo las tablas de Cotizaciones y Pedidos (Alex 28/10/2026). */}
+      <div className="flex flex-wrap gap-2">
+        <StatusPill tone="success" tinted>
+          Confirmada
+        </StatusPill>
+        <StatusPill tone="info" tinted>
+          Enviada
+        </StatusPill>
+        <StatusPill tone="warning" tinted>
+          Vencida
+        </StatusPill>
+        <StatusPill tone="neutral" tinted>
+          Sin enviar
+        </StatusPill>
       </div>
       <p className="rounded-lg bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">
         No se pudo guardar el pedido. Revisa tu conexión e inténtalo de nuevo.

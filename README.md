@@ -1,6 +1,6 @@
-# LA YEMA
+# Doña Huevos
 
-Sistema administrativo de LA YEMA: ventas, cotizaciones, clientes, inventario, cobranza y caja.
+Sistema administrativo de Doña Huevos (antes La Yema): ventas, cotizaciones, clientes, inventario, cobranza y caja. El nombre cambió solo en lo que se ve; el repositorio, el paquete, los proyectos de Supabase y Vercel, las tablas, los buckets y las llaves de `localStorage` conservan `la-yema`.
 
 Construido sobre el **KIT Estilo NAJA UI/UX** (Next.js 15, React 19, TypeScript, Tailwind v4, shadcn/ui) con Supabase (Postgres, Auth, RLS) y desplegado en Vercel. El plan por fases vive en `PLAN.md`; el sistema de diseño en `CLAUDE.md`, `docs/01-sistema.md` y `docs/02-moldes.md`.
 

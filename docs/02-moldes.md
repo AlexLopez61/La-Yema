@@ -163,6 +163,7 @@ app/(focused)/…  — sin sidebar
 - Para altas largas o con sub-entidades (una entidad con varias unidades, un artículo con variantes). El scroll vive en el layout con `scrollbar-gutter: stable`; los pasos hacen scroll-to-top.
 - **`SettingsCard`**: `rounded-lg border bg-card overflow-hidden`; header con título `font-semibold` + chip opcional («Opcional») + descripción; footer `border-t bg-muted/30 min-h-12 px-6 py-2.5` con hint a la izquierda y acción a la derecha. Sub-secciones repetibles en acordeón `DisclosureRow`.
 - Proporción 7/5 entre columna de formulario y columna de ayuda cuando hay dos columnas.
+- **Captura con resumen** (Nueva cotización y Nueva nota, Alex 28/10/2026): cuando lo que se arma es un documento con total, desde `lg` va en dos columnas dentro de `max-w-[1120px]`: el formulario a la izquierda y un **resumen fijo** de 340 px a la derecha (`lg:sticky lg:top-16`) con el total, el descuento global, los datos que cierran el documento y la ayuda. Por debajo de `lg` el resumen baja al final del formulario y el total y la primaria viven en una **barra fija abajo** (`fixed`, `shadow-lg`, con `env(safe-area-inset-bottom)`); la primaria de la topbar se oculta ahí para que solo haya una. Los renglones del documento se agregan desde un buscador arriba de la lista (nunca un renglón vacío esperando producto), con cantidad de − y +, y lo que pocas veces se usa (descuento por renglón) detrás de «⋯». Lo opcional va plegado (`Collapsible` animado), no en una tarjeta propia.
 
 ## M8 · Modal de formulario (lenguaje Vercel)
 

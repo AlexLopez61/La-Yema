@@ -99,7 +99,7 @@ export function PortalCustomerDetail({
   const firstName = customer.contactName?.split(' ')[0];
   const whatsapp = whatsappUrl(
     customer.phone,
-    `Hola${firstName ? ` ${firstName}` : ''}, le escribo de LA YEMA.`,
+    `Hola${firstName ? ` ${firstName}` : ''}, le escribo de Doña Huevos.`,
   );
   const place = mapsPlace({
     point: parseMapCoordinates(customer.mapsUrl),

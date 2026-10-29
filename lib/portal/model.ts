@@ -265,9 +265,11 @@ export const PORTAL_STAGE_LABEL: Record<OrderStage, string> = {
 export function portalNextStep(o: OrderRow, today: string): string | null {
   switch (o.stage) {
     case 'cotizacion':
-      return 'Si el cliente dice que sí, mándala como pedido.';
+      return 'Compártela: el cliente la acepta desde su link o, si te dice que sí, mándala como pedido.';
     case 'pedido':
-      return 'La oficina lo confirma con la forma de pago y programa la entrega.';
+      return o.orderedSource === 'cliente'
+        ? 'El cliente la aceptó desde su link: la oficina la confirma con la forma de pago y programa la entrega.'
+        : 'La oficina lo confirma con la forma de pago y programa la entrega.';
     case 'vencida':
       return 'Ya venció: ábrela para renovarla con los precios de hoy.';
     case 'confirmado':

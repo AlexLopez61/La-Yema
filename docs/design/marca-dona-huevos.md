@@ -40,6 +40,8 @@ Es un cambio de identidad, no de producto. No toques lógica de negocio, tablas,
 | Texto principal | `#36302D` | Tinta `#231C15` |
 | Tipografía | Geist · Geist Mono · Fraunces | Instrument Sans · Bricolage Grotesque · Instrument Serif |
 
+El 28/10/2026 Alex cambió otra vez el fondo y el texto: la interfaz pasó a blanco y grises sin tinte (sección 1). Hoy el fondo es `#F4F4F4` en claro y `#111111` en oscuro, y el texto principal `#171717` y `#EDEDED`.
+
 ---
 
 ## 1. Color en la interfaz
@@ -48,23 +50,25 @@ Es un cambio de identidad, no de producto. No toques lógica de negocio, tablas,
 
 | Color | HEX | Uso según el manual | Papel en la app |
 |---|---|---|---|
-| Tinta | `#231C15` | Logotipo y textos | Texto principal (claro) · fondo de la app (oscuro) |
+| Tinta | `#231C15` | Logotipo y textos | Texto sobre Yema (botón primario) · contorno del huevo blanco |
 | Yema | `#F0A01C` | Yema del huevo, acentos | El único acento fuerte |
 | Achiote | `#A8381F` | Frase y huevo rojo | Alertas · código de producto «huevo rojo» |
 | Pastoreo | `#2E4A34` | Hoja y fondos de campo | Positivo |
-| Café tostado | `#5A3825` | Textos secundarios | Texto secundario (claro) |
-| Cascarón | `#FFF9F0` | Fondo principal | Fondo de la app (claro) · texto principal (oscuro) |
+| Café tostado | `#5A3825` | Textos secundarios | Solo piezas de marca |
+| Cascarón | `#FFF9F0` | Fondo principal | Código de producto «huevo blanco» |
 
-La proporción del manual (Cascarón 50 %, Tinta 22 %, Yema 12 %, Achiote 8 %, Pastoreo 5 %, Café 3 %) aplica a piezas de marca. En la interfaz se mantiene la regla del proyecto: UI sobria, con ≈95 % de neutros (Cascarón, blanco, Tinta, Café y sus derivados) y ≈5 % de acento.
+La proporción del manual (Cascarón 50 %, Tinta 22 %, Yema 12 %, Achiote 8 %, Pastoreo 5 %, Café 3 %) aplica a piezas de marca. En la interfaz se mantiene la regla del proyecto: UI sobria, con ≈95 % de neutros y ≈5 % de acento.
+
+> **Interfaz en blanco y grises (decisión de Alex, 28/10/2026).** El Cascarón de fondo, los grises cafés y la Yema profunda de los enlaces hacían que la app se viera amarillenta. Los neutros de la interfaz (fondos, tarjetas, bordes, texto, íconos, enlaces y foco) pasan a grises sin tinte, del blanco a la tinta neutra `#171717`. La paleta oficial se queda para lo que es de marca: la Yema como único acento, Tinta sobre Yema, Pastoreo y Achiote como estados y el código de producto. Se aparta del manual a propósito; las reglas de abajo, la sección 2 y los apéndices ya traen los valores nuevos.
 
 ### Reglas (no negociables)
 
 | # | Regla |
 |---|---|
-| 1 | **Base neutra.** Fondo de la app en Cascarón (claro) o Tinta (oscuro). Tarjetas, barra lateral y menús usan su nivel de superficie (sección 2). |
-| 2 | **Un solo acento: Yema.** Relleno Yema solo en el botón primario, uno por vista, con texto Tinta. El ícono del ítem activo, los enlaces, el foco y la serie de datos actual usan `--link`, `--ring` y `--chart-1`. En claro, `--link` y `--ring` son una Yema profunda (`#935F04`), porque la Yema pura sobre fondo claro da 2:1. |
+| 1 | **Base neutra.** Blanco y grises sin tinte: fondo de la app `#F4F4F4` (claro) o `#111111` (oscuro); tarjetas, barra lateral y menús usan su nivel de superficie (sección 2). Nada de Cascarón, Café ni grises cálidos en la interfaz (Alex, 28/10/2026). |
+| 2 | **Un solo acento: Yema.** Relleno Yema solo en el botón primario, uno por vista, con texto Tinta. La serie de datos actual (`--chart-1`) y el punto «en ruta» también son Yema. El ícono del ítem activo, los enlaces y el foco van en tinta neutra (`--link` y `--ring`, iguales a `--foreground`): la Yema pura sobre fondo claro da 2:1 y su versión profunda se leía mostaza. Un enlace sin ícono va subrayado. |
 | 3 | **Sobre Yema, siempre Tinta.** Nunca texto blanco o Cascarón sobre Yema. Nunca Yema como color de texto sobre fondos claros. |
-| 4 | **Achiote y Pastoreo con motivo.** Solo como texto, puntos o el huevo del código de producto. Nunca como fondo de tarjeta ni pastilla rellena. En oscuro, los tokens ya usan sus versiones claras. |
+| 4 | **Achiote y Pastoreo con motivo.** Solo como texto, puntos o el huevo del código de producto. Nunca como fondo de tarjeta ni pastilla rellena. En oscuro, los tokens ya usan sus versiones claras. Excepción de Alex (28/10/2026): en las tablas de Cotizaciones y Pedidos el estado va en una pastilla teñida con su color al 15 % (`docs/01-sistema.md` §3.6). |
 | 5 | **Estados:** punto + texto, como hoy. El color nunca es la única señal. |
 | 6 | **Código de producto:** blanco = huevo crema con contorno; rojo = huevo Achiote. Va como un huevo pequeño junto al nombre del producto (sección 5.1), nunca como pastilla de color. |
 | 7 | **Fondos suaves** (`destructive-soft`): solo en avisos. |
@@ -98,42 +102,42 @@ Conserva los nombres de los tokens actuales, porque los componentes ya los usan,
   color-scheme: light;
   --radius: 0.625rem; /* sin cambios: 10px en controles; tarjetas con rounded-2xl */
 
-  /* Superficies */
-  --background: var(--dh-cascaron);        /* "Fondo principal" del manual */
+  /* Superficies: grises sin tinte (Alex, 28/10/2026) */
+  --background: #F4F4F4;                    /* piso de la app; las tarjetas se separan por tono */
   --card: #FFFFFF;
-  --card-foreground: var(--dh-tinta);
+  --card-foreground: #171717;
   --popover: #FFFFFF;
-  --popover-foreground: var(--dh-tinta);
-  --muted: #F3EBE2;
-  --secondary: #F3EBE2;
-  --secondary-foreground: var(--dh-tinta);
-  --accent: #F3EBE2;                        /* en shadcn "accent" es el hover, no el acento de marca */
-  --accent-foreground: var(--dh-tinta);
-  --border: #E5DAD0;
-  --input: #E5DAD0;
+  --popover-foreground: #171717;
+  --muted: #EDEDED;
+  --secondary: #EDEDED;
+  --secondary-foreground: #171717;
+  --accent: #EDEDED;                        /* en shadcn "accent" es el hover, no el acento de marca */
+  --accent-foreground: #171717;
+  --border: #E0E0E0;
+  --input: #E0E0E0;
 
   /* Texto */
-  --foreground: var(--dh-tinta);
-  --soft-foreground: #3E2A1D;               /* navegación, etiquetas de estado, badges */
-  --muted-foreground: var(--dh-cafe);       /* "Textos secundarios" del manual */
-  --subtle-foreground: #9F897A;             /* solo íconos decorativos, nunca texto */
+  --foreground: #171717;                    /* tinta neutra */
+  --soft-foreground: #404040;               /* navegación, etiquetas de estado, badges */
+  --muted-foreground: #595959;              /* textos secundarios */
+  --subtle-foreground: #8F8F8F;             /* solo íconos decorativos, nunca texto */
 
   /* Acción */
   --primary: var(--dh-yema);
   --primary-foreground: var(--dh-tinta);
   --primary-hover: #DE941D;
-  --link: #935F04;                          /* Yema profunda: enlaces e ícono del ítem activo */
-  --ring: #935F04;
+  --link: #171717;                          /* tinta neutra: enlaces e ícono del ítem activo */
+  --ring: #171717;
 
   /* Estados */
   --success: var(--dh-pastoreo);
   --success-dot: #4B8B5A;
   --destructive: var(--dh-achiote);         /* texto de alerta */
   --destructive-dot: var(--dh-achiote);
-  --destructive-soft: #F5E2D7;              /* solo avisos */
+  --destructive-soft: #F5E7E4;              /* solo avisos */
   --destructive-soft-foreground: #792E1C;
   --info-dot: var(--dh-yema);
-  --neutral-dot: #9F897A;
+  --neutral-dot: #8F8F8F;
 
   /* Código de producto · manual pág. 12: crema = blanco, achiote = rojo */
   --producto-blanco: var(--dh-cascaron);
@@ -143,20 +147,20 @@ Conserva los nombres de los tokens actuales, porque los componentes ya los usan,
 
   /* Gráficas */
   --chart-1: var(--dh-yema);                /* serie actual */
-  --chart-2: #D7CBBF;                       /* comparativo */
-  --chart-3: #9F897A;                       /* barras neutras */
+  --chart-2: #D4D4D4;                       /* comparativo */
+  --chart-3: #8C8C8C;                       /* barras neutras */
   --chart-4: var(--dh-achiote);             /* excepción */
-  --chart-5: #935F04;                       /* resaltado ("hoy") */
+  --chart-5: #171717;                       /* resaltado ("hoy") */
 
   /* Barra lateral (shadcn Sidebar) */
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #3E2A1D;
+  --sidebar-foreground: #404040;
   --sidebar-primary: var(--dh-yema);
   --sidebar-primary-foreground: var(--dh-tinta);
-  --sidebar-accent: #F3EBE2;
-  --sidebar-accent-foreground: var(--dh-tinta);
-  --sidebar-border: #E5DAD0;
-  --sidebar-ring: #935F04;
+  --sidebar-accent: #EDEDED;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #E0E0E0;
+  --sidebar-ring: #171717;
 
   /* Logotipo por tema (archivos oficiales, sección 4) */
   --logo-horizontal: url("/marca/logo-horizontal-claro.svg");
@@ -167,58 +171,58 @@ Conserva los nombres de los tokens actuales, porque los componentes ya los usan,
 .dark {
   color-scheme: dark;
 
-  --background: var(--dh-tinta);           /* nivel 0 */
-  --card: #2D261F;                         /* nivel 1 */
-  --card-foreground: var(--dh-cascaron);
-  --popover: #2D261F;
-  --popover-foreground: var(--dh-cascaron);
-  --muted: #38312A;                        /* nivel 2 */
-  --secondary: #38312A;
-  --secondary-foreground: var(--dh-cascaron);
-  --accent: #38312A;
-  --accent-foreground: var(--dh-cascaron);
-  --border: #443D36;                       /* nivel 3 */
-  --input: #443D36;
+  --background: #111111;                   /* nivel 0 */
+  --card: #1B1B1B;                         /* nivel 1 */
+  --card-foreground: #EDEDED;
+  --popover: #1B1B1B;
+  --popover-foreground: #EDEDED;
+  --muted: #262626;                        /* nivel 2 */
+  --secondary: #262626;
+  --secondary-foreground: #EDEDED;
+  --accent: #262626;
+  --accent-foreground: #EDEDED;
+  --border: #303030;                       /* nivel 3 */
+  --input: #303030;
 
-  --foreground: var(--dh-cascaron);
-  --soft-foreground: #E0DAD1;
-  --muted-foreground: #BDB7AE;
-  --subtle-foreground: #8D867E;
+  --foreground: #EDEDED;
+  --soft-foreground: #D4D4D4;
+  --muted-foreground: #A8A8A8;
+  --subtle-foreground: #757575;
 
   --primary: var(--dh-yema);
   --primary-foreground: var(--dh-tinta);
   --primary-hover: #F3B44B;
-  --link: var(--dh-yema);
-  --ring: var(--dh-yema);
+  --link: #EDEDED;
+  --ring: #EDEDED;
 
   --success: #A6CA9B;                      /* verde de la hoja del logotipo sobre fondo oscuro */
   --success-dot: #A6CA9B;
   --destructive: #E58872;                  /* Achiote aclarado para texto */
   --destructive-dot: #E1755C;
-  --destructive-soft: #432317;
-  --destructive-soft-foreground: #F1DACF;
+  --destructive-soft: #3D221C;
+  --destructive-soft-foreground: #F1DFDB;
   --info-dot: var(--dh-yema);
-  --neutral-dot: #8D867E;
+  --neutral-dot: #757575;
 
   --producto-blanco: var(--dh-cascaron);
   --producto-blanco-borde: var(--dh-cascaron);
   --producto-rojo: var(--dh-achiote);
-  --producto-rojo-borde: #E1755C;          /* el Achiote solo da 2.3:1 sobre la tarjeta oscura */
+  --producto-rojo-borde: #E1755C;          /* el Achiote solo da 2.7:1 sobre la tarjeta oscura */
 
   --chart-1: var(--dh-yema);
-  --chart-2: #534D45;
-  --chart-3: #867F78;
+  --chart-2: #474747;
+  --chart-3: #8A8A8A;
   --chart-4: #E1755C;
-  --chart-5: #F6C575;
+  --chart-5: #EDEDED;
 
-  --sidebar: #2D261F;
-  --sidebar-foreground: #E0DAD1;
+  --sidebar: #1B1B1B;
+  --sidebar-foreground: #D4D4D4;
   --sidebar-primary: var(--dh-yema);
   --sidebar-primary-foreground: var(--dh-tinta);
-  --sidebar-accent: #38312A;
-  --sidebar-accent-foreground: var(--dh-cascaron);
-  --sidebar-border: #38312A;
-  --sidebar-ring: var(--dh-yema);
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #EDEDED;
+  --sidebar-border: #262626;
+  --sidebar-ring: #EDEDED;
 
   --logo-horizontal: url("/marca/logo-horizontal-oscuro.svg");
   --logo-apilado: url("/marca/logo-apilado-frase-oscuro.svg");
@@ -248,7 +252,7 @@ Cambios en `@theme inline` (lo demás se queda como está):
 }
 ```
 
-**Excepciones al «sin hex»:** `viewport.themeColor`, el manifest, los correos HTML y los PDF no pueden leer variables CSS. Ahí usa los hex de la paleta oficial (sección 1) y ningún otro.
+**Excepciones al «sin hex»:** `viewport.themeColor`, el manifest, los correos HTML y los PDF no pueden leer variables CSS. Ahí usa los hex de la paleta oficial (sección 1) o los neutros de este bloque, y ningún otro.
 
 El contraste verificado y la derivación de cada valor están en los apéndices A y B.
 
@@ -404,10 +408,11 @@ export const metadata: Metadata = {
   applicationName: "Doña Huevos",
 };
 
+// El fondo de la app (--background) desde el 28/10/2026, no el Cascarón.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFF9F0" },
-    { media: "(prefers-color-scheme: dark)", color: "#231C15" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F4F4" },
+    { media: "(prefers-color-scheme: dark)", color: "#111111" },
   ],
 };
 ```
@@ -422,8 +427,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Doña Huevos",
     start_url: "/",
     display: "standalone",
-    background_color: "#FFF9F0",
-    theme_color: "#FFF9F0",
+    background_color: "#F4F4F4",
+    theme_color: "#F4F4F4",
     icons: [
       { src: "/marca/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/marca/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -637,45 +642,48 @@ rg "dark:" app components
 
 ## Apéndice A. Contraste (WCAG 2)
 
+Medido con la paleta neutra del 28/10/2026.
+
 | Par | Claro | Oscuro |
 |---|---|---|
-| Texto principal sobre fondo | 16.1 | 16.1 |
-| Texto principal sobre tarjeta | 16.8 | 14.2 |
-| Texto secundario sobre tarjeta | 10.4 | 7.5 |
-| Texto secundario sobre `muted` | 8.8 | 6.4 |
-| `--link` sobre tarjeta | 5.4 | 6.9 |
-| `--link` sobre `muted` | 4.6 | 5.9 |
-| `--success` sobre tarjeta | 9.8 | 8.2 |
-| `--destructive` sobre tarjeta | 6.5 | 5.8 |
-| `--destructive` sobre `muted` | 5.5 | 4.9 |
-| Texto de aviso sobre `destructive-soft` | 7.5 | 10.5 |
+| Texto principal sobre fondo | 16.3 | 16.1 |
+| Texto principal sobre tarjeta | 17.9 | 14.7 |
+| Texto secundario sobre tarjeta | 7.0 | 7.2 |
+| Texto secundario sobre `muted` | 6.0 | 6.4 |
+| `--link` sobre tarjeta | 17.9 | 14.7 |
+| `--link` sobre `muted` | 15.3 | 12.9 |
+| `--success` sobre tarjeta | 9.8 | 9.5 |
+| `--destructive` sobre tarjeta | 6.5 | 6.6 |
+| `--destructive` sobre `muted` | 5.5 | 5.8 |
+| Texto de aviso sobre `destructive-soft` | 7.9 | 11.3 |
 | Tinta sobre Yema (botón primario) | 7.8 | 7.8 |
 | Cascarón sobre Achiote | 6.2 | 6.2 |
 
-Prohibidos por contraste: Yema sobre Cascarón (2.1) y Cascarón o blanco sobre Yema (2.1). En oscuro, el huevo Achiote sobre la tarjeta da 2.3; por eso lleva el contorno `--producto-rojo-borde`.
+Prohibidos por contraste: la Yema como texto o ícono sobre fondos claros (2.15 sobre blanco, 2.0 sobre el fondo) y el texto blanco o Cascarón sobre Yema (2.2 y 2.1). En oscuro, el huevo Achiote sobre la tarjeta da 2.7; por eso lleva el contorno `--producto-rojo-borde`.
 
 ## Apéndice B. Cómo se derivaron los colores
 
-Mezclas en sRGB entre colores de la paleta, salvo donde dice OKLCH (mismo tono y croma, otra luminosidad). Si hay que ajustar un valor, deriva de la misma forma.
+Desde el 28/10/2026 los neutros no se derivan de la paleta: son grises sin tinte (R = G = B), elegidos por su luminosidad y medidos en el apéndice A. Los colores de marca y de estado sí son mezclas en sRGB entre colores de la paleta (o con el blanco y la tarjeta), salvo donde dice OKLCH (mismo tono y croma, otra luminosidad). Si hay que ajustar un valor, deriva de la misma forma.
 
 | Token | Claro | Oscuro |
 |---|---|---|
-| `card`, `popover`, `sidebar` | `#FFFFFF` | `#2D261F` = Tinta + 4.5 % Cascarón (nivel 1) |
-| `muted`, `secondary`, `accent`, `sidebar-accent` | `#F3EBE2` = Cascarón + 7 % Café | `#38312A` = Tinta + 9.5 % Cascarón (nivel 2) |
-| `border`, `input` | `#E5DAD0` = Cascarón + 16 % Café | `#443D36` = Tinta + 15 % Cascarón (nivel 3) |
-| `soft-foreground` | `#3E2A1D` = Tinta + 50 % Café | `#E0DAD1` = Cascarón + 14 % Tinta |
-| `muted-foreground` | Café tostado | `#BDB7AE` = Cascarón + 30 % Tinta |
-| `subtle-foreground`, `neutral-dot` | `#9F897A` = Café + 42 % Cascarón | `#8D867E` = Cascarón + 52 % Tinta |
+| `background` | `#F4F4F4` | `#111111` (nivel 0) |
+| `card`, `popover`, `sidebar` | `#FFFFFF` | `#1B1B1B` (nivel 1) |
+| `recessed` | `#FAFAFA`, entre tarjeta y fondo | `#161616`, entre fondo y tarjeta |
+| `muted`, `secondary`, `accent`, `sidebar-accent` | `#EDEDED` | `#262626` (nivel 2) |
+| `border`, `input` | `#E0E0E0` | `#303030` (nivel 3) |
+| `border-strong`, `chart-2` | `#D4D4D4` | `#474747` |
+| `foreground`, `link`, `ring`, `chart-5` | `#171717` | `#EDEDED` |
+| `soft-foreground` | `#404040` | `#D4D4D4` |
+| `muted-foreground` | `#595959` | `#A8A8A8` |
+| `subtle-foreground`, `neutral-dot` | `#8F8F8F` | `#757575` |
+| `chart-3` | `#8C8C8C` | `#8A8A8A` |
 | `primary-hover` | `#DE941D` = Yema + 12 % Café | `#F3B44B` = Yema + 22 % Cascarón |
-| `link`, `ring` | `#935F04` = Yema con L 0.53 en OKLCH | Yema |
 | `success-dot` | `#4B8B5A` = Pastoreo con L 0.58 y C 0.10 en OKLCH | `#A6CA9B`* |
 | `success` | Pastoreo | `#A6CA9B`* |
 | `destructive` | Achiote | `#E58872` = Achiote con L 0.72 y C 0.12 en OKLCH |
 | `destructive-dot`, `chart-4`, `producto-rojo-borde` | Achiote | `#E1755C` = Achiote con L 0.68 y C 0.14 en OKLCH |
-| `destructive-soft` | `#F5E2D7` = Achiote + 88 % Cascarón | `#432317` = Tinta + 24 % Achiote |
-| `destructive-soft-foreground` | `#792E1C` = Achiote + 35 % Tinta | `#F1DACF` = Cascarón + 16 % Achiote |
-| `chart-2` | `#D7CBBF` = Cascarón + 24 % Café | `#534D45` = Tinta + 22 % Cascarón |
-| `chart-3` | `#9F897A` = Café + 42 % Cascarón | `#867F78` = Tinta + 45 % Cascarón |
-| `chart-5` | `#935F04` (igual que `link`) | `#F6C575` = Yema + 42 % Cascarón |
+| `destructive-soft` | `#F5E7E4` = blanco + 12 % Achiote | `#3D221C` = tarjeta + 24 % Achiote |
+| `destructive-soft-foreground` | `#792E1C` = Achiote + 35 % Tinta | `#F1DFDB` = blanco + 16 % Achiote |
 
 \* Verde de la hoja del logotipo sobre fondos oscuros, medido en el manual (valor aproximado). Si el SVG oficial «Color · fondo oscuro» trae otro hex para la hoja, usa ese en `--success` y `--success-dot` del tema oscuro.

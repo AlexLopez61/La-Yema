@@ -9,8 +9,13 @@ import { ConvertQuoteModal } from '@/components/quotes/ConvertQuoteModal';
 import { pendingCustomerQuotesAction } from '@/lib/quotes/pendingActions';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
-import type { QuoteRow } from '@/lib/quotes/model';
+import { acceptedInTime, type QuoteRow } from '@/lib/quotes/model';
 import type { NoteCustomerCredit } from '@/lib/sales/model';
+
+/** Vencida sin que el cliente la aceptara a tiempo: ya no se confirma, se renueva. */
+function expiredOf(quote: QuoteRow): boolean {
+  return quote.status === 'vencida' && !acceptedInTime(quote);
+}
 
 /** Remount for each customer so old results can never belong to the new selection. */
 export function PendingCustomerQuotes({
@@ -103,9 +108,7 @@ export function PendingCustomerQuotes({
             summary={
               <span className="text-text-secondary truncate font-normal tabular-nums">
                 {formatDate(quote.date)} · {formatCurrency(quote.total)}
-                {quote.status === 'vencida' && (
-                  <span className="text-warning-text"> · vencida</span>
-                )}
+                {expiredOf(quote) && <span className="text-warning-text"> · vencida</span>}
               </span>
             }
             persistentBadge
@@ -131,7 +134,7 @@ export function PendingCustomerQuotes({
                   {quote.notes}
                 </p>
               )}
-              {canSell && quote.status !== 'vencida' && (
+              {canSell && !expiredOf(quote) && (
                 <Button
                   type="button"
                   size="sm"
@@ -142,17 +145,17 @@ export function PendingCustomerQuotes({
                   Confirmar esta cotización
                 </Button>
               )}
-              {quote.status === 'vencida' && (
+              {expiredOf(quote) && (
                 <p className="text-text-secondary text-xs">
-                  Ya venció: ábrela para confirmarla con los precios de hoy.
+                  Ya venció: renuévala con los precios de hoy para confirmarla.
                   {canEdit && (
                     <>
                       {' '}
                       <Link
-                        className="text-link hover:underline"
+                        className="text-link underline underline-offset-2 hover:decoration-2"
                         href={`/cotizaciones/${quote.id}/editar` as Route}
                       >
-                        Abrir cotización
+                        Renovar
                       </Link>
                     </>
                   )}

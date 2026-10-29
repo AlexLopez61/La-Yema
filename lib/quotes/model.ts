@@ -4,6 +4,8 @@
  */
 
 import type { PriceSource } from '@/lib/finance/pricing';
+import { isoDateEnMexico } from '@/lib/i18n/formatters';
+import type { OrderedSource } from '@/lib/orders/model';
 import type { Database } from '@/types/database';
 
 export type QuoteStatus = Database['public']['Enums']['quote_status'];
@@ -89,6 +91,15 @@ export function effectiveQuoteStatus(
   return stored;
 }
 
+/**
+ * El cliente dijo que sí (desde su link o con un vendedor) dentro de la
+ * vigencia: se confirma con sus precios aunque ya haya vencido (espejo de
+ * `convert_quote_to_sale`, 0028).
+ */
+export function acceptedInTime(quote: Pick<QuoteRow, 'orderedAt' | 'validUntil'>): boolean {
+  return quote.orderedAt !== null && isoDateEnMexico(quote.orderedAt) <= quote.validUntil;
+}
+
 export type QuoteLineRow = {
   id: string;
   product: { id: string; name: string; baseUnit: string };
@@ -130,8 +141,11 @@ export type QuoteRow = {
   delivery: QuoteDelivery;
   /** Solo en una perdida. */
   lost: { reason: LostReason; notes: string | null; at: string | null } | null;
-  /** Un vendedor la mandó como pedido desde el portal (el cliente dijo que sí). */
+  /** El cliente dijo que sí: desde su link o con un vendedor en el portal. */
   orderedAt: string | null;
+  orderedSource: OrderedSource | null;
+  /** Lo que escribió el cliente al aceptarla desde su link. */
+  orderedNotes: string | null;
   notes: string | null;
   publicToken: string;
   /** Venta en la que se convirtió. */
@@ -150,6 +164,9 @@ export type PrintableQuote = {
   date: string;
   validUntil: string;
   status: QuoteStatus;
+  /** El cliente ya dijo que sí (una perdida no cuenta: para él sigue vigente). */
+  acceptedAt: string | null;
+  acceptedNotes: string | null;
   customer: { name: string; contactName: string | null; phone: string | null };
   seller: string | null;
   proposedPayment: SalePaymentMethod | null;
@@ -171,12 +188,15 @@ export type PrintableQuote = {
 };
 
 export function toPrintable(quote: QuoteRow): PrintableQuote {
+  const accepted = quote.status !== 'perdida' && quote.orderedAt !== null;
   return {
     id: quote.id,
     folio: quote.folio,
     date: quote.date,
     validUntil: quote.validUntil,
     status: quote.status,
+    acceptedAt: accepted ? quote.orderedAt : null,
+    acceptedNotes: accepted ? quote.orderedNotes : null,
     customer: {
       name: quote.customer.name,
       contactName: quote.customer.contactName,

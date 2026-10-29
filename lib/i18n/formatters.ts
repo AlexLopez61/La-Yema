@@ -51,6 +51,12 @@ export function formatDate(d: Date | string): string {
   return format(date, 'dd/MM/yyyy', { locale: es });
 }
 
+/** «jueves 12/11/2026»: el día de la semana antes de la fecha corta (vigencias). */
+export function formatWeekdayDate(d: Date | string): string {
+  const date = typeof d === 'string' ? parseISO(d) : d;
+  return format(date, 'EEEE dd/MM/yyyy', { locale: es });
+}
+
 export function formatDateTime(d: Date | string): string {
   const date = typeof d === 'string' ? parseISO(d) : d;
   return format(date, 'dd/MM/yyyy HH:mm', { locale: es });

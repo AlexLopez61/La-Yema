@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { todayIsoEnMexico } from '@/lib/i18n/formatters';
+import { isOrderedSource } from '@/lib/orders/model';
 import {
   effectiveQuoteStatus,
   isLostReason,
@@ -16,7 +17,7 @@ import type { Json } from '@/types/database';
 export type { PrintableQuote, QuoteRow } from '@/lib/quotes/model';
 
 const QUOTE_SELECT =
-  'id, folio, date, valid_until, status, proposed_payment, global_discount, subtotal, total, location, address, delivery_references, delivery_kind, delivery_date, delivery_address_id, delivery_zone_id, lost_reason, lost_notes, lost_at, ordered_at, notes, public_token, sale_id, created_at, customers ( id, name, contact_name, phone ), vehicle:warehouses ( id, name ), profiles!quotes_user_id_fkey ( id, full_name ), quote_lines ( id, qty, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) )' as const;
+  'id, folio, date, valid_until, status, proposed_payment, global_discount, subtotal, total, location, address, delivery_references, delivery_kind, delivery_date, delivery_address_id, delivery_zone_id, lost_reason, lost_notes, lost_at, ordered_at, ordered_source, ordered_notes, notes, public_token, sale_id, created_at, customers ( id, name, contact_name, phone ), vehicle:warehouses ( id, name ), profiles!quotes_user_id_fkey ( id, full_name ), quote_lines ( id, qty, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) )' as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -57,6 +58,8 @@ function toQuoteRow(q: QuoteRecord, today: string): QuoteRow {
       ? { reason: q.lost_reason, notes: q.lost_notes, at: q.lost_at }
       : null,
     orderedAt: q.ordered_at,
+    orderedSource: isOrderedSource(q.ordered_source) ? q.ordered_source : null,
+    orderedNotes: q.ordered_notes,
     notes: q.notes,
     publicToken: q.public_token,
     saleId: q.sale_id,
@@ -150,6 +153,8 @@ export async function getPublicQuote(token: string): Promise<PrintableQuote | nu
     date: String(data.date),
     validUntil: String(data.valid_until),
     status: isQuoteStatus(status) ? status : 'borrador',
+    acceptedAt: text(data.accepted_at),
+    acceptedNotes: text(data.accepted_notes),
     customer: {
       name: text(customer.name) ?? '—',
       contactName: text(customer.contact_name),

@@ -65,7 +65,9 @@ export function LostQuoteModal({
       icon={ThumbsDown}
       title={title}
       description={
-        quote ? `${quote.folio} · ${quote.customerName}. Sale de los pedidos abiertos.` : undefined
+        quote
+          ? `${quote.folio} · ${quote.customerName}. Deja de esperar respuesta y se puede reabrir desde su ficha.`
+          : undefined
       }
       footer={
         <>

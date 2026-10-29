@@ -144,7 +144,7 @@ export function PortalOrderDetail({
   async function share() {
     if (!quote || !publicUrl) return;
     const url = `${window.location.origin}${publicUrl}`;
-    const text = `Cotización ${quote.folio} de LA YEMA por ${formatCurrency(quote.total)}, válida hasta el ${formatDate(quote.validUntil)}.`;
+    const text = `Cotización ${quote.folio} de Doña Huevos por ${formatCurrency(quote.total)}, válida hasta el ${formatDate(quote.validUntil)}.`;
     const markSent = async () => {
       if (quote.mine && quote.status === 'borrador') {
         const res = await markPortalQuoteSentAction(quote.id);

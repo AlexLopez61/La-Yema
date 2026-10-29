@@ -8,16 +8,15 @@
  * gráfica de dos series, ingresos = `--series-income` y egresos =
  * `--series-expense`. Cada token ya cambia de valor con el tema: sin `dark:`.
  *
- * Par validado el 16/10/2026 con el verificador de paletas (skill dataviz,
- * superficies `card` #FFFFFF y #2D261F), con la paleta de Doña Huevos:
+ * Par validado el 28/10/2026 con el verificador de paletas (skill dataviz,
+ * superficies `card` #FFFFFF y #1B1B1B), con la paleta neutra de Doña Huevos:
  *   ingresos = --chart-1 (Yema #F0A01C en los dos temas, la «serie actual» de
- *   la especificación), egresos = --chart-3 (café neutro #9F897A / #867F78).
- *   Daltonismo ΔE 15.1 claro · 18.5 oscuro y visión normal ΔE 17.4 · 22.0:
- *   pasan las dos compuertas. El par anterior (--chart-5 + --chart-3) ya no
- *   pasa visión normal en claro (ΔE 14.1 con la Yema profunda #935F04).
- *   Croma y banda de luminosidad fallan por diseño (un acento + neutros); la
- *   Yema queda a 2.15:1 sobre blanco, así que la leyenda y la tabla «Detalle
- *   por día» son obligatorias. No cambiarlo sin volver a correrlo.
+ *   la especificación), egresos = --chart-3 (gris neutro #8C8C8C / #8A8A8A).
+ *   Daltonismo ΔE 17.0 claro · 17.3 oscuro y visión normal ΔE 20.3 · 20.7:
+ *   pasan las dos compuertas. Croma y banda de luminosidad fallan por diseño
+ *   (un acento + un gris); la Yema queda a 2.15:1 sobre blanco, así que la
+ *   leyenda y la tabla «Detalle por día» son obligatorias. No cambiarlo sin
+ *   volver a correrlo.
  *
  * Uso: `cn(SERIES_VARS, …)` en el contenedor raíz de cada panel; los hijos leen
  * `var(--series-income)` / `var(--series-expense)` por herencia.

@@ -1,26 +1,31 @@
 'use client';
 
 /**
- * Productos de la nota por renglones: Producto (buscador) · Cantidad ·
- * Existencia · Precio unitario · Desc. % · Importe.
+ * Productos de la nota y de la cotización (M7 · captura con resumen). Un
+ * buscador arriba agrega cada producto como renglón, así nunca queda un renglón
+ * vacío esperando producto, y deja lista su cantidad para teclear; elegir uno
+ * que ya va lo enfoca. Cada renglón: foto, producto con lo que trae, de dónde
+ * sale el precio y la existencia; cantidad con − y +, precio por unidad,
+ * importe y «⋯» (descuento en este renglón, cambiar precio y quitar).
  *
- * El buscador filtra por producto o presentación y cada opción trae cuántas
- * hay en la bodega y el precio para este cliente; lo que no tiene existencia
- * va al final y no se puede elegir. En una venta, la columna Existencia dice
- * cuántas hay de esa presentación y cuántas quedan después de la nota (sumando
- * los renglones del mismo producto) y se marca si no alcanza. Bajo el precio:
- * «Precio de lista» cuando el cliente no tiene precio propio de esa
- * presentación, «Debajo de tu costo» si el precio no lo cubre y, en un precio
- * manual, «Guardar para este cliente» (`precios.editar`). «Ver existencias»
- * abre todo lo de la bodega en un panel (`StockSheet`). Una presentación que
- * salió del catálogo (`retired`) se queda en el renglón que ya la traía, con
- * «Ya no está en el catálogo», y el buscador no la ofrece.
+ * Precio: con `ventas.cambiar_precio` se escribe en su lugar y queda «manual»,
+ * con «volver a» el automático y, con `precios.editar`, «Guardar para este
+ * cliente»; sin ese permiso es texto. Bajo el producto: «precio de lista»
+ * cuando el cliente no tiene el suyo y «Debajo de tu costo» si no lo cubre. El
+ * descuento por renglón solo se ve en el renglón que lo lleva.
+ *
+ * Existencia: en una venta (`stockBlocks`) lo agotado no se elige y lo que no
+ * alcanza se marca, porque la venta descuenta la bodega; en una cotización es
+ * un dato («hay 2»), sin rojo y sin bloquear, porque no mueve inventario. Lo
+ * que salió del catálogo (`retired`) se queda en el renglón que ya lo traía, con
+ * «Ya no está en el catálogo», y el buscador no lo ofrece.
  */
 
 import * as React from 'react';
-import { Check, ChevronsUpDown, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, Ellipsis, Minus, Plus, RotateCcw, Search, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Command,
   CommandEmpty,
@@ -29,9 +34,15 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Checkbox } from '@/components/ui/checkbox';
 import { lineTotal, type PriceSource } from '@/lib/finance/pricing';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import type { PresentationOption } from '@/lib/pricing/model';
@@ -44,12 +55,20 @@ type LineErrors = Partial<Record<keyof QuoteLineValues, { message?: string }>>;
 export type CatalogPrice = { price: number; source: PriceSource };
 export type OriginStock = { byProduct: Record<string, number>; originName: string };
 
-const GRID_STOCK = 'sm:grid-cols-[minmax(0,1fr)_76px_128px_112px_64px_104px_32px]';
-const GRID_PLAIN = 'sm:grid-cols-[minmax(0,1fr)_76px_112px_64px_104px_32px]';
-
 /** «20 cajas» en la unidad de la presentación. */
 export function presentationCount(p: PresentationOption, n: number): string {
   return `${formatNumber(n)} ${unitLabel(p.presentationName, n).toLowerCase()}`;
+}
+
+/** «por reja»: la presentación en minúscula inicial, sin tocar el resto («1L»). */
+function perUnit(p: PresentationOption): string {
+  const name = p.presentationName.trim();
+  return `por ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+}
+
+/** Cuántas presentaciones salen de lo que hay (null sin dato de existencia). */
+function fitsOf(p: PresentationOption, stock: OriginStock | null): number | null {
+  return stock ? Math.floor(Math.max(stock.byProduct[p.productId] ?? 0, 0) / p.factor) : null;
 }
 
 export function NoteProducts({
@@ -61,8 +80,8 @@ export function NoteProducts({
   hasCustomer,
   canSavePrice,
   stock,
-  onSelect,
-  onAddRow,
+  stockBlocks,
+  onAdd,
   onQty,
   onRemove,
   onPriceInput,
@@ -76,14 +95,16 @@ export function NoteProducts({
   /** Precio por presentación para este cliente (cantidad 1). */
   catalogPrices: Record<string, CatalogPrice>;
   canChangePrice: boolean;
-  /** Hay cliente elegido: sin precio propio se avisa «Precio de lista». */
+  /** Hay cliente elegido: sin precio propio se avisa «precio de lista». */
   hasCustomer: boolean;
   /** `precios.editar`: un precio manual se puede guardar como precio del cliente. */
   canSavePrice: boolean;
-  /** Solo en una venta con `inventario.ver`: existencia por producto en la bodega de origen. */
+  /** Existencia por producto (null sin `inventario.ver`). */
   stock: OriginStock | null;
-  onSelect: (index: number, presentationId: string) => void;
-  onAddRow: () => void;
+  /** Venta: lo agotado no se elige y lo que no alcanza es error. Cotización: solo dato. */
+  stockBlocks: boolean;
+  /** Agrega la presentación como renglón nuevo (con cantidad 1). */
+  onAdd: (presentationId: string) => void;
   onQty: (index: number, qty: string) => void;
   onRemove: (index: number) => void;
   onPriceInput: (index: number, value: string) => void;
@@ -91,170 +112,327 @@ export function NoteProducts({
   onDiscount: (index: number, value: string) => void;
   onSavePrice: (index: number, save: boolean) => void;
 }) {
-  const [openRow, setOpenRow] = React.useState<number | null>(null);
-  const grid = stock ? GRID_STOCK : GRID_PLAIN;
-
   const byId = React.useMemo(() => new Map(presentations.map((p) => [p.id, p])), [presentations]);
+  const chosen = new Map(lines.map((l, index) => [l.presentationId, index]));
+  // El renglón que se acaba de agregar (o elegir otra vez) recibe el foco en su cantidad.
+  const focusRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const id = focusRef.current;
+    if (!id) return;
+    const input = document.querySelector<HTMLInputElement>(`[data-line-qty="${id}"]`);
+    if (!input) return;
+    focusRef.current = null;
+    input.focus();
+    input.select();
+  });
+
   const neededBy = (productId: string) =>
     lines.reduce((sum, l) => {
       const p = byId.get(l.presentationId);
       const qty = Number(l.qty);
       return p && p.productId === productId && qty > 0 ? sum + qty * p.factor : sum;
     }, 0);
-  const chosen = new Set(lines.map((l) => l.presentationId).filter(Boolean));
-  const canAddMore = presentations.some((p) => !p.retired && !chosen.has(p.id));
+
+  function pick(presentationId: string) {
+    focusRef.current = presentationId;
+    if (!chosen.has(presentationId)) onAdd(presentationId);
+  }
 
   return (
-    <div>
-      <div
-        className={cn('text-muted-foreground hidden gap-x-3 border-b pb-2 text-xs sm:grid', grid)}
-      >
-        <span>Producto</span>
-        <span>Cantidad</span>
-        {stock && <span>Existencia</span>}
-        <span>Precio unitario</span>
-        <span>Desc. %</span>
-        <span className="text-right">Importe</span>
-        <span className="sr-only">Quitar</span>
+    <div className="space-y-2">
+      <ProductSearch
+        presentations={presentations}
+        chosen={chosen}
+        catalogPrices={catalogPrices}
+        stock={stock}
+        stockBlocks={stockBlocks}
+        onPick={pick}
+      />
+
+      {lines.length === 0 ? (
+        <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-center text-sm">
+          Busca arriba el primer producto.
+        </p>
+      ) : (
+        <ul className="divide-muted divide-y">
+          {lines.map((line, index) => {
+            const p = byId.get(line.presentationId);
+            const available = p && stock ? (stock.byProduct[p.productId] ?? 0) : null;
+            return (
+              <LineRow
+                key={line.presentationId || `renglon-${index}`}
+                index={index}
+                line={line}
+                presentation={p}
+                errors={lineErrors[index]}
+                canChangePrice={canChangePrice}
+                hasCustomer={hasCustomer}
+                canSavePrice={canSavePrice}
+                available={available}
+                needed={p ? neededBy(p.productId) : 0}
+                stockBlocks={stockBlocks}
+                onQty={onQty}
+                onRemove={onRemove}
+                onPriceInput={onPriceInput}
+                onResetPrice={onResetPrice}
+                onDiscount={onDiscount}
+                onSavePrice={onSavePrice}
+              />
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function LineRow({
+  index,
+  line,
+  presentation: p,
+  errors,
+  canChangePrice,
+  hasCustomer,
+  canSavePrice,
+  available,
+  needed,
+  stockBlocks,
+  onQty,
+  onRemove,
+  onPriceInput,
+  onResetPrice,
+  onDiscount,
+  onSavePrice,
+}: {
+  index: number;
+  line: QuoteLineValues;
+  presentation: PresentationOption | undefined;
+  errors: LineErrors | undefined;
+  canChangePrice: boolean;
+  hasCustomer: boolean;
+  canSavePrice: boolean;
+  /** Existencia del producto en unidad base (null sin dato). */
+  available: number | null;
+  /** Lo que piden todos los renglones del mismo producto, en unidad base. */
+  needed: number;
+  stockBlocks: boolean;
+  onQty: (index: number, qty: string) => void;
+  onRemove: (index: number) => void;
+  onPriceInput: (index: number, value: string) => void;
+  onResetPrice: (index: number) => void;
+  onDiscount: (index: number, value: string) => void;
+  onSavePrice: (index: number, save: boolean) => void;
+}) {
+  const n = index + 1;
+  const qty = Number(line.qty);
+  const price = Number(line.unitPrice);
+  const pct = Number(line.lineDiscountPct);
+  const amount = lineTotal({ qty, unitPrice: price, lineDiscountPct: pct });
+  const gross = Number.isFinite(qty * price) ? qty * price : 0;
+  const discountAmount = pct > 0 ? gross - amount : 0;
+  const source: PriceSource | '' = line.manual ? 'manual' : line.autoSource;
+  const [discountOpen, setDiscountOpen] = React.useState(pct > 0);
+  const showDiscount = discountOpen || pct > 0;
+  const priceRef = React.useRef<HTMLInputElement>(null);
+  const discountRef = React.useRef<HTMLInputElement>(null);
+  // Qué enfocar al cerrar el menú «⋯» (Radix devuelve el foco al disparador).
+  const afterMenu = React.useRef<'price' | 'discount' | null>(null);
+
+  const short = available !== null && needed > available;
+  const fits = p && available !== null ? Math.floor(Math.max(available, 0) / p.factor) : null;
+  const invalidQty = Boolean(errors?.qty) || (stockBlocks && short);
+
+  const stockNote =
+    !p || fits === null ? null : stockBlocks ? (
+      short ? (
+        <span className="text-destructive">No alcanza · hay {presentationCount(p, fits)}</span>
+      ) : (
+        `hay ${formatNumber(fits)}${qty > 0 ? ` · quedan ${formatNumber(Math.floor((available! - needed) / p.factor))}` : ''}`
+      )
+    ) : fits === 0 ? (
+      'sin existencia hoy'
+    ) : (
+      `hay ${formatNumber(fits)}`
+    );
+  const priceNote =
+    source === 'manual'
+      ? 'precio manual'
+      : source === 'general' && hasCustomer
+        ? 'precio de lista'
+        : source === 'especial'
+          ? 'su precio'
+          : null;
+  const sub = [
+    p ? `${formatNumber(p.factor)} ${unitLabel(p.baseUnit, p.factor)}` : null,
+    priceNote,
+    stockNote,
+  ].filter(Boolean);
+
+  const error =
+    errors?.presentationId?.message ??
+    errors?.qty?.message ??
+    errors?.unitPrice?.message ??
+    errors?.lineDiscountPct?.message;
+  const belowCost = p ? price > 0 && p.purchasePrice > 0 && price < p.purchasePrice : false;
+  const hasDetails = showDiscount || line.manual || belowCost || Boolean(error) || p?.retired;
+
+  function closeDiscount() {
+    onDiscount(index, '');
+    setDiscountOpen(false);
+  }
+
+  return (
+    <li className="grid grid-cols-[32px_minmax(0,1fr)_32px] items-start gap-x-3 gap-y-2 py-3 sm:grid-cols-[32px_minmax(0,1fr)_120px_96px_96px_32px] sm:items-center">
+      <span className="col-start-1 row-start-1">
+        <Thumb src={p?.imageUrl ?? null} alt={p ? `Foto de ${p.label}` : ''} />
+      </span>
+
+      <div className="col-start-2 row-start-1 min-w-0">
+        <p className="text-foreground truncate text-sm font-semibold">{p ? p.label : 'Producto'}</p>
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {sub.map((part, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && ' · '}
+              {part}
+            </React.Fragment>
+          ))}
+        </p>
       </div>
 
-      <ul className="divide-y">
-        {lines.map((line, index) => {
-          const p = byId.get(line.presentationId);
-          const errors = lineErrors[index];
-          const qty = Number(line.qty);
-          const amount = lineTotal({
-            qty,
-            unitPrice: Number(line.unitPrice),
-            lineDiscountPct: Number(line.lineDiscountPct),
-          });
-          const source: PriceSource | '' = line.manual ? 'manual' : line.autoSource;
-          const available = p && stock ? (stock.byProduct[p.productId] ?? 0) : null;
-          const needed = p ? neededBy(p.productId) : 0;
-          const short = available !== null && needed > available;
-          return (
-            <li
-              key={index}
-              className={cn('grid grid-cols-2 gap-x-3 gap-y-2 py-3 sm:items-start', grid)}
+      <div className="col-span-2 col-start-2 row-start-2 flex items-center gap-2 sm:contents">
+        <div
+          className={cn(
+            'border-input bg-card focus-within:border-ring/50 focus-within:shadow-focus flex h-9 w-28 shrink-0 items-stretch overflow-hidden rounded-md border shadow-xs transition-[color,box-shadow] sm:col-start-3 sm:row-start-1 sm:w-full',
+            invalidQty && 'border-destructive',
+          )}
+        >
+          <button
+            type="button"
+            aria-label={`Quitar uno al renglón ${n}`}
+            disabled={!(qty > 1)}
+            onClick={() => onQty(index, String(Math.max(1, Math.ceil(qty) - 1)))}
+            className="text-muted-foreground hover:text-foreground grid w-8 shrink-0 cursor-pointer place-items-center transition-colors duration-150 outline-none disabled:cursor-default disabled:opacity-40"
+          >
+            <Minus className="size-3.5" strokeWidth={1.5} />
+          </button>
+          <input
+            data-line-qty={line.presentationId}
+            value={line.qty}
+            onChange={(e) => onQty(index, e.target.value)}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            placeholder="0"
+            aria-label={`Cantidad del renglón ${n}`}
+            aria-invalid={invalidQty}
+            className="border-muted text-foreground placeholder:text-text-disabled w-full min-w-0 border-x bg-transparent text-center text-sm font-semibold tabular-nums outline-none"
+          />
+          <button
+            type="button"
+            aria-label={`Agregar uno al renglón ${n}`}
+            onClick={() =>
+              onQty(index, String(Number.isFinite(qty) && qty > 0 ? Math.floor(qty) + 1 : 1))
+            }
+            className="text-muted-foreground hover:text-foreground grid w-8 shrink-0 cursor-pointer place-items-center transition-colors duration-150 outline-none"
+          >
+            <Plus className="size-3.5" strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <div className="min-w-0 flex-1 text-right sm:col-start-4 sm:row-start-1">
+          {canChangePrice ? (
+            <Input
+              ref={priceRef}
+              value={line.unitPrice}
+              onChange={(e) => onPriceInput(index, e.target.value)}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.01"
+              placeholder="0.00"
+              aria-label={`Precio unitario del renglón ${n}`}
+              aria-invalid={Boolean(errors?.unitPrice)}
+              className="hover:border-input ml-auto h-7 w-full max-w-24 border-transparent bg-transparent px-1.5 text-right text-sm tabular-nums shadow-none"
+            />
+          ) : (
+            <p className="text-foreground text-sm tabular-nums">
+              {line.unitPrice ? formatCurrency(price) : '—'}
+            </p>
+          )}
+          {p && <p className="text-muted-foreground truncate text-xs">{perUnit(p)}</p>}
+        </div>
+
+        <span className="text-foreground shrink-0 text-right text-sm font-semibold tabular-nums sm:col-start-5 sm:row-start-1">
+          {formatCurrency(amount)}
+        </span>
+      </div>
+
+      <div className="col-start-3 row-start-1 sm:col-start-6">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Más acciones del renglón ${n}`}
+              className="text-muted-foreground hover:text-foreground"
             >
-              <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
-                <PresentationPicker
-                  index={index}
-                  value={line.presentationId}
-                  presentations={presentations}
-                  chosen={chosen}
-                  catalogPrices={catalogPrices}
-                  stock={stock}
-                  invalid={Boolean(errors?.presentationId)}
-                  open={openRow === index}
-                  onOpenChange={(o) => setOpenRow(o ? index : null)}
-                  onSelect={(id) => {
-                    onSelect(index, id);
-                    setOpenRow(null);
-                  }}
-                />
-                <Hint
-                  error={errors?.presentationId?.message}
-                  text={p?.retired ? 'Ya no está en el catálogo' : undefined}
-                />
-              </div>
+              <Ellipsis className="size-4" strokeWidth={1.5} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            onCloseAutoFocus={(e) => {
+              const target =
+                afterMenu.current === 'price'
+                  ? priceRef
+                  : afterMenu.current === 'discount'
+                    ? discountRef
+                    : null;
+              afterMenu.current = null;
+              if (!target) return;
+              e.preventDefault();
+              requestAnimationFrame(() => {
+                target.current?.focus();
+                target.current?.select();
+              });
+            }}
+          >
+            {showDiscount ? (
+              <DropdownMenuItem onSelect={closeDiscount}>Quitar el descuento</DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                onSelect={() => {
+                  afterMenu.current = 'discount';
+                  setDiscountOpen(true);
+                }}
+              >
+                Descuento en este renglón
+              </DropdownMenuItem>
+            )}
+            {canChangePrice && (
+              <DropdownMenuItem onSelect={() => (afterMenu.current = 'price')}>
+                Cambiar precio
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => onRemove(index)}>Quitar</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
-              <div className="space-y-1">
-                <span className="text-muted-foreground text-xs sm:hidden">Cantidad</span>
+      {hasDetails && (
+        <div className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:col-span-5 sm:col-start-2">
+          {showDiscount && (
+            <div className="flex items-center gap-2">
+              <label htmlFor={`renglon-${n}-descuento`} className="text-muted-foreground">
+                Descuento
+              </label>
+              <div className="relative w-20">
                 <Input
-                  value={line.qty}
-                  onChange={(e) => onQty(index, e.target.value)}
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step="any"
-                  placeholder="0"
-                  aria-label={`Cantidad del renglón ${index + 1}`}
-                  aria-invalid={Boolean(errors?.qty) || short}
-                  className="tabular-nums"
-                />
-                <Hint error={errors?.qty?.message} />
-              </div>
-
-              {stock && (
-                <div className="flex min-h-9 flex-col justify-center text-xs tabular-nums">
-                  <span className="text-muted-foreground sm:hidden">Existencia</span>
-                  {!p || available === null ? (
-                    <span className="text-text-tertiary">—</span>
-                  ) : short ? (
-                    <span className="text-destructive" role="alert">
-                      No alcanza · hay{' '}
-                      {presentationCount(p, Math.floor(Math.max(available, 0) / p.factor))}
-                    </span>
-                  ) : (
-                    <>
-                      <span className="text-text-primary text-sm">
-                        {presentationCount(p, Math.floor(available / p.factor))}
-                      </span>
-                      {qty > 0 && (
-                        <span className="text-text-tertiary">
-                          quedan {formatNumber(Math.floor((available - needed) / p.factor))}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              <div className="space-y-1">
-                <span className="text-muted-foreground text-xs sm:hidden">Precio</span>
-                {canChangePrice ? (
-                  <Input
-                    value={line.unitPrice}
-                    onChange={(e) => onPriceInput(index, e.target.value)}
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
-                    placeholder="0.00"
-                    aria-label={`Precio unitario del renglón ${index + 1}`}
-                    aria-invalid={Boolean(errors?.unitPrice)}
-                    className="tabular-nums"
-                  />
-                ) : (
-                  <p className="text-foreground flex h-9 items-center text-sm font-semibold tabular-nums">
-                    {line.unitPrice ? formatCurrency(Number(line.unitPrice)) : '—'}
-                  </p>
-                )}
-                {errors?.unitPrice?.message ? (
-                  <Hint error={errors.unitPrice.message} />
-                ) : line.manual ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onResetPrice(index)}
-                      className="text-muted-foreground hover:text-foreground focus-visible:shadow-focus inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs transition-colors duration-150 outline-none"
-                    >
-                      <RotateCcw className="size-3" strokeWidth={1.5} />
-                      Manual · volver a {formatCurrency(Number(line.autoPrice))}
-                    </button>
-                    {canSavePrice && hasCustomer && Number(line.unitPrice) > 0 && (
-                      <label className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs transition-colors duration-150">
-                        <Checkbox
-                          checked={Boolean(line.savePrice)}
-                          onCheckedChange={(c) => onSavePrice(index, c === true)}
-                          aria-label={`Guardar el precio del renglón ${index + 1} para este cliente`}
-                        />
-                        Guardar para este cliente
-                      </label>
-                    )}
-                  </>
-                ) : source === 'general' && hasCustomer ? (
-                  <Hint text="Precio de lista" />
-                ) : null}
-                {p && belowCost(Number(line.unitPrice), p.purchasePrice) && (
-                  <Hint error="Debajo de tu costo" />
-                )}
-              </div>
-
-              <div className="space-y-1">
-                <span className="text-muted-foreground text-xs sm:hidden">Desc. %</span>
-                <Input
+                  ref={discountRef}
+                  id={`renglon-${n}-descuento`}
                   value={line.lineDiscountPct}
                   onChange={(e) => onDiscount(index, e.target.value)}
                   type="number"
@@ -263,124 +441,139 @@ export function NoteProducts({
                   max={100}
                   step="0.01"
                   placeholder="0"
-                  aria-label={`Descuento del renglón ${index + 1}`}
+                  aria-label={`Descuento del renglón ${n}`}
                   aria-invalid={Boolean(errors?.lineDiscountPct)}
-                  className="tabular-nums"
+                  className="h-8 pr-6 text-right text-sm tabular-nums"
                 />
-                <Hint error={errors?.lineDiscountPct?.message} />
-              </div>
-
-              <div className="flex h-9 items-center justify-between gap-2 sm:justify-end">
-                <span className="text-muted-foreground text-xs sm:hidden">Importe</span>
-                <span className="text-foreground text-sm font-semibold tabular-nums">
-                  {formatCurrency(amount)}
+                <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+                  %
                 </span>
               </div>
-
-              <div className="flex h-9 items-center justify-end">
-                {lines.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Quitar el renglón ${index + 1}`}
-                    onClick={() => onRemove(index)}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <Trash2 className="size-4" strokeWidth={1.5} />
-                  </Button>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-
-      {canAddMore && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-3"
-          onClick={() => {
-            onAddRow();
-            setOpenRow(lines.length);
-          }}
-        >
-          <Plus className="size-3.5" strokeWidth={1.5} />
-          Agregar producto
-        </Button>
+              {discountAmount > 0 && (
+                <span className="text-muted-foreground tabular-nums">
+                  −{formatCurrency(discountAmount)}
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Quitar el descuento del renglón ${n}`}
+                onClick={closeDiscount}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X strokeWidth={1.5} />
+              </Button>
+            </div>
+          )}
+          {line.manual && (
+            <button
+              type="button"
+              onClick={() => onResetPrice(index)}
+              className="text-muted-foreground hover:text-foreground focus-visible:shadow-focus inline-flex cursor-pointer items-center gap-1 rounded-sm transition-colors duration-150 outline-none"
+            >
+              <RotateCcw className="size-3" strokeWidth={1.5} />
+              Volver a {formatCurrency(Number(line.autoPrice))}
+            </button>
+          )}
+          {line.manual && canSavePrice && hasCustomer && price > 0 && (
+            <label className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 transition-colors duration-150">
+              <Checkbox
+                checked={Boolean(line.savePrice)}
+                onCheckedChange={(c) => onSavePrice(index, c === true)}
+                aria-label={`Guardar el precio del renglón ${n} para este cliente`}
+              />
+              Guardar para este cliente
+            </label>
+          )}
+          {p?.retired && <span className="text-muted-foreground">Ya no está en el catálogo</span>}
+          {belowCost && <span className="text-destructive">Debajo de tu costo</span>}
+          {error && (
+            <span className="text-destructive" role="alert">
+              {error}
+            </span>
+          )}
+        </div>
       )}
-    </div>
+    </li>
   );
 }
 
-/** Miniatura del producto en el buscador de la nota (0019). */
-function NoteThumb({ src, alt }: { src: string | null; alt: string }) {
+/** Miniatura del producto (0019); sin foto, el cuadro recesado de siempre. */
+function Thumb({ src, alt }: { src: string | null; alt: string }) {
   if (!src) {
-    return <span aria-hidden className="bg-recessed size-7 shrink-0 rounded-md" />;
+    return <span aria-hidden className="bg-recessed block size-8 shrink-0 rounded-md" />;
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} className="bg-bg-elevated size-7 shrink-0 rounded-md object-cover" />
+    <img
+      src={src}
+      alt={alt}
+      className="bg-bg-elevated block size-8 shrink-0 rounded-md object-cover"
+    />
   );
 }
 
-function PresentationPicker({
-  index,
-  value,
+/**
+ * El buscador de arriba: parece un campo y abre la lista al tocarlo o al empezar
+ * a escribir. Agrupa por producto y cada opción trae lo que hay y el precio de
+ * este cliente; lo que ya va en el documento sale marcado y elegirlo enfoca su
+ * renglón. En una venta lo agotado va al final y no se elige; en una cotización
+ * va al final pero se puede cotizar.
+ */
+function ProductSearch({
   presentations,
   chosen,
   catalogPrices,
   stock,
-  invalid,
-  open,
-  onOpenChange,
-  onSelect,
+  stockBlocks,
+  onPick,
 }: {
-  index: number;
-  value: string;
   presentations: PresentationOption[];
-  chosen: Set<string>;
+  /** presentationId → índice del renglón que ya la lleva. */
+  chosen: Map<string, number>;
   catalogPrices: Record<string, CatalogPrice>;
   stock: OriginStock | null;
-  invalid: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSelect: (presentationId: string) => void;
+  stockBlocks: boolean;
+  onPick: (presentationId: string) => void;
 }) {
-  const selected = presentations.find((p) => p.id === value);
-  const fitsOf = (p: PresentationOption) =>
-    stock ? Math.floor(Math.max(stock.byProduct[p.productId] ?? 0, 0) / p.factor) : null;
-
-  // Por producto; lo que no tiene existencia va en su propio grupo al final. Lo
-  // que salió del catálogo solo aparece en el renglón que ya lo traía.
-  const options = presentations.filter((p) => p.id === value || (!chosen.has(p.id) && !p.retired));
-  const inStock = options.filter((p) => fitsOf(p) !== 0);
-  const outOfStock = options.filter((p) => fitsOf(p) === 0);
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  // Al elegir, el foco va a la cantidad del renglón: no se le regresa al buscador.
+  const picked = React.useRef(false);
+  const options = presentations.filter((p) => !p.retired);
+  const inStock = options.filter((p) => fitsOf(p, stock) !== 0);
+  const outOfStock = options.filter((p) => fitsOf(p, stock) === 0);
   const groups = new Map<string, PresentationOption[]>();
   for (const p of inStock) groups.set(p.productName, [...(groups.get(p.productName) ?? []), p]);
-
   // La columna de fotos solo aparece cuando el catálogo ya tiene alguna.
   const showImages = presentations.some((p) => p.imageUrl);
 
+  function choose(id: string) {
+    picked.current = true;
+    onPick(id);
+    setOpen(false);
+    setQuery('');
+  }
+
   const item = (p: PresentationOption, disabled: boolean) => {
-    const fits = fitsOf(p);
+    const fits = fitsOf(p, stock);
     const price = catalogPrices[p.id]?.price ?? p.generalPrice;
+    const inNote = chosen.has(p.id);
     return (
       <CommandItem
         key={p.id}
         value={`${p.label} ${p.productName} ${p.presentationName}`}
-        disabled={disabled}
-        onSelect={() => onSelect(p.id)}
+        disabled={disabled && !inNote}
+        onSelect={() => choose(p.id)}
         className="justify-between gap-3"
       >
         <span className="flex min-w-0 items-center gap-2">
           <Check
-            className={cn('size-4 shrink-0', p.id === value ? 'opacity-100' : 'opacity-0')}
+            className={cn('size-4 shrink-0', inNote ? 'opacity-100' : 'opacity-0')}
             strokeWidth={1.5}
           />
-          {showImages && <NoteThumb src={p.imageUrl} alt={`Foto de ${p.label}`} />}
+          {showImages && <Thumb src={p.imageUrl} alt={`Foto de ${p.label}`} />}
           <span className="min-w-0 truncate">
             {p.label}
             <span className="text-muted-foreground text-xs tabular-nums">
@@ -390,7 +583,13 @@ function PresentationPicker({
           </span>
         </span>
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          {fits === null ? '' : fits === 0 ? 'sin existencia · ' : `hay ${formatNumber(fits)} · `}
+          {inNote
+            ? 'ya va · '
+            : fits === null
+              ? ''
+              : fits === 0
+                ? 'sin existencia · '
+                : `hay ${formatNumber(fits)} · `}
           {formatCurrency(price)}
         </span>
       </CommandItem>
@@ -398,44 +597,49 @@ function PresentationPicker({
   };
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setQuery('');
+      }}
+    >
       <PopoverTrigger asChild>
-        <Button
+        <button
           type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          aria-label={`Producto del renglón ${index + 1}`}
-          aria-invalid={invalid}
-          className="h-9 w-full justify-between px-3 font-normal"
+          aria-label="Agregar producto"
+          onKeyDown={(e) => {
+            // Empezar a escribir abre la lista con esa letra; las que lleguen antes de
+            // que el foco pase al campo de la lista se suman, no se pierden.
+            if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+              e.preventDefault();
+              setQuery((q) => (open ? q + e.key : e.key));
+              setOpen(true);
+            }
+          }}
+          className="border-input bg-recessed text-text-disabled hover:text-muted-foreground focus-visible:border-ring/50 focus-visible:shadow-focus flex h-10 w-full cursor-pointer items-center gap-2 rounded-lg border px-3 text-left text-sm transition-colors duration-150 outline-none"
         >
-          <span
-            className={cn('flex min-w-0 items-center gap-2', !selected && 'text-text-disabled')}
-          >
-            {selected?.imageUrl && (
-              <NoteThumb src={selected.imageUrl} alt={`Foto de ${selected.label}`} />
-            )}
-            <span className="truncate">
-              {selected ? (
-                <>
-                  {selected.label}
-                  <span className="text-muted-foreground text-xs tabular-nums">
-                    {' '}
-                    · {formatNumber(selected.factor)}{' '}
-                    {unitLabel(selected.baseUnit, selected.factor)}
-                  </span>
-                </>
-              ) : (
-                'Busca un producto…'
-              )}
-            </span>
+          <Search className="size-4 shrink-0" strokeWidth={1.5} />
+          <span className="min-w-0 flex-1 truncate">
+            Agregar producto: escribe el nombre o la presentación…
           </span>
-          <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" strokeWidth={1.5} />
-        </Button>
+        </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-80 p-0">
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) min-w-80 p-0"
+        onCloseAutoFocus={(e) => {
+          if (!picked.current) return;
+          picked.current = false;
+          e.preventDefault();
+        }}
+      >
         <Command>
-          <CommandInput placeholder="Buscar producto o presentación…" />
+          <CommandInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Buscar producto o presentación…"
+          />
           <CommandList className="max-h-80">
             <CommandEmpty>Sin productos con ese nombre.</CommandEmpty>
             {[...groups.entries()].map(([name, items]) => (
@@ -451,8 +655,14 @@ function PresentationPicker({
               </CommandGroup>
             ))}
             {outOfStock.length > 0 && stock && (
-              <CommandGroup heading={`Sin existencia en ${stock.originName}`}>
-                {outOfStock.map((p) => item(p, p.id !== value))}
+              <CommandGroup
+                heading={
+                  stockBlocks
+                    ? `Sin existencia en ${stock.originName}`
+                    : `Sin existencia hoy en ${stock.originName}`
+                }
+              >
+                {outOfStock.map((p) => item(p, stockBlocks))}
               </CommandGroup>
             )}
           </CommandList>
@@ -460,21 +670,4 @@ function PresentationPicker({
       </PopoverContent>
     </Popover>
   );
-}
-
-/** Precio capturado que no cubre el costo (sin costo capturado no se avisa). */
-function belowCost(price: number, cost: number): boolean {
-  return price > 0 && cost > 0 && price < cost;
-}
-
-function Hint({ error, text }: { error?: string; text?: string }) {
-  if (error) {
-    return (
-      <p className="text-destructive text-xs" role="alert">
-        {error}
-      </p>
-    );
-  }
-  if (text) return <p className="text-muted-foreground text-xs">{text}</p>;
-  return null;
 }

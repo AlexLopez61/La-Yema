@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * M8 · Confirmar una cotización guardada como venta: `NajaModal` md con dos
- * `StepCard` (Entrega · Pago). La venta respeta los precios cotizados y sale
- * de la bodega. La entrega llega con la que se capturó en la nota (cómo,
+ * M8 · Convertir una cotización en pedido (o confirmar la que el cliente ya
+ * aceptó): `NajaModal` md con dos `StepCard` (Entrega · Pago). La venta
+ * respeta los precios cotizados y sale de la bodega. La entrega llega con la
+ * que se capturó en la cotización (cómo,
  * camioneta, fecha y dirección) y el pago es el mismo de la nota: De contado
  * (contra entrega si va a domicilio) · A crédito, sin nada preseleccionado, y
  * el botón nombra lo que pasa con el dinero. Si el cliente tiene atrasos o
@@ -70,7 +71,7 @@ export function ConvertQuoteModal({
 }) {
   const [pending, setPending] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
-  const [label, setLabel] = React.useState('Confirmar venta');
+  const [label, setLabel] = React.useState('Confirmar pedido');
   function changeOpen(open: boolean) {
     if (pending) return;
     if (!open) setConfirming(false);
@@ -86,10 +87,10 @@ export function ConvertQuoteModal({
       headerAlign="center"
       footerMuted
       icon={Receipt}
-      title="Confirmar venta"
+      title={quote?.orderedAt ? 'Confirmar pedido' : 'Convertir en pedido'}
       description={
         quote
-          ? `${quote.folio} · ${quote.customer.name} · ${formatCurrency(quote.total)}. La venta respeta los precios cotizados.`
+          ? `${quote.folio} · ${quote.customer.name} · ${formatCurrency(quote.total)}. Respeta los precios cotizados y sale de la bodega.`
           : undefined
       }
       footer={
@@ -194,7 +195,7 @@ function ConvertForm({
   } | null>(null);
   const submitting = React.useRef(false);
 
-  const label = payment.payMode ? payment.label.long : 'Confirmar venta';
+  const label = payment.payMode ? payment.label.long : 'Confirmar pedido';
   React.useEffect(() => onLabel(label), [label, onLabel]);
 
   const paymentKey = JSON.stringify(payment.toInput());
@@ -228,7 +229,7 @@ function ConvertForm({
       onPending(false);
       setAlert({
         status: 'error',
-        message: 'No se pudo confirmar el resultado. Revisa Ventas antes de volver a intentarlo.',
+        message: 'No se pudo confirmar el resultado. Revisa Pedidos antes de volver a intentarlo.',
       });
       return;
     }
@@ -255,8 +256,8 @@ function ConvertForm({
     }
     toast.success(
       res.data.balance > 0
-        ? `Venta ${res.data.folio} registrada · ${formatCurrency(res.data.balance)} por cobrar`
-        : `Venta ${res.data.folio} cobrada por ${formatCurrency(res.data.total)}`,
+        ? `Pedido ${res.data.folio} confirmado · ${formatCurrency(res.data.balance)} por cobrar`
+        : `Pedido ${res.data.folio} confirmado y cobrado por ${formatCurrency(res.data.total)}`,
     );
     onDone();
     router.push(`/pedidos?ver=${res.data.id}` as Route);

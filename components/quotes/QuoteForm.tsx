@@ -1,21 +1,39 @@
 'use client';
 
 /**
- * M7 · La nota: una sola captura para cotizar y vender. Toda venta nace de una
- * cotización confirmada. Cliente · Productos · Entrega · Pago · Resumen, y en
- * «Pago» se decide: sin elegir cómo paga se guarda como cotización (no
- * descuenta inventario ni genera cobros); al elegir De contado · A crédito se
- * confirma la venta en el mismo paso (`confirm_note`: guarda la cotización y
- * la convierte en una sola transacción). Con `ventas.crear` pero
- * sin poder guardar cotizaciones, elegir cómo paga es obligatorio. También
- * edita (y confirma) una cotización guardada y duplica una (`?desde=`).
- * Desviación del molde, igual que Nueva compra: sin tiles de pasos, porque se
- * captura de una pasada.
+ * M7 · La captura de una cotización y de una venta: la misma pantalla con dos
+ * puertas (toda venta nace de una cotización confirmada).
  *
- * Productos por renglones (`NoteProducts`): buscador con existencia y precio
- * del cliente, columna de existencia y «Ver existencias» (`StockSheet`). Todo
- * sale de una bodega (las camionetas solo reparten lo vendido); la existencia
- * es aviso mientras sea cotización y la valida el servidor al confirmar.
+ *   · `mode="cotizacion"` (Nueva cotización, editar, renovar, duplicar con
+ *     `?desde=`): Cliente · Productos · Condiciones, más el Resumen. No
+ *     descuenta inventario ni genera cobros; «Crear cotización» la guarda y
+ *     regresa al listado, donde aparece con su estado (sin enviar). Se manda
+ *     después, desde su ficha o con «Enviar» en el aviso.
+ *   · `mode="venta"` (Nueva nota): Cliente · Productos · Entrega · Pago ·
+ *     Observaciones, más el Resumen, y elegir cómo paga es obligatorio: se confirma en el mismo
+ *     paso (`confirm_note`: guarda la cotización y la convierte en una sola
+ *     transacción). Si el cliente todavía no decide, «Guardar como
+ *     cotización» la guarda sin vender.
+ *
+ * Molde M7 · captura con resumen (Alex 28/10/2026, `docs/02-moldes.md`): sin
+ * tiles de pasos, porque se captura de una pasada; desde `lg` en dos columnas,
+ * el formulario y un resumen fijo con el total, el descuento global, los datos
+ * que cierran el documento y la ayuda (en cotización, «Vista previa»: el mismo
+ * documento que recibe el cliente, `QuotePreviewSheet`). En celular el resumen
+ * baja al final y el total y la primaria viven en una barra fija abajo; la
+ * primaria de la topbar se oculta ahí para que solo haya una.
+ *
+ * Productos (`NoteProducts`): un buscador arriba agrega cada producto como
+ * renglón (sin renglones vacíos), con cantidad de − y + y el descuento por
+ * renglón detrás de «⋯»; «Ver existencias» (`StockSheet`). Todo sale de una
+ * bodega (las camionetas solo reparten lo vendido): en la venta la existencia
+ * frena (lo agotado no se elige y lo que no alcanza se marca) y la valida el
+ * servidor al confirmar; en la cotización es un dato, la suma de las bodegas.
+ *
+ * La cotización junta en «Condiciones» la vigencia (1 semana · 15 días · 1 mes
+ * u otra fecha), la forma de pago propuesta, las observaciones y la entrega
+ * plegada; el aviso de «Cotización creada» trae «Enviar», que abre su envío en
+ * el listado (`?ver=&enviar=1`).
  *
  * Cliente: se busca por negocio, encargado, folio o teléfono (como se escriba, o
  * sus últimos 4 dígitos); si no existe, alta rápida sin salir de la nota
@@ -39,13 +57,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Controller, useFieldArray, useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { addMonths } from 'date-fns';
 import {
   ArrowLeft,
   Boxes,
+  CalendarDays,
   Check,
   ChevronsUpDown,
+  Eye,
   FileText,
   TriangleAlert,
+  Truck,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -53,8 +75,14 @@ import { toast } from 'sonner';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { QuickCustomerModal, type QuickCustomer } from '@/components/customers/QuickCustomerModal';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
-import { NoteProducts, type CatalogPrice } from '@/components/quotes/NoteProducts';
+import {
+  NoteProducts,
+  type CatalogPrice,
+  type OriginStock,
+} from '@/components/quotes/NoteProducts';
 import { PendingCustomerQuotes } from '@/components/quotes/PendingCustomerQuotes';
+import type { QuoteDocumentData } from '@/components/quotes/QuoteDocument';
+import { QuotePreviewSheet } from '@/components/quotes/QuotePreviewSheet';
 import { StockSheet } from '@/components/quotes/StockSheet';
 import {
   deliveryProblems,
@@ -67,9 +95,11 @@ import { LastOrderHint } from '@/components/sales/LastOrderHint';
 import { SalePaymentFields, useSalePayment } from '@/components/sales/SalePayment';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { ConfirmActionModal } from '@/components/shared/ConfirmActionModal';
+import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field, SettingsCard } from '@/components/shared/SettingsCard';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DatePicker } from '@/components/ui/date-picker';
 import {
   Command,
@@ -90,12 +120,22 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { customerMatches, formatPhone, looksLikePhone } from '@/lib/customers/phone';
-import { documentTotals } from '@/lib/finance/pricing';
-import { formatCurrency, todayIsoEnMexico } from '@/lib/i18n/formatters';
+import { documentTotals, lineTotal } from '@/lib/finance/pricing';
+import {
+  formatCurrency,
+  formatDate,
+  formatWeekdayDate,
+  todayIsoEnMexico,
+} from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
 import { resolvePricesAction, saveCustomerPricesAction } from '@/lib/pricing/actions';
 import type { PresentationOption } from '@/lib/pricing/model';
 import { saveQuoteAction } from '@/lib/quotes/actions';
+import {
+  QUOTE_VALID_DAYS,
+  SALE_PAYMENT_METHOD_LABEL,
+  SALE_PAYMENT_METHODS,
+} from '@/lib/quotes/model';
 import {
   EMPTY_QUOTE_LINE,
   type NoteDeliveryInitial,
@@ -105,11 +145,26 @@ import { quoteSchema } from '@/lib/quotes/schemas';
 import { confirmNoteAction } from '@/lib/sales/actions';
 import { creditConfirmText, type CreditConfirm, type NoteCustomerCredit } from '@/lib/sales/model';
 import { cn } from '@/lib/utils';
+import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 
 export type { NoteCustomerCredit } from '@/lib/sales/model';
 
 const FORM_ID = 'quote-form';
+const ALERT_ID = 'quote-form-alert';
 const BACK: Route = '/pedidos';
+const CHIP_BUTTON =
+  'focus-visible:border-ring/50 focus-visible:shadow-focus h-9 cursor-pointer rounded-md border px-3 text-sm transition-colors duration-150 outline-none';
+
+/** Atajos de vigencia a partir de la fecha de la cotización. */
+function validityPresets(date: string): { label: string; value: string }[] {
+  if (!date) return [];
+  const base = parseIsoDate(date);
+  return [
+    { label: '1 semana', value: toIsoDate(addDays(base, 7)) },
+    { label: `${QUOTE_VALID_DAYS} días`, value: toIsoDate(addDays(base, QUOTE_VALID_DAYS)) },
+    { label: '1 mes', value: toIsoDate(addMonths(base, 1)) },
+  ];
+}
 
 export type QuoteCustomerOption = {
   id: string;
@@ -147,6 +202,8 @@ const FORM_FIELDS = [
 ] as const;
 
 export function QuoteForm({
+  mode,
+  renewing = false,
   quote,
   customers,
   presentations,
@@ -157,8 +214,15 @@ export function QuoteForm({
   noteOptions,
   zones = [],
   customerTypes = [],
+  sellerName = null,
 }: {
-  /** null = nota nueva (o duplicado). */
+  /** Quien atiende («Le atiende» en la vista previa). */
+  sellerName?: string | null;
+  /** `cotizacion`: solo se guarda; `venta`: la nota, que confirma al elegir cómo paga. */
+  mode: 'cotizacion' | 'venta';
+  /** Una vencida que se vuelve a ofrecer con fecha y precios de hoy. */
+  renewing?: boolean;
+  /** null = nueva (o duplicado). */
   quote: { id: string; folio: string } | null;
   /** Clientes activos (más el de la cotización que se edita). */
   customers: QuoteCustomerOption[];
@@ -237,6 +301,15 @@ export function QuoteForm({
   const [pending, setPending] = React.useState(false);
   const [resolving, setResolving] = React.useState(false);
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
+  // Cotización: la entrega es opcional y va plegada; abre sola si ya la trae.
+  const [deliveryOpen, setDeliveryOpen] = React.useState(() => Boolean(initialDelivery?.kind));
+  const [previewOpen, setPreviewOpen] = React.useState(false);
+  // «Otra fecha» de vigencia: abre sola si la que trae no es uno de los atajos.
+  const [customValidity, setCustomValidity] = React.useState(
+    () => !validityPresets(initialValues.date).some((p) => p.value === initialValues.validUntil),
+  );
+  // La nota confirma la venta (elegir cómo paga es obligatorio); la cotización solo se guarda.
+  const confirming = mode === 'venta' && canSell;
 
   const {
     register,
@@ -257,6 +330,9 @@ export function QuoteForm({
   const lines = useWatch({ control, name: 'lines' });
   const globalDiscount = useWatch({ control, name: 'globalDiscount' });
   const quoteDate = useWatch({ control, name: 'date' });
+  const validUntil = useWatch({ control, name: 'validUntil' });
+  const proposedPayment = useWatch({ control, name: 'proposedPayment' });
+  const notes = useWatch({ control, name: 'notes' });
   const customer = allCustomers.find((c) => c.id === customerId);
 
   // --- Precios automáticos -------------------------------------------------
@@ -321,20 +397,15 @@ export function QuoteForm({
     });
   }, [customerId, catalog]);
 
-  function selectPresentation(index: number, presentationId: string) {
-    setValue(`lines.${index}.presentationId`, presentationId, { shouldValidate: true });
-    setValue(`lines.${index}.manual`, false);
-    setValue(`lines.${index}.savePrice`, false);
-    setValue(`lines.${index}.unitPrice`, '');
-    setValue(`lines.${index}.autoPrice`, '');
-    setValue(`lines.${index}.autoSource`, '');
+  /** El buscador de productos: la presentación entra como renglón nuevo, con 1. */
+  function addLine(presentationId: string) {
+    append({ ...EMPTY_QUOTE_LINE, presentationId, qty: '1' });
     clearErrors('lines');
   }
 
   /**
-   * «Ver existencias»: la pastilla de una presentación la agrega a la nota. Si
-   * ya va en un renglón le suma 1, y si hay un renglón vacío lo aprovecha en
-   * vez de dejar el hueco.
+   * «Ver existencias»: la pastilla de una presentación la agrega a la nota; si
+   * ya va en un renglón le suma 1.
    */
   function addFromStock(presentationId: string) {
     const current = getValues('lines');
@@ -343,16 +414,10 @@ export function QuoteForm({
       const qty = Number(current[index]!.qty);
       const next = (Number.isFinite(qty) && qty > 0 ? qty : 0) + 1;
       setValue(`lines.${index}.qty`, String(next), { shouldValidate: true });
+      clearErrors('lines');
     } else {
-      const empty = current.findIndex((l) => !l.presentationId);
-      if (empty >= 0) {
-        selectPresentation(empty, presentationId);
-        setValue(`lines.${empty}.qty`, '1', { shouldValidate: true });
-      } else {
-        append({ ...EMPTY_QUOTE_LINE, presentationId, qty: '1' });
-      }
+      addLine(presentationId);
     }
-    clearErrors('lines');
   }
 
   /** «Repetir»: suma a la nota lo del último pedido que todavía no lleva. */
@@ -442,14 +507,29 @@ export function QuoteForm({
   const stock = noteOptions.stock;
   const hasStockInfo = Object.keys(stock).length > 0;
   const warehouse = bodegas.find((w) => w.id === warehouseId);
-  const originStock =
+  // La venta sale de una bodega y su existencia manda; la cotización no aparta
+  // nada: muestra, como dato, lo que hay entre todas las bodegas.
+  const originStock: OriginStock | null =
     hasStockInfo && warehouse
-      ? {
-          originName: warehouse.name,
-          byProduct: Object.fromEntries(
-            Object.entries(stock).map(([productId, byWh]) => [productId, byWh[warehouse.id] ?? 0]),
-          ),
-        }
+      ? confirming
+        ? {
+            originName: warehouse.name,
+            byProduct: Object.fromEntries(
+              Object.entries(stock).map(([productId, byWh]) => [
+                productId,
+                byWh[warehouse.id] ?? 0,
+              ]),
+            ),
+          }
+        : {
+            originName: bodegas.length > 1 ? 'las bodegas' : warehouse.name,
+            byProduct: Object.fromEntries(
+              Object.entries(stock).map(([productId, byWh]) => [
+                productId,
+                bodegas.reduce((sum, w) => sum + (byWh[w.id] ?? 0), 0),
+              ]),
+            ),
+          }
       : null;
 
   const credit = customerId ? noteOptions.credit[customerId] : undefined;
@@ -460,24 +540,36 @@ export function QuoteForm({
     canExceedCredit,
     toDeliver: delivery.kind === 'domicilio',
   });
-  // Elegir cómo paga confirma la venta; sin poder cotizar, siempre se confirma.
-  const confirming = canSell && (payment.payMode !== '' || !canSaveQuote);
+  // «Guardar como cotización» desde la nota: este envío no vende.
+  const asQuoteRef = React.useRef(false);
 
-  /** Envío inválido: lleva al primer campo con error (en el celular queda fuera de pantalla). */
+  /**
+   * Envío inválido: lleva al primer campo con error (en el celular queda fuera
+   * de pantalla) o, si el error no es de un campo, al aviso del resumen.
+   */
   function scrollToError() {
     requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLElement>(`#${FORM_ID} [aria-invalid="true"]`)
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const target =
+        document.querySelector<HTMLElement>(`#${FORM_ID} [aria-invalid="true"]`) ??
+        document.getElementById(ALERT_ID);
+      target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
   }
 
   function onInvalid() {
-    if (confirming) {
+    const asQuote = asQuoteRef.current;
+    asQuoteRef.current = false;
+    if (confirming && !asQuote) {
       setDeliveryErrors(deliveryProblems(delivery, today, true));
       payment.validate();
     }
     scrollToError();
+  }
+
+  /** La nota sin vender: el cliente todavía no decide. */
+  function saveAsQuote() {
+    asQuoteRef.current = true;
+    void handleSubmit(submit, onInvalid)();
   }
 
   function changeDelivery(patch: Partial<DeliveryDraft>, clear: keyof DeliveryErrors) {
@@ -564,6 +656,11 @@ export function QuoteForm({
     router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
 
+  /**
+   * Guarda la cotización. Una nueva (o la que sale de la nota) regresa al
+   * listado de Cotizaciones, donde aparece con su estado; editar o renovar
+   * regresa a su ficha.
+   */
   async function submitQuote(values: QuoteFormValues) {
     setPending(true);
     setAlert({ status: 'success' });
@@ -575,32 +672,58 @@ export function QuoteForm({
       scrollToError();
       return;
     }
-    toast.success(
-      quote
-        ? `Cotización ${res.data.folio} actualizada`
-        : `Cotización ${res.data.folio} guardada por ${formatCurrency(res.data.total)}`,
-    );
+    const created = res.data;
+    if (quote) {
+      toast.success(
+        renewing
+          ? `Cotización ${created.folio} renovada por ${formatCurrency(created.total)}`
+          : `Cotización ${created.folio} actualizada`,
+      );
+    } else {
+      // Regresa al listado (Alex 22/10); «Enviar» ahorra abrir su ficha para mandarla.
+      toast.success(`Cotización ${created.folio} creada por ${formatCurrency(created.total)}`, {
+        duration: 10000,
+        action: {
+          label: 'Enviar',
+          onClick: () => router.push(`/cotizaciones?ver=${created.id}&enviar=1` as Route),
+        },
+      });
+    }
     await saveMarkedPrices(values.customerId);
-    router.push(`/pedidos?ver=${res.data.id}` as Route);
+    router.push((quote ? `/cotizaciones?ver=${created.id}` : '/cotizaciones') as Route);
   }
 
   async function submit(values: QuoteFormValues) {
     if (pending) return;
-    const problems = deliveryProblems(delivery, today, confirming);
-    const payOk = confirming ? payment.validate() : true;
-    const noOrigin = confirming && !warehouseId;
+    const asQuote = asQuoteRef.current;
+    asQuoteRef.current = false;
+    const confirmNow = confirming && !asQuote;
+    const problems = deliveryProblems(delivery, today, confirmNow);
+    const payOk = confirmNow ? payment.validate() : true;
+    const noOrigin = confirmNow && !warehouseId;
     setDeliveryErrors(problems);
     setWarehouseError(noOrigin ? 'No hay una bodega activa de donde vender' : undefined);
     if (Object.keys(problems).length > 0 || !payOk || noOrigin) {
       scrollToError();
       return;
     }
-    if (confirming) await submitConfirm(values);
+    if (confirmNow) await submitConfirm(values);
     else if (canSaveQuote) await submitQuote(values);
   }
 
-  const title = quote ? `Editar ${quote.folio}` : 'Nueva nota';
-  const quoteLabel = quote ? 'Guardar cambios' : 'Guardar cotización';
+  const title =
+    mode === 'venta'
+      ? quote
+        ? `Editar ${quote.folio}`
+        : 'Nueva nota'
+      : quote
+        ? `${renewing ? 'Renovar' : 'Editar'} ${quote.folio}`
+        : 'Nueva cotización';
+  const quoteLabel = !quote
+    ? 'Crear cotización'
+    : renewing
+      ? 'Renovar cotización'
+      : 'Guardar cambios';
   const submitLabel = confirming ? payment.label.long : quoteLabel;
 
   if (customers.length === 0 || presentations.length === 0) {
@@ -638,30 +761,203 @@ export function QuoteForm({
   }
 
   const linesError = errors.lines?.root?.message ?? errors.lines?.message;
+  const lineCount = (lines ?? []).filter((l) => l.presentationId).length;
+  const countLabel = `${lineCount} ${lineCount === 1 ? 'producto' : 'productos'}`;
+  const presets = validityPresets(quoteDate);
+  const activePreset = presets.find((p) => p.value === validUntil);
+  const showDatePicker = customValidity || !activePreset;
+  const deliverySummary = !delivery.kind
+    ? 'Por definir'
+    : delivery.kind === 'mostrador'
+      ? 'Se la lleva'
+      : delivery.date
+        ? `A domicilio · ${formatDate(delivery.date)}`
+        : 'A domicilio';
+  const summaryHint = confirming
+    ? `Al confirmar se descuenta de ${warehouse?.name ?? 'la bodega'}.`
+    : quote
+      ? 'Los cambios se ven en su link en cuanto guardes.'
+      : 'Se guarda sin enviar; la mandas por WhatsApp desde su ficha.';
+
+  /** Lo que verá el cliente, con lo que lleva el formulario ahora (vista previa). */
+  function previewDocument(): QuoteDocumentData {
+    const where =
+      delivery.kind === 'domicilio' && delivery.address
+        ? delivery.address.kind === 'saved'
+          ? delivery.address.address
+          : delivery.address
+        : null;
+    return {
+      folio: quote?.folio ?? null,
+      date: quoteDate,
+      validUntil,
+      customer: {
+        name: customer?.name ?? 'Cliente por elegir',
+        contactName: customer?.contactName ?? null,
+        phone: customer?.phone ?? null,
+      },
+      seller: sellerName,
+      proposedPayment: proposedPayment || null,
+      globalDiscount: totals.globalDiscount,
+      subtotal: totals.subtotal,
+      total: totals.total,
+      address: where?.address || null,
+      deliveryReferences: where?.references || null,
+      location: where?.location || null,
+      notes: notes?.trim() || null,
+      lines: (lines ?? []).flatMap((l) => {
+        const p = presentations.find((x) => x.id === l.presentationId);
+        if (!p) return [];
+        const qty = Number(l.qty) || 0;
+        const unitPrice = Number(l.unitPrice) || 0;
+        const lineDiscountPct = Number(l.lineDiscountPct) || 0;
+        return [
+          {
+            product: p.productName,
+            presentation: p.presentationName,
+            qty,
+            unitPrice,
+            lineDiscountPct,
+            subtotal: lineTotal({ qty, unitPrice, lineDiscountPct }),
+          },
+        ];
+      }),
+    };
+  }
+
+  function removeDelivery() {
+    setDelivery((d) => ({ ...d, kind: '', address: null }));
+    setDeliveryErrors({});
+    setDeliveryOpen(false);
+  }
+
+  const deliveryFields = (
+    <DeliveryFields
+      draft={delivery}
+      onChange={changeDelivery}
+      errors={deliveryErrors}
+      required={confirming}
+      vehicles={vehicles}
+      today={today}
+      customerId={customerId}
+      zones={zones}
+      canEditAddresses={canEditAddresses}
+      initialAddress={
+        initialDelivery?.address
+          ? { customerId: initialDelivery.customerId, address: initialDelivery.address }
+          : null
+      }
+    />
+  );
+
+  const notesInput = (
+    <Textarea
+      {...register('notes')}
+      aria-label="Observaciones"
+      aria-invalid={Boolean(errors.notes)}
+      placeholder="Ej. Entrega a domicilio sin costo en la zona centro"
+      className="min-h-24"
+    />
+  );
+  // En la nota es su propia tarjeta («Observaciones»): ahí el campo no repite la etiqueta.
+  const notesField = confirming ? (
+    <div className="space-y-1.5">
+      {notesInput}
+      {errors.notes?.message && (
+        <p className="text-destructive text-xs" role="alert">
+          {errors.notes.message}
+        </p>
+      )}
+    </div>
+  ) : (
+    <Field label="Observaciones" error={errors.notes?.message}>
+      {notesInput}
+    </Field>
+  );
+
   const validityField = (
     <Field
       label="Válida hasta"
-      htmlFor="quote-valid-until"
+      htmlFor={showDatePicker ? 'quote-valid-until' : undefined}
       required
       error={errors.validUntil?.message}
-      className="sm:max-w-60"
     >
-      <Controller
-        control={control}
-        name="validUntil"
-        render={({ field }) => (
-          <DatePicker
-            id="quote-valid-until"
-            ref={field.ref}
-            value={field.value}
-            min={quoteDate}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-            aria-invalid={Boolean(errors.validUntil)}
-          />
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Válida hasta">
+          {presets.map((preset) => {
+            const active = !showDatePicker && activePreset?.value === preset.value;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  setValue('validUntil', preset.value, { shouldValidate: true });
+                  setCustomValidity(false);
+                }}
+                className={cn(CHIP_BUTTON, active ? CHIP_ACTIVE : CHIP_IDLE)}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={showDatePicker}
+            onClick={() => setCustomValidity(true)}
+            className={cn(
+              CHIP_BUTTON,
+              'inline-flex items-center gap-1.5',
+              showDatePicker ? CHIP_ACTIVE : CHIP_IDLE,
+            )}
+          >
+            <CalendarDays className="size-3.5" strokeWidth={1.5} />
+            Otra fecha
+          </button>
+        </div>
+        {showDatePicker ? (
+          <div className="sm:max-w-60">
+            <Controller
+              control={control}
+              name="validUntil"
+              render={({ field }) => (
+                <DatePicker
+                  id="quote-valid-until"
+                  ref={field.ref}
+                  value={field.value}
+                  min={quoteDate}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  aria-invalid={Boolean(errors.validUntil)}
+                />
+              )}
+            />
+          </div>
+        ) : (
+          validUntil && (
+            <p className="text-muted-foreground text-xs">
+              Hasta el {formatWeekdayDate(validUntil)}
+            </p>
+          )
         )}
-      />
+      </div>
     </Field>
+  );
+
+  const summaryRow = (label: string, value: React.ReactNode, muted = false) => (
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd
+        className={cn(
+          'text-right tabular-nums',
+          muted ? 'text-muted-foreground' : 'text-foreground font-semibold',
+        )}
+      >
+        {value}
+      </dd>
+    </div>
   );
 
   return (
@@ -674,261 +970,310 @@ export function QuoteForm({
         canSubmit
       />
 
-      <main className="animate-in fade-in-0 slide-in-from-bottom-1 mx-auto w-full max-w-[960px] px-4 pt-8 pb-24 duration-300 ease-out motion-reduce:animate-none sm:px-6 sm:pt-10">
+      <main className="animate-in fade-in-0 slide-in-from-bottom-1 mx-auto w-full max-w-[1120px] px-4 pt-6 pb-32 duration-300 ease-out motion-reduce:animate-none sm:px-6 sm:pt-10 lg:pb-24">
         <form
           id={FORM_ID}
           onSubmit={handleSubmit(submit, onInvalid)}
-          className="space-y-6"
+          className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
           noValidate
         >
-          <SettingsCard
-            title="Cliente"
-            description="Cada cliente tiene su precio; lo que no tenga lo paga a precio de lista."
-          >
-            <Field label="Cliente" required error={errors.customerId?.message}>
-              <CustomerCombobox
-                customers={allCustomers}
-                value={customerId}
-                invalid={Boolean(errors.customerId)}
-                onChange={onCustomerChange}
-                onCreate={canCreateCustomer ? setQuickCustomer : undefined}
-              />
-              {customer && (
-                <p className="text-muted-foreground mt-1.5 text-xs tabular-nums">
-                  {customer.typeName}
-                  {customer.phone && ` · ${formatPhone(customer.phone)}`}
-                  {customer.zoneName && ` · zona ${customer.zoneName}`}
-                </p>
-              )}
-            </Field>
-            {customerId && !quote && (
-              <LastOrderHint
-                key={`last-order:${customerId}`}
-                customerId={customerId}
-                availableIds={new Set(catalog.map((p) => p.id))}
-                onRepeat={repeatOrder}
-              />
-            )}
-            {canSell && credit && credit.overdue > 0 && (
-              <div
-                role="alert"
-                className="border-warning/40 bg-warning-subtle text-warning-text flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm"
-              >
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-                <p className="tabular-nums">
-                  Tiene {formatCurrency(credit.overdue)} atrasados ({credit.overdueDays}{' '}
-                  {credit.overdueDays === 1 ? 'día' : 'días'}).{' '}
-                  {canExceedCredit
-                    ? 'Si le dejas saldo tendrás que confirmarlo.'
-                    : 'Solo se le puede vender cobrando en el momento.'}
-                </p>
-              </div>
-            )}
-            {noteOptions.canSeeQuotes && customerId && !quote && (
-              <PendingCustomerQuotes
-                key={`pending-quotes:${customerId}`}
-                customerId={customerId}
-                warehouses={noteOptions.warehouses}
-                defaultWarehouseId={noteOptions.defaultWarehouseId}
-                canSell={canSell}
-                canEdit={noteOptions.canEditQuotes}
-                credit={credit}
-                canExceedCredit={canExceedCredit}
-                zones={zones}
-              />
-            )}
-          </SettingsCard>
-
-          <SettingsCard
-            title="Productos"
-            description={
-              warehouse
-                ? `Sale de ${warehouse.name}. El precio es el del cliente o, si no tiene, el de lista.`
-                : canSell
-                  ? 'No hay una bodega activa de donde vender.'
-                  : 'El precio es el del cliente o, si no tiene, el de lista.'
-            }
-            footer={
-              linesError ? (
-                <span className="text-destructive" role="alert">
-                  {linesError}
-                </span>
-              ) : warehouseError ? (
-                <span className="text-destructive" role="alert">
-                  {warehouseError}
-                </span>
-              ) : resolving ? (
-                'Calculando precios…'
-              ) : (
-                `${(lines ?? []).length} ${(lines ?? []).length === 1 ? 'renglón' : 'renglones'}`
-              )
-            }
-            footerAction={
-              originStock || bodegas.length > 1 ? (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  {bodegas.length > 1 && (
-                    <Select
-                      value={warehouseId}
-                      onValueChange={(v) => {
-                        setWarehouseId(v);
-                        setWarehouseError(undefined);
-                      }}
-                    >
-                      <SelectTrigger className="h-8 w-44" aria-label="Bodega de origen">
-                        <SelectValue placeholder="Bodega" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {bodegas.map((w) => (
-                          <SelectItem key={w.id} value={w.id}>
-                            Sale de {w.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                  {originStock && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setStockOpen(true)}
-                    >
-                      <Boxes className="size-3.5" strokeWidth={1.5} />
-                      Ver existencias
-                    </Button>
-                  )}
-                </div>
-              ) : undefined
-            }
-          >
-            <NoteProducts
-              presentations={presentations}
-              lines={lines ?? []}
-              lineErrors={(lines ?? []).map((_, i) => errors.lines?.[i])}
-              catalogPrices={catalogPrices}
-              canChangePrice={canChangePrice}
-              hasCustomer={Boolean(customerId)}
-              canSavePrice={canSavePrice}
-              stock={originStock}
-              onSelect={selectPresentation}
-              onAddRow={() => append(EMPTY_QUOTE_LINE)}
-              onQty={(index, qty) => setValue(`lines.${index}.qty`, qty, { shouldValidate: true })}
-              onRemove={(index) => remove(index)}
-              onPriceInput={onPriceInput}
-              onResetPrice={resetPrice}
-              onDiscount={(index, value) => setValue(`lines.${index}.lineDiscountPct`, value)}
-              onSavePrice={(index, save) => setValue(`lines.${index}.savePrice`, save)}
-            />
-          </SettingsCard>
-
-          <SettingsCard
-            title="Entrega"
-            badge={confirming ? undefined : 'Opcional'}
-            description="Todo sale de la bodega al vender; la camioneta solo reparte lo vendido."
-          >
-            <DeliveryFields
-              draft={delivery}
-              onChange={changeDelivery}
-              errors={deliveryErrors}
-              required={confirming}
-              vehicles={vehicles}
-              today={today}
-              customerId={customerId}
-              zones={zones}
-              canEditAddresses={canEditAddresses}
-              initialAddress={
-                initialDelivery?.address
-                  ? { customerId: initialDelivery.customerId, address: initialDelivery.address }
-                  : null
-              }
-            />
-          </SettingsCard>
-
-          {canSell ? (
+          <div className="min-w-0 space-y-6">
             <SettingsCard
-              title="Pago"
+              title="Cliente"
+              description="Cada cliente tiene su precio; lo que no tenga lo paga a precio de lista."
+            >
+              <Field label="Cliente" required error={errors.customerId?.message}>
+                <CustomerCombobox
+                  customers={allCustomers}
+                  value={customerId}
+                  invalid={Boolean(errors.customerId)}
+                  onChange={onCustomerChange}
+                  onCreate={canCreateCustomer ? setQuickCustomer : undefined}
+                />
+                {customer && (
+                  <p className="text-muted-foreground mt-1.5 text-xs tabular-nums">
+                    {customer.typeName}
+                    {customer.phone && ` · ${formatPhone(customer.phone)}`}
+                    {customer.zoneName && ` · zona ${customer.zoneName}`}
+                  </p>
+                )}
+                {!confirming && credit && credit.overdue > 0 && (
+                  <p className="text-destructive mt-0.5 text-xs tabular-nums">
+                    Debe {formatCurrency(credit.overdue)} · {credit.overdueDays}{' '}
+                    {credit.overdueDays === 1 ? 'día' : 'días'} de atraso
+                  </p>
+                )}
+              </Field>
+              {customerId && !quote && (
+                <LastOrderHint
+                  key={`last-order:${customerId}`}
+                  customerId={customerId}
+                  availableIds={new Set(catalog.map((p) => p.id))}
+                  onRepeat={repeatOrder}
+                />
+              )}
+              {confirming && credit && credit.overdue > 0 && (
+                <div
+                  role="alert"
+                  className="border-warning/40 bg-warning-subtle text-warning-text flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm"
+                >
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+                  <p className="tabular-nums">
+                    Tiene {formatCurrency(credit.overdue)} atrasados ({credit.overdueDays}{' '}
+                    {credit.overdueDays === 1 ? 'día' : 'días'}).{' '}
+                    {canExceedCredit
+                      ? 'Si le dejas saldo tendrás que confirmarlo.'
+                      : 'Solo se le puede vender cobrando en el momento.'}
+                  </p>
+                </div>
+              )}
+              {noteOptions.canSeeQuotes && customerId && !quote && (
+                <PendingCustomerQuotes
+                  key={`pending-quotes:${customerId}`}
+                  customerId={customerId}
+                  warehouses={noteOptions.warehouses}
+                  defaultWarehouseId={noteOptions.defaultWarehouseId}
+                  canSell={canSell}
+                  canEdit={noteOptions.canEditQuotes}
+                  credit={credit}
+                  canExceedCredit={canExceedCredit}
+                  zones={zones}
+                />
+              )}
+            </SettingsCard>
+
+            <SettingsCard
+              title="Productos"
               description={
-                canSaveQuote
-                  ? 'Elige cómo paga para confirmar la venta. Si todavía no decide, no elijas nada y se guarda como cotización.'
-                  : 'Elige cómo paga el cliente: nada viene marcado de antemano.'
+                !confirming
+                  ? 'El precio es el del cliente o, si no tiene, el de lista.'
+                  : warehouse
+                    ? `Sale de ${warehouse.name}. El precio es el del cliente o, si no tiene, el de lista.`
+                    : 'No hay una bodega activa de donde vender.'
+              }
+              footer={
+                linesError ? (
+                  <span className="text-destructive" role="alert">
+                    {linesError}
+                  </span>
+                ) : warehouseError ? (
+                  <span className="text-destructive" role="alert">
+                    {warehouseError}
+                  </span>
+                ) : resolving ? (
+                  'Calculando precios…'
+                ) : (
+                  countLabel
+                )
               }
               footerAction={
-                canSaveQuote && payment.payMode ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={pending}
-                    onClick={payment.clear}
-                  >
-                    Mejor guardarla como cotización
-                  </Button>
+                originStock || (confirming && bodegas.length > 1) ? (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {confirming && bodegas.length > 1 && (
+                      <Select
+                        value={warehouseId}
+                        onValueChange={(v) => {
+                          setWarehouseId(v);
+                          setWarehouseError(undefined);
+                        }}
+                      >
+                        <SelectTrigger className="h-8 w-44" aria-label="Bodega de origen">
+                          <SelectValue placeholder="Bodega" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {bodegas.map((w) => (
+                            <SelectItem key={w.id} value={w.id}>
+                              Sale de {w.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    {originStock && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setStockOpen(true)}
+                      >
+                        <Boxes className="size-3.5" strokeWidth={1.5} />
+                        Ver existencias
+                      </Button>
+                    )}
+                  </div>
                 ) : undefined
               }
             >
-              <SalePaymentFields payment={payment} required={!canSaveQuote} />
-              {canSaveQuote && !payment.payMode && (
-                <div className="space-y-3 rounded-lg border px-3.5 py-3">
-                  <p className="text-text-secondary flex items-start gap-2.5 text-sm">
-                    <FileText className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-                    <span>
-                      Sin elegir, se guarda como cotización: no descuenta inventario ni genera
-                      cobros, y la puedes compartir por link o PDF.
-                    </span>
-                  </p>
-                  {validityField}
-                </div>
-              )}
+              <NoteProducts
+                presentations={presentations}
+                lines={lines ?? []}
+                lineErrors={(lines ?? []).map((_, i) => errors.lines?.[i])}
+                catalogPrices={catalogPrices}
+                canChangePrice={canChangePrice}
+                hasCustomer={Boolean(customerId)}
+                canSavePrice={canSavePrice}
+                stock={originStock}
+                stockBlocks={confirming}
+                onAdd={addLine}
+                onQty={(index, qty) =>
+                  setValue(`lines.${index}.qty`, qty, { shouldValidate: true })
+                }
+                onRemove={(index) => remove(index)}
+                onPriceInput={onPriceInput}
+                onResetPrice={resetPrice}
+                onDiscount={(index, value) => setValue(`lines.${index}.lineDiscountPct`, value)}
+                onSavePrice={(index, save) => setValue(`lines.${index}.savePrice`, save)}
+              />
             </SettingsCard>
-          ) : (
-            <SettingsCard
-              title="Vigencia"
-              description="Se guarda como cotización para que el cliente decida; no descuenta inventario ni genera cobros."
-            >
-              {validityField}
-            </SettingsCard>
-          )}
 
-          <SettingsCard
-            title="Resumen"
-            description="Descuento global en pesos y observaciones que verá el cliente."
-            footer={
-              confirming
-                ? 'Al confirmar se descuenta de la bodega: revisa cuánto se cobra hoy y cuánto queda por cobrar.'
-                : 'El total se guarda en la base y es el mismo en pantalla, PDF y página pública.'
-            }
-          >
-            <div className="grid gap-4 sm:grid-cols-12">
-              <div className="sm:col-span-7">
-                <Field label="Observaciones" error={errors.notes?.message}>
-                  <Textarea
-                    {...register('notes')}
-                    placeholder="Ej. Entrega a domicilio sin costo en la zona centro"
-                    className="min-h-28"
+            {confirming ? (
+              <>
+                <SettingsCard
+                  title="Entrega"
+                  description="Todo sale de la bodega al vender; la camioneta solo reparte lo vendido."
+                >
+                  {deliveryFields}
+                </SettingsCard>
+
+                <SettingsCard
+                  title="Pago"
+                  description={
+                    canSaveQuote
+                      ? 'Elige cómo paga para registrar la venta. Si todavía no se decide, guárdala como cotización y mándasela.'
+                      : 'Elige cómo paga el cliente: nada viene marcado de antemano.'
+                  }
+                  footerAction={
+                    canSaveQuote ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending || resolving}
+                        onClick={saveAsQuote}
+                      >
+                        <FileText className="size-3.5" strokeWidth={1.5} />
+                        Guardar como cotización
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  <SalePaymentFields payment={payment} />
+                </SettingsCard>
+
+                <SettingsCard title="Observaciones" badge="Opcional">
+                  {notesField}
+                </SettingsCard>
+              </>
+            ) : (
+              <SettingsCard
+                title="Condiciones"
+                description="Lo que verá el cliente en su link y en el PDF. No descuenta inventario ni genera cobros: se vuelve pedido cuando el cliente la acepta."
+              >
+                {validityField}
+                <Field
+                  label="Forma de pago propuesta"
+                  hint="Opcional: sale en el PDF y en su link."
+                  error={errors.proposedPayment?.message}
+                >
+                  <Controller
+                    control={control}
+                    name="proposedPayment"
+                    render={({ field }) => (
+                      <div
+                        className="flex flex-wrap gap-2"
+                        role="radiogroup"
+                        aria-label="Forma de pago propuesta"
+                      >
+                        {SALE_PAYMENT_METHODS.map((m) => {
+                          const active = field.value === m;
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => field.onChange(active ? '' : m)}
+                              className={cn(CHIP_BUTTON, active ? CHIP_ACTIVE : CHIP_IDLE)}
+                            >
+                              {SALE_PAYMENT_METHOD_LABEL[m]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   />
                 </Field>
-              </div>
-              <dl className="divide-y rounded-lg border text-sm sm:col-span-5">
-                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                  <dt className="text-muted-foreground">Subtotal</dt>
-                  <dd className="text-foreground font-semibold tabular-nums">
-                    {formatCurrency(totals.subtotal)}
-                  </dd>
-                </div>
-                {totals.lineDiscounts > 0 && (
-                  <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                    <dt className="text-muted-foreground">Ya incluye descuentos por línea</dt>
-                    <dd className="text-muted-foreground tabular-nums">
-                      −{formatCurrency(totals.lineDiscounts)}
-                    </dd>
+                {notesField}
+                <Collapsible open={deliveryOpen} onOpenChange={setDeliveryOpen}>
+                  <div className="flex items-center gap-3 border-t pt-4">
+                    <Truck
+                      className="text-muted-foreground size-4 shrink-0"
+                      strokeWidth={1.5}
+                      aria-hidden
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-foreground flex items-center gap-2 text-sm font-semibold">
+                        Entrega
+                        <span className="bg-muted text-muted-foreground inline-flex items-center rounded-sm px-1.5 py-0.5 text-[11px] font-normal">
+                          Opcional
+                        </span>
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        {deliveryOpen
+                          ? 'Queda lista para cuando se vuelva pedido.'
+                          : 'Si ya sabes cómo se entrega.'}
+                      </p>
+                    </div>
+                    {deliveryOpen ? (
+                      <Button type="button" variant="ghost" size="sm" onClick={removeDelivery}>
+                        Quitar
+                      </Button>
+                    ) : (
+                      <CollapsibleTrigger asChild>
+                        <Button type="button" variant="outline" size="sm">
+                          Agregar entrega
+                        </Button>
+                      </CollapsibleTrigger>
+                    )}
                   </div>
-                )}
-                <div className="px-3.5 py-2.5">
+                  <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden">
+                    <div className="pt-4">{deliveryFields}</div>
+                  </CollapsibleContent>
+                </Collapsible>
+              </SettingsCard>
+            )}
+          </div>
+
+          <aside className="min-w-0 space-y-3 lg:sticky lg:top-16">
+            <div id={ALERT_ID} className="empty:hidden">
+              <ActionErrorAlert state={alert} />
+            </div>
+            <SettingsCard
+              title="Resumen"
+              description={
+                customer
+                  ? `Para ${customer.name} · ${countLabel}`
+                  : `Sin cliente todavía · ${countLabel}`
+              }
+              footer={summaryHint}
+            >
+              <dl className="divide-muted divide-y text-sm">
+                {summaryRow('Subtotal', formatCurrency(totals.subtotal))}
+                {totals.lineDiscounts > 0 &&
+                  summaryRow(
+                    'Ya incluye descuentos por renglón',
+                    `−${formatCurrency(totals.lineDiscounts)}`,
+                    true,
+                  )}
+                <div className="py-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-muted-foreground">
-                      <label htmlFor="quote-global-discount">Descuento global ($)</label>
+                      <label htmlFor="quote-global-discount">Descuento</label>
                     </dt>
-                    <dd>
+                    <dd className="relative">
+                      <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm">
+                        $
+                      </span>
                       <Input
                         id="quote-global-discount"
                         {...register('globalDiscount')}
@@ -940,7 +1285,7 @@ export function QuoteForm({
                         aria-invalid={
                           Boolean(errors.globalDiscount) || totals.discountExceedsSubtotal
                         }
-                        className="h-8 w-28 text-right tabular-nums"
+                        className="h-8 w-28 pl-6 text-right tabular-nums"
                       />
                     </dd>
                   </div>
@@ -951,46 +1296,63 @@ export function QuoteForm({
                     </p>
                   )}
                 </div>
-                <div className="flex items-end justify-between gap-3 px-3.5 py-3">
-                  <dt className="text-muted-foreground">Total</dt>
+                <div className="flex items-end justify-between gap-3 py-3">
+                  <dt className="text-foreground font-semibold">Total</dt>
                   <dd className="text-foreground text-2xl font-semibold tracking-tight tabular-nums">
                     {formatCurrency(totals.total)}
                   </dd>
                 </div>
-                {confirming && payment.payMode && (
+                {confirming ? (
                   <>
-                    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                      <dt className="text-muted-foreground">Se cobra hoy</dt>
-                      <dd className="text-foreground font-semibold tabular-nums">
-                        {formatCurrency(payment.chargedNow)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                      <dt className="text-muted-foreground">Queda por cobrar</dt>
-                      <dd className="text-foreground font-semibold tabular-nums">
-                        {formatCurrency(payment.owed)}
-                      </dd>
-                    </div>
+                    {summaryRow('Entrega', deliverySummary)}
+                    {payment.payMode &&
+                      summaryRow('Se cobra hoy', formatCurrency(payment.chargedNow))}
+                    {payment.payMode &&
+                      summaryRow('Queda por cobrar', formatCurrency(payment.owed))}
+                  </>
+                ) : (
+                  <>
+                    {summaryRow('Válida hasta', validUntil ? formatDate(validUntil) : '—')}
+                    {summaryRow(
+                      'Pago propuesto',
+                      proposedPayment ? SALE_PAYMENT_METHOD_LABEL[proposedPayment] : 'Por definir',
+                      !proposedPayment,
+                    )}
+                    {summaryRow('Entrega', deliverySummary, !delivery.kind)}
                   </>
                 )}
               </dl>
-            </div>
-          </SettingsCard>
-
-          <ActionErrorAlert state={alert} />
-          <div className="flex justify-end">
-            <Button type="submit" disabled={pending || resolving}>
-              {pending ? (confirming ? 'Registrando…' : 'Guardando…') : submitLabel}
-            </Button>
-          </div>
+              {!confirming && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  <Eye className="size-3.5" strokeWidth={1.5} />
+                  Vista previa
+                </Button>
+              )}
+            </SettingsCard>
+          </aside>
         </form>
       </main>
-      {originStock && (
+
+      <BottomBar
+        total={totals.total}
+        countLabel={countLabel}
+        submitLabel={confirming ? payment.label.short : quoteLabel}
+        pending={pending || resolving}
+        busyLabel={confirming ? 'Registrando…' : 'Guardando…'}
+        busy={pending}
+      />
+
+      {originStock && warehouse && (
         <StockSheet
           open={stockOpen}
           onOpenChange={setStockOpen}
           originId={warehouseId}
-          originName={originStock.originName}
+          originName={warehouse.name}
           presentations={presentations}
           stock={stock}
           warehouses={bodegas}
@@ -1003,6 +1365,14 @@ export function QuoteForm({
             return acc;
           }, {})}
           onAdd={addFromStock}
+        />
+      )}
+      {!confirming && (
+        <QuotePreviewSheet
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+          quote={previewDocument()}
+          validUntil={validUntil}
         />
       )}
       <QuickCustomerModal
@@ -1040,6 +1410,41 @@ export function QuoteForm({
   );
 }
 
+/**
+ * Celular (por debajo de `lg`): el total y la única primaria siempre a la mano;
+ * la de la topbar se oculta. Flota sobre el contenido como un overlay
+ * (`shadow-lg`) y respeta la zona segura de abajo.
+ */
+function BottomBar({
+  total,
+  countLabel,
+  submitLabel,
+  pending,
+  busy,
+  busyLabel,
+}: {
+  total: number;
+  countLabel: string;
+  submitLabel: string;
+  pending: boolean;
+  busy: boolean;
+  busyLabel: string;
+}) {
+  return (
+    <div className="bg-card fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-2xl border py-2 pr-2 pl-4 shadow-lg lg:hidden">
+      <div className="min-w-0">
+        <p className="text-muted-foreground text-xs">Total · {countLabel}</p>
+        <p className="text-foreground truncate text-lg font-semibold tabular-nums">
+          {formatCurrency(total)}
+        </p>
+      </div>
+      <Button type="submit" form={FORM_ID} size="lg" disabled={pending}>
+        {busy ? busyLabel : submitLabel}
+      </Button>
+    </div>
+  );
+}
+
 function Topbar({
   title,
   pending,
@@ -1069,7 +1474,13 @@ function Topbar({
           <Link href={back}>Cancelar</Link>
         </Button>
         {canSubmit && (
-          <Button type="submit" form={FORM_ID} size="sm" disabled={pending}>
+          <Button
+            type="submit"
+            form={FORM_ID}
+            size="sm"
+            disabled={pending}
+            className="hidden lg:inline-flex"
+          >
             {pending ? 'Espera…' : submitLabel}
           </Button>
         )}

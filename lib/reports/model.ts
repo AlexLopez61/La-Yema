@@ -217,7 +217,7 @@ export type DashboardSummary = {
     monthTotal: number;
     monthCount: number;
     latest: DashboardSale[];
-    /** Pedidos que los vendedores mandaron desde el portal y esperan confirmación. */
+    /** Cotizaciones que el cliente aceptó (desde su link o con un vendedor) y esperan confirmación. */
     pendingOrders: number;
   } | null;
   finance: {
