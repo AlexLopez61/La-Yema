@@ -6,7 +6,11 @@
  * efectivo, otros ingresos, egresos en efectivo → efectivo esperado), caja
  * inicial propuesta y editable, efectivo contado y diferencia (coral si
  * falta); tiles informativos de transferencias y tarjeta y del último corte;
- * abajo, la lista densa de movimientos de efectivo para cuadrar. Pensado para
+ * abajo, la lista densa de movimientos de efectivo para cuadrar. Desde la
+ * 0033 el efectivo de una ruta entra al hacer cuentas con el repartidor: la
+ * línea «Rutas» suma los fondos que salen y regresan, las diferencias de las
+ * liquidaciones y los pagos de faltantes, y «En la calle» dice lo que traen
+ * los repartidores (todavía no es de la caja). Pensado para
  * cerrarse desde el celular: controles grandes y una sola primaria. Si hoy ya
  * se cerró, la misma card muestra lo acumulado para el siguiente corte.
  */
@@ -14,7 +18,16 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, CreditCard, Landmark, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import {
+  CheckCircle2,
+  CreditCard,
+  Landmark,
+  Truck,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
@@ -37,7 +50,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { closeCashDayAction } from '@/lib/cash/actions';
-import { expectedCash, type CashPreview } from '@/lib/cash/model';
+import { expectedCash, routeCashTotal, type CashPreview } from '@/lib/cash/model';
 import { roundMoney } from '@/lib/finance/money';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
@@ -61,6 +74,18 @@ export function CashCutView({ preview, canClose }: { preview: CashPreview; canCl
   const countedId = React.useId();
   const openingId = React.useId();
   const notesId = React.useId();
+
+  const routeCash = routeCashTotal(preview);
+  const routeHint = [
+    preview.routeFloats !== 0 &&
+      `fondos ${preview.routeFloats < 0 ? '−' : '+'}${formatCurrency(Math.abs(preview.routeFloats))}`,
+    preview.routeDifferences !== 0 &&
+      `${preview.routeDifferences < 0 ? 'faltantes −' : 'sobrantes +'}${formatCurrency(Math.abs(preview.routeDifferences))}`,
+    preview.debtPayments !== 0 && `pagos de faltantes +${formatCurrency(preview.debtPayments)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const onRoute = preview.onRoute.reduce((sum, r) => sum + r.amount, 0);
 
   const openingValue = Number(opening);
   const expected = expectedCash(Number.isFinite(openingValue) ? openingValue : 0, preview);
@@ -204,6 +229,14 @@ export function CashCutView({ preview, canClose }: { preview: CashPreview; canCl
                 value={preview.cashExpenses}
                 sign="−"
               />
+              {routeCash !== 0 || routeHint ? (
+                <Row
+                  label="Rutas"
+                  hint={routeHint || 'Fondos, faltantes y sobrantes de las liquidaciones'}
+                  value={Math.abs(routeCash)}
+                  sign={routeCash < 0 ? '−' : '+'}
+                />
+              ) : null}
               <div className="bg-bg-base flex items-center justify-between gap-3 px-3.5 py-3">
                 <dt className="text-text-primary font-semibold">Efectivo esperado</dt>
                 <dd className="text-text-primary text-lg font-semibold tabular-nums">
@@ -316,6 +349,27 @@ export function CashCutView({ preview, canClose }: { preview: CashPreview; canCl
             value={formatCurrency(preview.cardSales)}
             detail="Ventas y abonos con tarjeta · no entran a la caja"
           />
+          {preview.onRoute.length > 0 && (
+            <KpiTile
+              label="En la calle"
+              icon={Truck}
+              value={formatCurrency(onRoute)}
+              detail={
+                <>
+                  {preview.onRoute
+                    .map((r) => `${r.vehicle.name}${r.driver ? ` · ${r.driver}` : ''}`)
+                    .join(', ')}{' '}
+                  · entra a la caja al hacer cuentas.{' '}
+                  <Link
+                    href="/entregas?tab=liquidaciones"
+                    className="text-link focus-visible:shadow-focus rounded-sm underline underline-offset-2 outline-none"
+                  >
+                    Ver liquidaciones
+                  </Link>
+                </>
+              }
+            />
+          )}
           {preview.last ? (
             <KpiTile
               label={`Último corte · ${preview.last.folio}`}

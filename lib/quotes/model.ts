@@ -147,6 +147,8 @@ export type QuoteRow = {
   /** Lo que escribió el cliente al aceptarla desde su link. */
   orderedNotes: string | null;
   notes: string | null;
+  /** El cliente pidió factura de este pedido (0035). */
+  requiresInvoice: boolean;
   publicToken: string;
   /** Venta en la que se convirtió. */
   saleId: string | null;

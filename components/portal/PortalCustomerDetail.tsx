@@ -221,7 +221,7 @@ export function PortalCustomerDetail({
             sub={
               hasCredit
                 ? `Crédito de ${formatCurrency(c.creditLimit)} a ${c.creditDays} ${c.creditDays === 1 ? 'día' : 'días'} · disponible ${formatCurrency(available)}`
-                : 'Sin crédito: paga de contado o contra entrega'
+                : 'Sin crédito: paga de contado o al entregar'
             }
           >
             {detail.overdue > 0 && (

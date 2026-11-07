@@ -19,6 +19,16 @@ export async function requirePermission(key: PermissionKey): Promise<ActionResul
   return requireAnyPermission([key]);
 }
 
+/**
+ * Guard de lo que cualquier usuario activo hace sobre sí mismo (su foto de
+ * perfil): solo exige sesión y perfil activo.
+ */
+export async function requireSession(): Promise<ActionResult<AuthContext>> {
+  const profile = await getCurrentProfile();
+  if (!profile) return fail(SESSION_INVALID_MESSAGE);
+  return ok({ userId: profile.id, profile });
+}
+
 /** Igual que `requirePermission`, pero basta con uno de los permisos. */
 export async function requireAnyPermission(
   keys: readonly PermissionKey[],

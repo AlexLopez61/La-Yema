@@ -3,8 +3,9 @@ import 'server-only';
 /**
  * Imágenes en Storage, compartido por los módulos que guardan fotos (las
  * pruebas de entrega y las camionetas en el bucket `entregas`, los productos y
- * sus presentaciones en `productos`). Siempre se guarda la RUTA en la base y
- * se lee con URLs firmadas: los buckets son privados.
+ * sus presentaciones en `productos`, los clientes en `clientes` y los usuarios
+ * en `usuarios`). Siempre se guarda la RUTA en la base y se lee con URLs
+ * firmadas: los buckets son privados.
  */
 
 import { fail, ok, type ActionResult } from '@/lib/actionResult';
@@ -21,6 +22,17 @@ function extensionOf(type: string): string {
 }
 
 /**
+ * Por qué no sirve la imagen del FormData; null si sirve o si no vino ninguna.
+ * Sirve para revisarla antes de un paso que no se deshace (crear una cuenta).
+ */
+export function imageProblem(file: FormDataEntryValue | null): string | null {
+  if (!(file instanceof Blob) || file.size === 0) return null;
+  if (!IMAGE_TYPES.has(file.type)) return 'La imagen debe ser PNG, JPG o WebP.';
+  if (file.size > MAX_IMAGE_BYTES) return 'La imagen pesa más de 5 MB.';
+  return null;
+}
+
+/**
  * Sube una imagen del FormData al bucket y devuelve su ruta; null si no vino
  * ninguna (el campo vacío significa «no la cambies»).
  */
@@ -30,8 +42,8 @@ export async function uploadImage(
   { bucket, folder, name }: { bucket: string; folder: string; name: string },
 ): Promise<ActionResult<string | null>> {
   if (!(file instanceof Blob) || file.size === 0) return ok(null);
-  if (!IMAGE_TYPES.has(file.type)) return fail('La imagen debe ser PNG, JPG o WebP.');
-  if (file.size > MAX_IMAGE_BYTES) return fail('La imagen pesa más de 5 MB.');
+  const problem = imageProblem(file);
+  if (problem) return fail(problem);
   const path = `${folder}/${name}-${crypto.randomUUID()}.${extensionOf(file.type)}`;
   const { error } = await supabase.storage
     .from(bucket)
@@ -61,14 +73,13 @@ export async function removeImage(
 export async function signedImageUrls(
   bucket: string,
   paths: (string | null | undefined)[],
+  expiresIn = SIGNED_URL_SECONDS,
 ): Promise<Map<string, string>> {
   const unique = [...new Set(paths.filter((p): p is string => Boolean(p)))];
   const out = new Map<string, string>();
   if (unique.length === 0) return out;
   const supabase = await createClient();
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .createSignedUrls(unique, SIGNED_URL_SECONDS);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrls(unique, expiresIn);
   if (error) {
     console.error(`storage: signed urls ${bucket}`, error.message);
     return out;

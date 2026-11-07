@@ -65,6 +65,7 @@ export async function saveQuoteAction(
       global_discount: v.globalDiscount,
       ...quoteDeliveryPayload(v),
       notes: v.notes ?? null,
+      requires_invoice: v.requiresInvoice ?? null,
       lines: v.lines.map((l) => ({
         presentation_id: l.presentationId,
         qty: l.qty,

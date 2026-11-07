@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency, formatNumber, formatUnitCost } from '@/lib/i18n/formatters';
+import { materialsCost } from '@/lib/materials/model';
 import { profitOf } from '@/lib/pricing/model';
 import { createProductAction, updateProductAction } from '@/lib/products/actions';
 import {
@@ -234,13 +235,16 @@ function ProductForm({
     },
   });
 
-  // Edición: cuánto queda costando cada presentación con el costo nuevo.
+  // Edición: cuánto queda costando cada presentación con el costo nuevo (más sus materiales).
   const changedCost = product !== null && unitValue !== null && unitValue !== product.unitCost;
   const presentationCosts = (product?.presentations ?? [])
     .filter((p) => p.isActive)
     .map((p) => ({
       presentation: p,
-      next: unitValue !== null ? presentationCost(unitValue, p.factor) : p.purchasePrice,
+      next:
+        unitValue !== null
+          ? presentationCost(unitValue, p.factor, materialsCost(p.materials))
+          : p.purchasePrice,
     }));
 
   async function submit(values: FormValues) {
@@ -310,7 +314,7 @@ function ProductForm({
           icon={Package}
           alt="Foto del producto"
           label="Foto del producto"
-          hint="Opcional. Se ve en la lista, en la ficha y al capturar una nota."
+          hint="Opcional. Es la del producto base: se ve en la lista, arriba de su ficha y en Existencias. Cada presentación lleva la suya."
         />
         <Field label="Nombre" required error={errors.name?.message}>
           <Input
@@ -425,7 +429,7 @@ function ProductForm({
             icon={Boxes}
             alt="Foto de la presentación"
             label="Foto de la presentación"
-            hint="Opcional. Sin foto propia se muestra la del producto."
+            hint="Opcional. Es la de esta presentación (la caja, la reja…), aparte de la del producto."
             size="md"
           />
           <div className="grid gap-5 sm:grid-cols-2">

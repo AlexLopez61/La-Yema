@@ -50,6 +50,8 @@ export const quoteFields = {
   address: optionalText(300, 'Dirección'),
   deliveryReferences: optionalText(300, 'Referencias'),
   notes: optionalText(500, 'Observaciones'),
+  /** El cliente pide factura (0035); sin el campo, el servidor sigue lo del cliente. */
+  requiresInvoice: z.boolean().optional(),
   lines: z.array(quoteLineSchema).min(1, 'Agrega al menos una línea'),
   deliveryKind: z.preprocess(emptyToUndefined, z.enum(['mostrador', 'domicilio']).optional()),
   vehicleId: z.preprocess(emptyToUndefined, z.uuid('Elige la camioneta').optional()),

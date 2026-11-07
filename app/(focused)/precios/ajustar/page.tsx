@@ -51,6 +51,7 @@ export default async function AjustarPreciosPage({
             purchasePrice: p.purchasePrice,
             generalPrice: p.generalPrice,
             markupPct: p.markupPct,
+            materials: p.materials.map((m) => ({ cost: m.cost, qty: m.qty })),
           })),
         }
       }

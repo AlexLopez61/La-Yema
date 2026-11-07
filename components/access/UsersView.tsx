@@ -29,8 +29,8 @@ import {
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { SelectedStripe } from '@/components/shared/SelectedStripe';
 import { TableToolbar } from '@/components/shared/TableToolbar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
-import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import type { UserRow } from '@/lib/access/queries';
@@ -260,7 +260,7 @@ export function UsersView({
                   >
                     {isSelected && <SelectedStripe />}
                     <span className="flex h-10 min-w-0 items-center gap-3">
-                      <Avatar name={u.fullName} size={32} />
+                      <UserAvatar user={u} size={32} />
                       <span className="min-w-0">
                         <span className="text-text-primary block truncate text-sm font-semibold">
                           {u.fullName}

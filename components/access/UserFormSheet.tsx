@@ -2,9 +2,9 @@
 
 /**
  * M6 · Alta y edición de usuario en drawer: `Sheet sm:max-w-md`, header
- * fijo, body de `FormCard`s (Datos · Acceso · Reparto) y footer fijo [Cancelar]
- * [Crear usuario | Guardar cambios]. react-hook-form + Zod; el body se monta
- * keyed por usuario para resetear sin `useEffect`.
+ * fijo, body de `FormCard`s (Datos con la foto de perfil · Acceso · Reparto) y
+ * footer fijo [Cancelar] [Crear usuario | Guardar cambios]. react-hook-form +
+ * Zod; el body se monta keyed por usuario para resetear sin `useEffect`.
  */
 
 import * as React from 'react';
@@ -14,9 +14,12 @@ import { z } from 'zod';
 import { KeyRound, Truck, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { PROFILE_PHOTO_OPTIONS } from '@/components/access/ProfilePhotoModal';
 import type { RoleOption } from '@/components/access/UsersView';
+import { useUserPhoto } from '@/components/providers/UserPhotosProvider';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { CONTROL_CLASS, Field, FormCard, SELECT_CLASS } from '@/components/shared/FormPrimitives';
+import { ImageField, useImageField } from '@/components/shared/ImageField';
 import { PasswordField } from '@/components/shared/PasswordField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -86,7 +89,7 @@ export function UserFormSheet({
           </SheetTitle>
           <SheetDescription>
             {isEdit
-              ? 'Cambia el nombre, el rol o el almacén. El correo no se modifica desde aquí.'
+              ? 'Cambia la foto, el nombre, el rol o el almacén. El correo no se modifica desde aquí.'
               : 'La cuenta queda activa de inmediato con la contraseña inicial que definas.'}
           </SheetDescription>
         </SheetHeader>
@@ -133,6 +136,7 @@ function UserForm({
 }) {
   const isEdit = user !== null;
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
+  const image = useImageField(useUserPhoto(user?.id) ?? null, PROFILE_PHOTO_OPTIONS);
 
   const schema = React.useMemo(
     () =>
@@ -172,25 +176,25 @@ function UserForm({
   });
 
   async function submit(values: FormValues) {
+    if (image.compressing) return;
     onPending(true);
     setAlert({ status: 'success' });
-    let res: ActionResult<{ id: string }>;
+
+    const formData = new FormData();
+    formData.set('fullName', values.fullName);
+    formData.set('roleId', values.roleId);
+    formData.set('defaultWarehouseId', values.defaultWarehouseId);
+    image.appendTo(formData);
+
+    let res: ActionResult<{ id: string; photoError: string | null }>;
     if (isEdit) {
-      const r = await updateUserAction({
-        id: user.id,
-        fullName: values.fullName,
-        roleId: values.roleId,
-        defaultWarehouseId: values.defaultWarehouseId || null,
-      });
-      res = r.ok ? { ok: true, data: { id: user.id } } : r;
+      formData.set('id', user.id);
+      const r = await updateUserAction(formData);
+      res = r.ok ? { ok: true, data: { id: user.id, photoError: r.data.photoError } } : r;
     } else {
-      res = await createUserAction({
-        fullName: values.fullName,
-        email: values.email,
-        roleId: values.roleId,
-        password: values.password,
-        defaultWarehouseId: values.defaultWarehouseId || null,
-      });
+      formData.set('email', values.email);
+      formData.set('password', values.password);
+      res = await createUserAction(formData);
     }
     onPending(false);
 
@@ -203,6 +207,8 @@ function UserForm({
     }
 
     toast.success(isEdit ? 'Usuario actualizado' : `Cuenta creada para ${values.fullName}`);
+    // Los datos ya se guardaron: la foto se vuelve a intentar desde «Editar».
+    if (res.data.photoError) toast.error(`La foto no se guardó: ${res.data.photoError}`);
     onSaved(res.data.id);
   }
 
@@ -214,6 +220,15 @@ function UserForm({
       noValidate
     >
       <FormCard icon={UserRound} title="Datos" hint="Cómo aparece en el sistema">
+        <ImageField
+          field={image}
+          icon={UserRound}
+          alt="Foto de perfil"
+          label="Foto de perfil"
+          hint="Opcional. Se ve en el menú, en Usuarios, en la actividad y en lo que registra."
+          size="md"
+          round
+        />
         <Field label="Nombre completo" required error={errors.fullName?.message}>
           <Input
             {...register('fullName')}

@@ -7,6 +7,8 @@
  */
 
 import { formatCurrency, isoDateEnMexico } from '@/lib/i18n/formatters';
+import type { OrderInvoiceStatus } from '@/lib/invoices/model';
+import { CANCEL_REASON_LABEL, isCancelReason } from '@/lib/invoices/sat';
 import {
   LOST_REASON_LABEL,
   SALE_PAYMENT_METHOD_LABEL,
@@ -118,7 +120,13 @@ export type OrderRow = {
   orderedAt: string | null;
   orderedSource: OrderedSource | null;
   /** Quien levantó la cotización o, sin ella, registró la venta. */
+  createdBy: string | null;
   createdByName: string | null;
+  /** El cliente pidió factura (de la venta o, sin ella, de la cotización; 0035). */
+  requiresInvoice: boolean;
+  /** Solo con venta: por facturar, facturada o por corregir. */
+  invoiceStatus: OrderInvoiceStatus | null;
+  invoiceId: string | null;
 };
 
 /** Huella de lo que cambia al registrar algo: la ficha se vuelve a cargar si cambia. */
@@ -132,6 +140,9 @@ export function orderSignature(o: OrderRow): string {
     o.delivery.status,
     o.delivery.date,
     o.updatedAt,
+    o.requiresInvoice,
+    o.invoiceStatus,
+    o.invoiceId,
   ].join('|');
 }
 
@@ -272,6 +283,13 @@ export function deliveryPill(o: OrderRow, today: string): OrderPill | null {
   }
   if (status === 'en_camino') return { label: 'En ruta', tone: 'info' };
   if (status === 'no_entregada') return { label: 'No entregada', tone: 'warning' };
+  // Sin repartidor todavía (0034): la oficina lo asigna en Entregas › Por asignar.
+  if (kind === 'domicilio' && !o.delivery.vehicleName) {
+    return {
+      label: date ? `Por asignar ${shortDate(date)}` : 'Por asignar',
+      tone: date && date <= today ? 'warning' : 'info',
+    };
+  }
   if (date && date < today) return { label: `Atrasada ${shortDate(date)}`, tone: 'danger' };
   if (date === today) return { label: 'Sale hoy', tone: 'info' };
   return { label: date ? `Programada ${shortDate(date)}` : 'Por entregar', tone: 'neutral' };
@@ -289,7 +307,16 @@ export function paymentPill(o: OrderRow): OrderPill | null {
     };
   }
   if (o.sale.pendingPayment) {
-    return { label: pendingPaymentLabel(o.delivery.kind ?? 'mostrador'), tone: 'warning' };
+    const kind = o.delivery.kind ?? 'mostrador';
+    // A domicilio es lo normal (lo cobra el repartidor): gris hasta que se
+    // entrega sin cobrarse; el pago pendiente de mostrador de antes, en rojo.
+    if (kind === 'domicilio' && o.delivery.status === 'entregada') {
+      return { label: 'No pagó al entregar', tone: 'warning' };
+    }
+    return {
+      label: pendingPaymentLabel(kind),
+      tone: kind === 'domicilio' ? 'neutral' : 'warning',
+    };
   }
   if (o.paidAmount > 0) return { label: 'Parcial', tone: 'info' };
   return { label: 'Por cobrar', tone: 'neutral' };
@@ -438,7 +465,7 @@ const text = (value: unknown) => (typeof value === 'string' && value ? value : n
 /** Título, detalle y tipo de cada evento de `order_timeline`. */
 export function describeEvent(
   e: TimelineEvent,
-  /** Folio de la venta contra entrega: en la bitácora llega como `credito`. */
+  /** Folio de la venta que se cobra al entregar: en la bitácora llega como `credito`. */
   onDeliveryFolio: string | null = null,
 ): {
   title: string;
@@ -497,7 +524,7 @@ export function describeEvent(
           [
             money(m.total),
             onDelivery
-              ? 'contra entrega'
+              ? 'se cobra al entregar'
               : method && method in SALE_PAYMENT_METHOD_LABEL
                 ? SALE_PAYMENT_METHOD_LABEL[method].toLowerCase()
                 : null,
@@ -564,6 +591,49 @@ export function describeEvent(
       };
     case 'entrega.modificada':
       return { title: 'Entrega modificada', detail: text(m.vehicle), kind: 'delivery' };
+    case 'entrega.asignada':
+      return {
+        title: `Repartidor asignado: ${text(m.driver) ?? text(m.vehicle) ?? ''}`,
+        detail:
+          [
+            text(m.driver) ? text(m.vehicle) : null,
+            text(m.delivery_date) ? `para el ${shortDate(String(m.delivery_date))}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || null,
+        kind: 'delivery',
+      };
+    case 'entrega.desasignada':
+      return { title: 'Regresó a Por asignar', detail: null, kind: 'delivery' };
+    case 'venta.factura_pedida':
+      return { title: 'Pidió factura', detail: null, kind: 'sale' };
+    case 'venta.factura_quitada':
+      return { title: 'Ya no pide factura', detail: null, kind: 'sale' };
+    case 'venta.facturada': {
+      const others = Number(m.sales) - 1;
+      return {
+        title: `Factura ${text(m.invoice) ?? ''} registrada`,
+        detail:
+          [
+            money(m.invoice_total),
+            others > 0 ? `con ${others} ${others === 1 ? 'pedido más' : 'pedidos más'}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || null,
+        kind: 'sale',
+      };
+    }
+    case 'venta.factura_cancelada': {
+      const reason = text(m.cancel_reason);
+      return {
+        title: `Factura ${text(m.invoice) ?? ''} cancelada`,
+        detail:
+          [isCancelReason(reason) ? CANCEL_REASON_LABEL[reason] : null, text(m.notes)]
+            .filter(Boolean)
+            .join(' · ') || null,
+        kind: 'problem',
+      };
+    }
     default:
       return {
         title: e.action.replace(/[._]/g, ' '),

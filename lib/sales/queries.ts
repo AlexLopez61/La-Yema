@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { invoiceLabel, toPaymentMethodCode, type SaleInvoice } from '@/lib/invoices/model';
 import {
   isReceivableStatus,
   SALES_LIMIT,
@@ -15,7 +16,7 @@ import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 export type { CustomerCredit, SaleRow } from '@/lib/sales/model';
 
 const SALE_SELECT =
-  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, pending_payment, quote_id, notes, delivery_kind, delivery_status, delivery_date, delivery_address, delivery_references, delivery_location, delivered_at, cancelled_at, cancel_reason, created_at, customers ( id, name, contact_name, phone, credit_days ), warehouses!sales_warehouse_id_fkey ( id, name ), vehicle:warehouses!sales_vehicle_id_fkey ( id, name ), deliverer:profiles!sales_delivered_by_fkey ( full_name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, voided_at, void_reason, cash_closing_id, profiles!payments_user_id_fkey ( id, full_name ) ), sale_installments ( seq, due_date, amount )' as const;
+  'id, folio, date, status, payment_method, payment_status, global_discount, subtotal, total, paid_amount, due_date, pending_payment, quote_id, notes, delivery_kind, delivery_status, delivery_date, delivery_address, delivery_references, delivery_location, delivered_at, cancelled_at, cancel_reason, created_at, requires_invoice, invoice_id, invoice:invoices!sales_invoice_id_fkey ( id, fiscal_uuid, series, number, issued_on, total, payment_method, pdf_path, xml_path ), invoice_sales ( invoice_id, amount ), customers ( id, name, contact_name, phone, credit_days, rfc, tax_name, tax_regime, tax_postal_code, cfdi_use, always_invoice ), warehouses!sales_warehouse_id_fkey ( id, name ), vehicle:warehouses!sales_vehicle_id_fkey ( id, name ), deliverer:profiles!sales_delivered_by_fkey ( full_name ), zones ( id, name ), quotes!sales_quote_id_fkey ( id, folio ), profiles!sales_user_id_fkey ( id, full_name ), sale_lines ( id, qty, factor, unit_price, price_source, line_discount_pct, subtotal, sort_order, products ( id, name, base_unit ), product_presentations ( id, name ) ), payments ( id, kind, date, amount, method, notes, created_at, voided_at, void_reason, cash_closing_id, profiles!payments_user_id_fkey ( id, full_name ) ), sale_installments ( seq, due_date, amount )' as const;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -24,6 +25,23 @@ function saleShape(supabase: Supabase) {
   return supabase.from('sales').select(SALE_SELECT);
 }
 type SaleRecord = NonNullable<Awaited<ReturnType<typeof saleShape>>['data']>[number];
+
+function toSaleInvoice(s: SaleRecord): SaleInvoice | null {
+  const inv = s.invoice;
+  if (!inv) return null;
+  const link = (s.invoice_sales ?? []).find((x) => x.invoice_id === inv.id);
+  return {
+    id: inv.id,
+    label: invoiceLabel({ series: inv.series, number: inv.number, fiscalUuid: inv.fiscal_uuid }),
+    fiscalUuid: inv.fiscal_uuid,
+    issuedOn: inv.issued_on,
+    total: Number(inv.total),
+    paymentMethod: toPaymentMethodCode(inv.payment_method),
+    hasPdf: Boolean(inv.pdf_path),
+    hasXml: Boolean(inv.xml_path),
+    amount: link ? Number(link.amount) : null,
+  };
+}
 
 function toSaleRow(s: SaleRecord): SaleRow {
   const total = Number(s.total);
@@ -41,7 +59,17 @@ function toSaleRow(s: SaleRecord): SaleRow {
       contactName: s.customers.contact_name,
       phone: s.customers.phone,
       creditDays: s.customers.credit_days,
+      tax: {
+        rfc: s.customers.rfc,
+        taxName: s.customers.tax_name,
+        taxRegime: s.customers.tax_regime,
+        taxPostalCode: s.customers.tax_postal_code,
+        cfdiUse: s.customers.cfdi_use,
+        alwaysInvoice: s.customers.always_invoice,
+      },
     },
+    requiresInvoice: s.requires_invoice,
+    invoice: toSaleInvoice(s),
     warehouse: { id: s.warehouses.id, name: s.warehouses.name },
     delivery: {
       kind: s.delivery_kind,
@@ -184,6 +212,34 @@ export async function listCreditSales(today: string): Promise<SaleRow[]> {
     .or(`payment_status.neq.pagado,date.gte.${sinceIso}`)
     .order('due_date', { ascending: true })
     .limit(SALES_LIMIT);
+  if (error) throw new Error(`sales: ${error.message}`);
+  return (data ?? []).map(toSaleRow);
+}
+
+/**
+ * Pedidos por facturar (0035): vigentes, con «requiere factura» y sin factura
+ * vigente. Los más viejos primero: la factura de un mes se hace en ese mes.
+ */
+export async function listSalesToInvoice(): Promise<SaleRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('sales')
+    .select(SALE_SELECT)
+    .eq('requires_invoice', true)
+    .eq('status', 'activa')
+    .is('invoice_id', null)
+    .order('date', { ascending: true })
+    .order('created_at', { ascending: true })
+    .limit(SALES_LIMIT);
+  if (error) throw new Error(`sales: ${error.message}`);
+  return (data ?? []).map(toSaleRow);
+}
+
+/** Ventas por id, para la ficha de una factura (sus pedidos con líneas y pagos). */
+export async function listSalesByIds(ids: string[]): Promise<SaleRow[]> {
+  if (ids.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('sales').select(SALE_SELECT).in('id', ids);
   if (error) throw new Error(`sales: ${error.message}`);
   return (data ?? []).map(toSaleRow);
 }

@@ -219,17 +219,19 @@ function deliveryPayload(v: {
   saveAddressLabel?: string | null;
 }) {
   if (v.deliveryKind !== 'domicilio') return { delivery_kind: 'mostrador' };
+  // Sin camioneta la venta queda por asignar (0034); al editar, se conserva la que tenía.
+  const vehicle = v.vehicleId ? { vehicle_id: v.vehicleId } : {};
   if (v.deliveryAddressId) {
     return {
       delivery_kind: 'domicilio',
-      vehicle_id: v.vehicleId ?? null,
+      ...vehicle,
       delivery_date: v.deliveryDate ?? null,
       delivery_address_id: v.deliveryAddressId,
     };
   }
   return {
     delivery_kind: 'domicilio',
-    vehicle_id: v.vehicleId ?? null,
+    ...vehicle,
     delivery_date: v.deliveryDate ?? null,
     delivery_address: v.deliveryAddress ?? null,
     delivery_references: v.deliveryReferences ?? null,
@@ -306,6 +308,7 @@ export async function confirmNoteAction(
       global_discount: v.globalDiscount,
       ...quoteDeliveryPayload(v),
       notes: v.notes ?? null,
+      requires_invoice: v.requiresInvoice ?? null,
       lines: v.lines.map((l) => ({
         presentation_id: l.presentationId,
         qty: l.qty,

@@ -3,15 +3,20 @@
 /**
  * M3 · Ficha de producto en panel, como la ficha de una tienda (pedido de
  * Alex, 09/10/2026: «tipo market, con foto del producto y sus presentaciones,
- * todo claro»). Arriba, la foto grande de la presentación elegida (o la del
- * producto) junto al nombre, el precio de lista grande con su costo y su
- * ganancia, y cuánto hay. Debajo, las presentaciones como tarjetas con foto
- * para elegir (como el tamaño en una tienda): nombre, contenido, precio,
- * ganancia (en pesos y en %, con el % fijado de la presentación cuando lo
- * tiene, 0026) y para cuántas alcanza; la elegida se marca en tinta y sus
- * acciones quedan a la vista (Editar · Hacer predeterminada · Desactivar ·
+ * todo claro»). Arriba, la foto del producto base junto al nombre, el precio
+ * de lista grande de la presentación elegida con su costo y su ganancia, y
+ * cuánto hay. Debajo, las presentaciones como tarjetas con SU foto para elegir
+ * (como el tamaño en una tienda): nombre, contenido, precio, ganancia (en
+ * pesos y en %, con el % fijado de la presentación cuando lo tiene, 0026) y
+ * para cuántas alcanza; la elegida se marca en tinta y sus acciones quedan a
+ * la vista (Editar · Agregar foto · Hacer predeterminada · Desactivar ·
  * Eliminar), sin menú escondido. Al final, Costo (por unidad, 0025, con el
  * aviso cuando los precios no lo han seguido), Datos y Observaciones.
+ *
+ * Cada foto es de quien es (Alex, 03/11/2026): el producto base tiene la suya
+ * y cada presentación la suya. Elegir otra presentación no cambia la foto de
+ * arriba, y una presentación sin foto se ve sin foto, nunca con la del
+ * producto.
  *
  * Primaria «Editar | ⌄» con `productos.editar` (Nueva presentación detrás del
  * chevron); «Ajustar precios» con `precios.editar`; «Ver movimientos» y la
@@ -26,6 +31,7 @@ import Link from 'next/link';
 import {
   ArrowLeftRight,
   ArrowRight,
+  Boxes,
   Camera,
   Egg,
   PackageCheck,
@@ -51,7 +57,9 @@ import {
 import { PanelField } from '@/components/shared/PanelField';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { roundMoney } from '@/lib/finance/money';
 import { formatCurrency, formatDate, formatNumber, formatUnitCost } from '@/lib/i18n/formatters';
+import { materialsCost } from '@/lib/materials/model';
 import {
   COST_SOURCE_LABEL,
   pendingUnitChange,
@@ -68,7 +76,6 @@ import {
   defaultPresentation,
   markupOf,
   markupPrice,
-  presentationImage,
   unitLabel,
   type PresentationRow,
   type PresentationUsage,
@@ -140,7 +147,6 @@ export function ProductDetailPanel({
   const adjustHref = `/precios/ajustar?producto=${product.id}` as Route;
   const movementsHref = `/inventario?tab=movimientos&producto=${product.id}` as Route;
   const stockHref = `/inventario?tab=existencias&ver=${product.id}` as Route;
-  const photo = sel ? presentationImage(product, sel) : product.imageUrl;
   const lowStock = stockTotal !== null && product.minStock > 0 && stockTotal <= product.minStock;
 
   const menu: React.ReactNode[] = [];
@@ -269,6 +275,9 @@ export function ProductDetailPanel({
     selTarget !== null && sel !== undefined && Math.abs(selTarget - sel.generalPrice) > 0.05;
   const selPacks =
     sel && stockTotal !== null ? Math.floor(Math.max(stockTotal, 0) / sel.factor) : 0;
+  // Lo que suman sus materiales (0031), al centavo: el resto del costo es el producto.
+  const selMaterials =
+    sel && sel.materials.length > 0 ? roundMoney(materialsCost(sel.materials)) : null;
 
   return (
     <DetailPanelFrame
@@ -288,17 +297,23 @@ export function ProductDetailPanel({
         />
       }
     >
-      {/* --- Hero tipo tienda: foto grande + nombre, precio y existencia ----- */}
+      {/* --- Hero tipo tienda: foto del producto + nombre, precio y existencia - */}
       <PanelHero className="overflow-hidden">
         <div className="grid @xl/detail:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="bg-muted relative aspect-[4/3] @xl/detail:aspect-auto @xl/detail:min-h-64">
-            {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={photo}
-                alt={sel ? `Foto de ${product.name} · ${sel.name}` : `Foto de ${product.name}`}
-                className="absolute inset-0 size-full object-cover"
-              />
+            {product.imageUrl ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={product.imageUrl}
+                  alt={`Foto de ${product.name}`}
+                  className="absolute inset-0 size-full object-cover"
+                />
+                {/* Que no se confunda con la de la presentación elegida. */}
+                <span className="bg-card text-soft-foreground absolute top-3 left-3 rounded-full px-2 py-0.5 text-[11px]">
+                  Foto del producto
+                </span>
+              </>
             ) : (
               <div className="text-muted-foreground absolute inset-0 flex flex-col items-center justify-center gap-3">
                 <Egg className="size-10" strokeWidth={1.25} aria-hidden />
@@ -354,6 +369,12 @@ export function ProductDetailPanel({
                     </>
                   )}
                 </p>
+                {sel.materials.length > 0 && selMaterials !== null && (
+                  <p className="text-muted-foreground text-xs tabular-nums">
+                    {product.name} {formatCurrency(sel.purchasePrice - selMaterials)} + materiales{' '}
+                    {formatCurrency(selMaterials)}: {joinWithAnd(sel.materials.map((m) => m.name))}
+                  </p>
+                )}
                 {sel.markupPct !== null && (
                   <p className="text-muted-foreground text-xs tabular-nums">
                     Ganancia fijada: {formatNumber(sel.markupPct)} % sobre el costo
@@ -458,6 +479,18 @@ export function ProductDetailPanel({
               <Pencil className="size-3.5" strokeWidth={1.5} />
               Editar
             </Button>
+            {!sel.imageUrl && (
+              // El modal de la presentación abre con su foto hasta arriba.
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onEditPresentation(sel)}
+                disabled={rowBusy === sel.id}
+              >
+                <Camera className="size-3.5" strokeWidth={1.5} />
+                Agregar foto
+              </Button>
+            )}
             {!sel.isDefault && (
               <>
                 <Button
@@ -526,7 +559,8 @@ export function ProductDetailPanel({
           )}
         </p>
         <p className="text-muted-foreground mt-0.5 text-xs">
-          Cada presentación lo multiplica por lo que trae; las compras lo actualizan.
+          Cada presentación lo multiplica por lo que trae y le suma sus materiales (botella,
+          etiqueta, cartón…); las compras lo actualizan.
         </p>
         {canAdjustPrices && pendingCosts.length > 0 && (
           <div
@@ -595,8 +629,9 @@ export function ProductDetailPanel({
 
 /**
  * Tarjeta de una presentación, como el tamaño de un producto en una tienda:
- * foto, nombre, contenido, precio de lista, ganancia y para cuántas alcanza.
- * La elegida se marca en tinta; la predeterminada lleva estrella.
+ * su foto (sin ella, «Sin foto»: nunca la del producto), nombre, contenido,
+ * precio de lista, ganancia y para cuántas alcanza. La elegida se marca en
+ * tinta; la predeterminada lleva estrella.
  */
 function PresentationCard({
   product,
@@ -611,7 +646,6 @@ function PresentationCard({
   stockTotal: number | null;
   onSelect: () => void;
 }) {
-  const image = presentationImage(product, p);
   const profit = profitOf(p.generalPrice, p.purchasePrice);
   const pct = markupOf(p.generalPrice, p.purchasePrice);
   const packs = stockTotal === null ? null : Math.floor(Math.max(stockTotal, 0) / p.factor);
@@ -629,12 +663,13 @@ function PresentationCard({
       )}
     >
       <span className="bg-muted relative block aspect-[4/3] w-full">
-        {image ? (
+        {p.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+          <img src={p.imageUrl} alt="" className="absolute inset-0 size-full object-cover" />
         ) : (
-          <span className="text-muted-foreground absolute inset-0 grid place-items-center">
-            <Egg className="size-7" strokeWidth={1.25} aria-hidden />
+          <span className="text-muted-foreground absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-xs">
+            <Boxes className="size-7" strokeWidth={1.25} aria-hidden />
+            Sin foto
           </span>
         )}
         {(p.isDefault || !p.isActive) && (

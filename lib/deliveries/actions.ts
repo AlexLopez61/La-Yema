@@ -17,20 +17,31 @@ import {
   completeDeliverySchema,
   deliverySettingsSchema,
   deliveryStatusSchema,
+  assignDeliveriesSchema,
+  driverDebtPaymentSchema,
   rescheduleDeliverySchema,
   routeDriverSchema,
+  routeExpenseSchema,
+  routeFloatSchema,
   routeKeySchema,
   routeOrderSchema,
   settleRouteSchema,
   vehicleSchema,
+  voidDebtPaymentSchema,
+  voidRouteExpenseSchema,
   type CollectPaymentInput,
+  type AssignDeliveriesInput,
   type DeliverySettingsInput,
   type DeliveryStatusInput,
+  type DriverDebtPaymentInput,
   type RescheduleDeliveryInput,
   type RouteDriverInput,
+  type RouteFloatInput,
   type RouteKeyInput,
   type RouteOrderInput,
   type SettleRouteInput,
+  type VoidDebtPaymentInput,
+  type VoidRouteExpenseInput,
 } from '@/lib/deliveries/schemas';
 import { formatCurrency } from '@/lib/i18n/formatters';
 import { createClient } from '@/lib/supabase/server';
@@ -45,7 +56,9 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 function revalidateDeliveries(money = false) {
   const paths = ['/entregas', '/pedidos', '/ventas'];
-  if (money) paths.push('/cuentas-por-cobrar', '/caja', '/ingresos-egresos', '/clientes');
+  if (money) {
+    paths.push('/cuentas-por-cobrar', '/caja', '/ingresos-egresos', '/clientes', '/actividad');
+  }
   for (const path of paths) revalidatePath(path);
 }
 
@@ -294,9 +307,21 @@ export async function finishRouteAction(input: RouteKeyInput): Promise<ActionRes
   return ok(null);
 }
 
-export async function settleRouteAction(
-  input: SettleRouteInput,
-): Promise<ActionResult<{ expected: number; counted: number; difference: number }>> {
+/**
+ * Hacer cuentas: esperado = fondo + cobrado en efectivo − gastos. Si no cuadra
+ * el motivo es obligatorio y un faltante queda a cargo del conductor. Antes de
+ * que un corte la tome, la misma acción corrige la liquidación.
+ */
+export async function settleRouteAction(input: SettleRouteInput): Promise<
+  ActionResult<{
+    expected: number;
+    counted: number;
+    difference: number;
+    debt: number;
+    driver: string | null;
+    corrected: boolean;
+  }>
+> {
   const auth = await requirePermission('entregas.despachar');
   if (!auth.ok) return auth;
   const parsed = settleRouteSchema.safeParse(input);
@@ -312,17 +337,225 @@ export async function settleRouteAction(
   });
   if (error) {
     const message = rpcErrorMessage(error);
-    return error.message === 'invalid_counted_cash'
-      ? fail(message, { counted: message })
-      : fail(message);
+    if (error.message === 'invalid_counted_cash') return fail(message, { counted: message });
+    if (error.message === 'settle_reason_required' || error.message === 'invalid_notes') {
+      return fail(message, { notes: message });
+    }
+    return fail(message);
   }
-  const r = (data ?? {}) as { expected?: number; counted?: number; difference?: number };
-  revalidateDeliveries();
+  const r = (data ?? {}) as {
+    expected?: number;
+    counted?: number;
+    difference?: number;
+    debt?: number;
+    driver?: string | null;
+    corrected?: boolean;
+  };
+  revalidateDeliveries(true);
   return ok({
     expected: Number(r.expected ?? 0),
     counted: Number(r.counted ?? 0),
     difference: Number(r.difference ?? 0),
+    debt: Number(r.debt ?? 0),
+    driver: r.driver ?? null,
+    corrected: r.corrected === true,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Por asignar (0034)
+// ---------------------------------------------------------------------------
+
+/**
+ * Asigna pedidos a una camioneta (su repartidor del día) o los regresa al
+ * buzón (`vehicleId: null`); con `date`, también les cambia el día.
+ */
+export async function assignDeliveriesAction(
+  input: AssignDeliveriesInput,
+): Promise<ActionResult<{ assigned: number; vehicle: string | null; driver: string | null }>> {
+  const auth = await requirePermission('entregas.despachar');
+  if (!auth.ok) return auth;
+  const parsed = assignDeliveriesSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('assign_deliveries', {
+    p_sale_ids: v.saleIds,
+    // La RPC acepta null (de regreso al buzón); los tipos generados no lo reflejan.
+    p_vehicle: v.vehicleId as string,
+    p_date: v.date,
+  });
+  if (error) {
+    const folio = error.details ? ` (${error.details})` : '';
+    if (error.message === 'route_finished') {
+      return fail(
+        `Esa camioneta ya terminó su ruta de ese día${folio}: elige otra o cambia el día.`,
+      );
+    }
+    if (error.message === 'delivery_not_assignable') {
+      return fail(`Un pedido ya salió o no se entregó${folio}: muévelo desde el Tablero.`);
+    }
+    return fail(rpcErrorMessage(error));
+  }
+  const r = (data ?? {}) as { assigned?: number; vehicle?: string | null; driver?: string | null };
+  revalidateDeliveries();
+  return ok({
+    assigned: Number(r.assigned ?? 0),
+    vehicle: r.vehicle ?? null,
+    driver: r.driver ?? null,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// El dinero del repartidor: fondo, gastos y adeudos (0033)
+// ---------------------------------------------------------------------------
+
+/** Fondo de cambio de una ruta de hoy en adelante (0 = quitarlo). */
+export async function setRouteFloatAction(input: RouteFloatInput): Promise<ActionResult<null>> {
+  const auth = await requirePermission('entregas.despachar');
+  if (!auth.ok) return auth;
+  const parsed = routeFloatSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('set_route_float', {
+    p_date: v.date,
+    p_vehicle: v.vehicleId,
+    p_amount: v.amount,
+  });
+  if (error) {
+    const message = rpcErrorMessage(error);
+    return error.message === 'invalid_amount' ? fail(message, { amount: message }) : fail(message);
+  }
+  revalidateDeliveries(true);
+  return ok(null);
+}
+
+/**
+ * Gasto pagado con lo cobrado en la ruta. FormData: `date`, `vehicleId`,
+ * `amount`, `kind`, `notes` y la foto del ticket en `receipt` (obligatoria).
+ */
+export async function registerRouteExpenseAction(
+  formData: FormData,
+): Promise<ActionResult<{ id: string }>> {
+  const auth = await requirePermission('entregas.cobrar');
+  if (!auth.ok) return auth;
+  const parsed = routeExpenseSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+  const file = formData.get('receipt');
+  if (!(file instanceof Blob) || file.size === 0) {
+    return fail(INVALID_DATA_MESSAGE, { receipt: 'Toma la foto del ticket' });
+  }
+
+  const supabase = await createClient();
+  const receipt = await uploadImage(supabase, file, `gastos/${v.vehicleId}/${v.date}`, 'ticket');
+  if (!receipt.ok) return fail(receipt.error, { receipt: receipt.error });
+
+  const { data, error } = await supabase.rpc('register_route_expense', {
+    p_date: v.date,
+    p_vehicle: v.vehicleId,
+    payload: {
+      amount: v.amount,
+      kind: v.kind,
+      notes: v.notes ?? null,
+      receipt_path: receipt.data,
+    },
+  });
+  if (error) {
+    // El ticket no sirve sin su gasto.
+    if (receipt.data) await supabase.storage.from(DELIVERY_BUCKET).remove([receipt.data]);
+    const message = rpcErrorMessage(error);
+    if (error.message === 'invalid_amount') return fail(message, { amount: message });
+    if (error.message === 'expense_notes_required' || error.message === 'invalid_notes') {
+      return fail(message, { notes: message });
+    }
+    return fail(message);
+  }
+  revalidateDeliveries(true);
+  return ok({ id: String((data as { id?: string } | null)?.id ?? '') });
+}
+
+/** Quita un gasto capturado por error (con motivo) mientras la ruta no se liquide. */
+export async function voidRouteExpenseAction(
+  input: VoidRouteExpenseInput,
+): Promise<ActionResult<null>> {
+  const auth = await requireAnyPermission(['entregas.cobrar', 'entregas.despachar']);
+  if (!auth.ok) return auth;
+  const parsed = voidRouteExpenseSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('void_route_expense', {
+    p_expense: parsed.data.expenseId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    const message = rpcErrorMessage(error);
+    return error.message === 'void_reason_required'
+      ? fail(message, { reason: message })
+      : fail(message);
+  }
+  revalidateDeliveries(true);
+  return ok(null);
+}
+
+/** Pago de lo que debe un repartidor: efectivo (entra a la caja), nómina o se le perdona. */
+export async function registerDriverDebtPaymentAction(
+  input: DriverDebtPaymentInput,
+): Promise<ActionResult<{ balance: number }>> {
+  const auth = await requirePermission('entregas.despachar');
+  if (!auth.ok) return auth;
+  const parsed = driverDebtPaymentSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('register_driver_debt_payment', {
+    p_driver: v.driverId,
+    p_amount: v.amount,
+    p_method: v.method,
+    p_notes: v.notes ?? undefined,
+  });
+  if (error) {
+    if (error.message === 'payment_exceeds_balance') {
+      const message = `No puede pagar más de lo que debe (${formatCurrency(Number(error.details ?? 0))}).`;
+      return fail(message, { amount: message });
+    }
+    const message = rpcErrorMessage(error);
+    if (error.message === 'debt_reason_required' || error.message === 'invalid_notes') {
+      return fail(message, { notes: message });
+    }
+    return fail(message);
+  }
+  revalidateDeliveries(true);
+  return ok({ balance: Number((data as { balance?: number } | null)?.balance ?? 0) });
+}
+
+/** Quita un pago de adeudo capturado por error, mientras no esté en un corte. */
+export async function voidDriverDebtPaymentAction(
+  input: VoidDebtPaymentInput,
+): Promise<ActionResult<null>> {
+  const auth = await requirePermission('entregas.despachar');
+  if (!auth.ok) return auth;
+  const parsed = voidDebtPaymentSchema.safeParse(input);
+  if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('void_driver_debt_payment', {
+    p_id: parsed.data.id,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    const message = rpcErrorMessage(error);
+    return error.message === 'void_reason_required'
+      ? fail(message, { reason: message })
+      : fail(message);
+  }
+  revalidateDeliveries(true);
+  return ok(null);
 }
 
 // ---------------------------------------------------------------------------

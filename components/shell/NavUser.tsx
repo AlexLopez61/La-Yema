@@ -4,8 +4,9 @@ import * as React from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { useTheme } from 'next-themes';
-import { LogOut, Monitor, Moon, MoreVertical, Sun, User as UserIcon } from 'lucide-react';
+import { Camera, LogOut, Monitor, Moon, MoreVertical, Sun, User as UserIcon } from 'lucide-react';
 
+import { ProfilePhotoModal } from '@/components/access/ProfilePhotoModal';
 import { Avatar } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -26,6 +27,8 @@ import {
 } from '@/components/ui/sidebar';
 
 export type NavUserProfile = {
+  /** Con id, el menú ofrece cambiar la foto de perfil. */
+  id?: string;
   name: string | null;
   email: string;
   /** Etiqueta legible del rol («Administrador», «Empleado»). */
@@ -40,8 +43,9 @@ const THEMES = [
 ] as const;
 
 /**
- * Pie del sidebar: avatar + nombre + rol, con menú de perfil, selector de tema
- * (claro por defecto) y cierre de sesión. `onLogout` recibe la Server Action.
+ * Pie del sidebar: avatar + nombre + rol, con menú de perfil (foto), selector
+ * de tema (claro por defecto) y cierre de sesión. `onLogout` recibe la Server
+ * Action.
  */
 export function NavUser({
   user,
@@ -62,6 +66,7 @@ export function NavUser({
   );
   const displayName = user.name ?? user.email;
   const avatarName = user.name ?? user.email;
+  const [photoOpen, setPhotoOpen] = React.useState(false);
 
   function handleThemeChange(next: string) {
     if (typeof document.startViewTransition === 'function') {
@@ -119,16 +124,24 @@ export function NavUser({
                 </div>
               </div>
             </DropdownMenuLabel>
-            {profileHref && (
+            {(profileHref || user.id) && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem asChild>
-                    <Link href={profileHref}>
-                      <UserIcon />
-                      Mi perfil
-                    </Link>
-                  </DropdownMenuItem>
+                  {profileHref && (
+                    <DropdownMenuItem asChild>
+                      <Link href={profileHref}>
+                        <UserIcon />
+                        Mi perfil
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  {user.id && (
+                    <DropdownMenuItem onSelect={() => setPhotoOpen(true)}>
+                      <Camera />
+                      {user.avatarUrl ? 'Cambiar foto' : 'Agregar foto'}
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuGroup>
               </>
             )}
@@ -158,6 +171,12 @@ export function NavUser({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        {user.id && (
+          <ProfilePhotoModal
+            user={photoOpen ? { id: user.id, fullName: displayName } : null}
+            onOpenChange={setPhotoOpen}
+          />
+        )}
       </SidebarMenuItem>
     </SidebarMenu>
   );

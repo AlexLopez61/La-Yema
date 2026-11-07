@@ -62,6 +62,7 @@ import {
   type PendingCostChange,
 } from '@/lib/pricing/model';
 import type { AdjustmentCustomerPrice } from '@/lib/pricing/queries';
+import { materialsCost } from '@/lib/materials/model';
 import { markupPrice, presentationCost, roundUnitCost, unitLabel } from '@/lib/products/model';
 import { cn } from '@/lib/utils';
 
@@ -102,6 +103,8 @@ export type AdjustmentPresentation = {
   generalPrice: number;
   /** Ganancia fijada del precio de lista, en % sobre el costo (0026); null = a mano. */
   markupPct: number | null;
+  /** Sus materiales (0031): su costo se suma al del contenido. */
+  materials: { cost: number; qty: number }[];
 };
 
 export type AdjustmentProduct = {
@@ -259,7 +262,7 @@ export function PriceAdjustmentForm({
   const costInfo = presentations.map((p) => {
     const change = pendingById.get(p.id);
     const base = change ? change.fromCost : p.purchasePrice;
-    const next = presentationCost(nextUnit, p.factor);
+    const next = presentationCost(nextUnit, p.factor, materialsCost(p.materials));
     return { presentation: p, change, base, current: p.purchasePrice, next, delta: next - base };
   });
   const moving = costInfo.filter((c) => c.delta !== 0);

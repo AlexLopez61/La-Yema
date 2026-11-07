@@ -6,6 +6,7 @@
 import type { MoneyMethod } from '@/lib/finance/money';
 import { formatCurrency } from '@/lib/i18n/formatters';
 import type { PriceSource } from '@/lib/finance/pricing';
+import type { SaleInvoice, TaxData } from '@/lib/invoices/model';
 import type { SalePaymentMethod } from '@/lib/quotes/model';
 import type { Database } from '@/types/database';
 
@@ -28,10 +29,11 @@ export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
 
 /**
  * Nombre de una venta que se dejó por cobrar sin crédito (`pendingPayment`):
- * contra entrega o, en las de mostrador de antes del 14/10/2026, pago pendiente.
+ * al entregar (lo cobra el repartidor) o, en las de mostrador de antes del
+ * 14/10/2026, pago pendiente.
  */
 export function pendingPaymentLabel(kind: DeliveryKind): string {
-  return kind === 'domicilio' ? 'Contra entrega' : 'Pago pendiente';
+  return kind === 'domicilio' ? 'Al entregar' : 'Pago pendiente';
 }
 
 /** Cómo se entrega una venta: en mostrador (entregada al registrarla) o a domicilio. */
@@ -147,9 +149,15 @@ export type SaleRow = {
     contactName: string | null;
     phone: string | null;
     creditDays: number;
+    /** Datos fiscales (0035), para facturarle. */
+    tax: TaxData;
   };
   warehouse: { id: string; name: string };
   delivery: SaleDelivery;
+  /** El cliente pidió factura de este pedido (0035). */
+  requiresInvoice: boolean;
+  /** Su factura vigente; null = sin facturar. */
+  invoice: SaleInvoice | null;
   zone: { id: string; name: string } | null;
   globalDiscount: number;
   subtotal: number;

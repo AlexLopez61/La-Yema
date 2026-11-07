@@ -302,7 +302,7 @@ export function CustomerLocationCard({
               <Button size="sm" variant="ghost" asChild>
                 <Link href={`/ventas/nueva?cliente=${customer.id}` as Route}>
                   <ReceiptText aria-hidden className="size-3.5" />
-                  Nueva nota
+                  Nuevo pedido
                 </Link>
               </Button>
             )}

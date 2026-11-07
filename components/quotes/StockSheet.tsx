@@ -267,7 +267,7 @@ function StockRow({
   return (
     <li className="flex items-start gap-3 px-6 py-3">
       <ImageCircle
-        src={row.items[0]!.imageUrl}
+        src={row.items[0]!.productImageUrl}
         alt={`Foto de ${row.name}`}
         icon={Egg}
         tone={short ? 'danger' : row.isLow ? 'warning' : 'neutral'}

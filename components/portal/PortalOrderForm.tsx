@@ -255,9 +255,7 @@ export function PortalOrderForm({ data, back }: { data: PortalFormData; back: Ro
       proposedPayment: payment || null,
       notes,
       lines: lines.map((l) => ({ presentationId: l.id, qty: l.qty })),
-      ...(ordered
-        ? quoteDeliveryInput({ kind: deliveryKind, vehicleId: '', date: deliveryDate, address })
-        : {}),
+      ...(ordered ? quoteDeliveryInput({ kind: deliveryKind, date: deliveryDate, address }) : {}),
     });
     setPending(false);
     if (!res.ok) {

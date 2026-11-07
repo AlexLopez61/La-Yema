@@ -32,6 +32,8 @@ export type QuoteFormValues = {
   address: string;
   deliveryReferences: string;
   notes: string;
+  /** El cliente pidió factura de este pedido (0035). */
+  requiresInvoice: boolean;
   lines: QuoteLineValues[];
 };
 
@@ -60,6 +62,8 @@ export function newQuoteValues(today: string, customerId?: string): QuoteFormVal
     address: '',
     deliveryReferences: '',
     notes: '',
+    // El formulario la prende sola si el cliente siempre pide factura.
+    requiresInvoice: false,
     // Sin renglones: el buscador de productos agrega cada uno (M7 · captura con resumen).
     lines: [],
   };
@@ -72,8 +76,7 @@ export function newQuoteValues(today: string, customerId?: string): QuoteFormVal
  */
 export type NoteDeliveryInitial = {
   kind: 'mostrador' | 'domicilio' | '';
-  vehicleId: string;
-  /** YYYY-MM-DD. */
+  /** YYYY-MM-DD; vacío = todavía no se elige el día. */
   date: string;
   customerId: string;
   address: InitialDeliveryAddress | null;
@@ -85,8 +88,7 @@ export function quoteToDeliveryInitial(quote: QuoteRow, today: string): NoteDeli
   const kind = d.kind ?? (written ? 'domicilio' : '');
   return {
     kind,
-    vehicleId: d.vehicle?.id ?? '',
-    date: d.date && d.date > today ? d.date : today,
+    date: d.date ? (d.date > today ? d.date : today) : '',
     customerId: quote.customer.id,
     address:
       kind === 'domicilio'
@@ -145,6 +147,7 @@ export function quoteToFormValues(
     address: quote.address ?? '',
     deliveryReferences: quote.deliveryReferences ?? '',
     notes: quote.notes ?? '',
+    requiresInvoice: quote.requiresInvoice,
     lines,
   };
 }

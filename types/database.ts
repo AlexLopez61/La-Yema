@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -96,6 +96,7 @@ export type Database = {
           notes: string | null
           opening_cash: number
           other_income: number
+          route_cash: number
           transfer_sales: number
           user_id: string | null
         }
@@ -113,6 +114,7 @@ export type Database = {
           notes?: string | null
           opening_cash: number
           other_income?: number
+          route_cash?: number
           transfer_sales?: number
           user_id?: string | null
         }
@@ -130,6 +132,7 @@ export type Database = {
           notes?: string | null
           opening_cash?: number
           other_income?: number
+          route_cash?: number
           transfer_sales?: number
           user_id?: string | null
         }
@@ -304,7 +307,9 @@ export type Database = {
       customers: {
         Row: {
           address: string | null
+          always_invoice: boolean
           branch: string | null
+          cfdi_use: string | null
           contact_name: string | null
           created_at: string
           credit_days: number
@@ -321,12 +326,17 @@ export type Database = {
           phone: string | null
           postal_code: string | null
           rfc: string | null
+          tax_name: string | null
+          tax_postal_code: string | null
+          tax_regime: string | null
           updated_at: string
           zone_id: string | null
         }
         Insert: {
           address?: string | null
+          always_invoice?: boolean
           branch?: string | null
+          cfdi_use?: string | null
           contact_name?: string | null
           created_at?: string
           credit_days?: number
@@ -343,12 +353,17 @@ export type Database = {
           phone?: string | null
           postal_code?: string | null
           rfc?: string | null
+          tax_name?: string | null
+          tax_postal_code?: string | null
+          tax_regime?: string | null
           updated_at?: string
           zone_id?: string | null
         }
         Update: {
           address?: string | null
+          always_invoice?: boolean
           branch?: string | null
+          cfdi_use?: string | null
           contact_name?: string | null
           created_at?: string
           credit_days?: number
@@ -365,6 +380,9 @@ export type Database = {
           phone?: string | null
           postal_code?: string | null
           rfc?: string | null
+          tax_name?: string | null
+          tax_postal_code?: string | null
+          tax_regime?: string | null
           updated_at?: string
           zone_id?: string | null
         }
@@ -474,15 +492,23 @@ export type Database = {
       }
       delivery_routes: {
         Row: {
+          cash_collected: number | null
           cash_counted: number | null
           cash_difference: number | null
           cash_expected: number | null
+          cash_spent: number | null
+          cash_via_settlement: boolean
           created_at: string
           date: string
           driver_id: string | null
           finished_at: string | null
+          float_amount: number
+          float_closing_id: string | null
+          float_given_at: string | null
+          float_given_by: string | null
           id: string
           loaded_at: string | null
+          settle_closing_id: string | null
           settled_at: string | null
           settled_by: string | null
           settlement_notes: string | null
@@ -492,15 +518,23 @@ export type Database = {
           vehicle_id: string
         }
         Insert: {
+          cash_collected?: number | null
           cash_counted?: number | null
           cash_difference?: number | null
           cash_expected?: number | null
+          cash_spent?: number | null
+          cash_via_settlement?: boolean
           created_at?: string
           date: string
           driver_id?: string | null
           finished_at?: string | null
+          float_amount?: number
+          float_closing_id?: string | null
+          float_given_at?: string | null
+          float_given_by?: string | null
           id?: string
           loaded_at?: string | null
+          settle_closing_id?: string | null
           settled_at?: string | null
           settled_by?: string | null
           settlement_notes?: string | null
@@ -510,15 +544,23 @@ export type Database = {
           vehicle_id: string
         }
         Update: {
+          cash_collected?: number | null
           cash_counted?: number | null
           cash_difference?: number | null
           cash_expected?: number | null
+          cash_spent?: number | null
+          cash_via_settlement?: boolean
           created_at?: string
           date?: string
           driver_id?: string | null
           finished_at?: string | null
+          float_amount?: number
+          float_closing_id?: string | null
+          float_given_at?: string | null
+          float_given_by?: string | null
           id?: string
           loaded_at?: string | null
+          settle_closing_id?: string | null
           settled_at?: string | null
           settled_by?: string | null
           settlement_notes?: string | null
@@ -536,6 +578,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "delivery_routes_float_closing_id_fkey"
+            columns: ["float_closing_id"]
+            isOneToOne: false
+            referencedRelation: "cash_closings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_routes_float_given_by_fkey"
+            columns: ["float_given_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_routes_settle_closing_id_fkey"
+            columns: ["settle_closing_id"]
+            isOneToOne: false
+            referencedRelation: "cash_closings"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "delivery_routes_settled_by_fkey"
             columns: ["settled_by"]
             isOneToOne: false
@@ -547,6 +610,90 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_debt_entries: {
+        Row: {
+          amount: number
+          cash_closing_id: string | null
+          created_at: string
+          created_by: string | null
+          driver_id: string
+          id: string
+          kind: string
+          method: string | null
+          notes: string | null
+          route_id: string | null
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount: number
+          cash_closing_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          driver_id: string
+          id?: string
+          kind: string
+          method?: string | null
+          notes?: string | null
+          route_id?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount?: number
+          cash_closing_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          driver_id?: string
+          id?: string
+          kind?: string
+          method?: string | null
+          notes?: string | null
+          route_id?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_debt_entries_cash_closing_id_fkey"
+            columns: ["cash_closing_id"]
+            isOneToOne: false
+            referencedRelation: "cash_closings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_debt_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_debt_entries_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_debt_entries_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_debt_entries_voided_by_fkey"
+            columns: ["voided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -592,6 +739,7 @@ export type Database = {
           id: string
           method: Database["public"]["Enums"]["money_method"] | null
           notes: string | null
+          receipt_path: string | null
           ref_id: string | null
           ref_type: string | null
           supplier_id: string | null
@@ -610,6 +758,7 @@ export type Database = {
           id?: string
           method?: Database["public"]["Enums"]["money_method"] | null
           notes?: string | null
+          receipt_path?: string | null
           ref_id?: string | null
           ref_type?: string | null
           supplier_id?: string | null
@@ -628,6 +777,7 @@ export type Database = {
           id?: string
           method?: Database["public"]["Enums"]["money_method"] | null
           notes?: string | null
+          receipt_path?: string | null
           ref_id?: string | null
           ref_type?: string | null
           supplier_id?: string | null
@@ -879,6 +1029,186 @@ export type Database = {
           },
         ]
       }
+      invoice_sales: {
+        Row: {
+          amount: number
+          invoice_id: string
+          sale_id: string
+        }
+        Insert: {
+          amount: number
+          invoice_id: string
+          sale_id: string
+        }
+        Update: {
+          amount?: number
+          invoice_id?: string
+          sale_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_sales_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_sales_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "invoice_sales_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "receivables"
+            referencedColumns: ["sale_id"]
+          },
+          {
+            foreignKeyName: "invoice_sales_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          cancel_notes: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cfdi_use: string | null
+          created_at: string
+          customer_id: string
+          fiscal_uuid: string
+          id: string
+          issued_on: string
+          notes: string | null
+          number: string | null
+          payment_form: string | null
+          payment_method: string | null
+          pdf_path: string | null
+          receiver_name: string | null
+          receiver_rfc: string | null
+          series: string | null
+          status: string
+          total: number
+          updated_at: string
+          user_id: string | null
+          xml_path: string | null
+        }
+        Insert: {
+          cancel_notes?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cfdi_use?: string | null
+          created_at?: string
+          customer_id: string
+          fiscal_uuid: string
+          id?: string
+          issued_on: string
+          notes?: string | null
+          number?: string | null
+          payment_form?: string | null
+          payment_method?: string | null
+          pdf_path?: string | null
+          receiver_name?: string | null
+          receiver_rfc?: string | null
+          series?: string | null
+          status?: string
+          total: number
+          updated_at?: string
+          user_id?: string | null
+          xml_path?: string | null
+        }
+        Update: {
+          cancel_notes?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cfdi_use?: string | null
+          created_at?: string
+          customer_id?: string
+          fiscal_uuid?: string
+          id?: string
+          issued_on?: string
+          notes?: string | null
+          number?: string | null
+          payment_form?: string | null
+          payment_method?: string | null
+          pdf_path?: string | null
+          receiver_name?: string | null
+          receiver_rfc?: string | null
+          series?: string | null
+          status?: string
+          total?: number
+          updated_at?: string
+          user_id?: string | null
+          xml_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      materials: {
+        Row: {
+          cost: number
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          cost?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -1075,6 +1405,42 @@ export type Database = {
           },
         ]
       }
+      presentation_materials: {
+        Row: {
+          created_at: string
+          material_id: string
+          presentation_id: string
+          qty: number
+        }
+        Insert: {
+          created_at?: string
+          material_id: string
+          presentation_id: string
+          qty: number
+        }
+        Update: {
+          created_at?: string
+          material_id?: string
+          presentation_id?: string
+          qty?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presentation_materials_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presentation_materials_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "product_presentations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_presentations: {
         Row: {
           created_at: string
@@ -1192,6 +1558,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_path: string | null
           created_at: string
           default_warehouse_id: string | null
           email: string
@@ -1202,6 +1569,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          avatar_path?: string | null
           created_at?: string
           default_warehouse_id?: string | null
           email: string
@@ -1212,6 +1580,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avatar_path?: string | null
           created_at?: string
           default_warehouse_id?: string | null
           email?: string
@@ -1463,6 +1832,7 @@ export type Database = {
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
           public_token: string
+          requires_invoice: boolean
           sale_id: string | null
           status: Database["public"]["Enums"]["quote_status"]
           subtotal: number
@@ -1499,6 +1869,7 @@ export type Database = {
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
           public_token?: string
+          requires_invoice?: boolean
           sale_id?: string | null
           status?: Database["public"]["Enums"]["quote_status"]
           subtotal?: number
@@ -1535,6 +1906,7 @@ export type Database = {
             | Database["public"]["Enums"]["sale_payment_method"]
             | null
           public_token?: string
+          requires_invoice?: boolean
           sale_id?: string | null
           status?: Database["public"]["Enums"]["quote_status"]
           subtotal?: number
@@ -1845,12 +2217,14 @@ export type Database = {
           folio: string
           global_discount: number
           id: string
+          invoice_id: string | null
           notes: string | null
           paid_amount: number
           payment_method: Database["public"]["Enums"]["sale_payment_method"]
           payment_status: Database["public"]["Enums"]["sale_payment_status"]
           pending_payment: boolean
           quote_id: string | null
+          requires_invoice: boolean
           status: Database["public"]["Enums"]["sale_status"]
           subtotal: number
           total: number
@@ -1887,12 +2261,14 @@ export type Database = {
           folio: string
           global_discount?: number
           id?: string
+          invoice_id?: string | null
           notes?: string | null
           paid_amount?: number
           payment_method: Database["public"]["Enums"]["sale_payment_method"]
           payment_status?: Database["public"]["Enums"]["sale_payment_status"]
           pending_payment?: boolean
           quote_id?: string | null
+          requires_invoice?: boolean
           status?: Database["public"]["Enums"]["sale_status"]
           subtotal?: number
           total?: number
@@ -1929,12 +2305,14 @@ export type Database = {
           folio?: string
           global_discount?: number
           id?: string
+          invoice_id?: string | null
           notes?: string | null
           paid_amount?: number
           payment_method?: Database["public"]["Enums"]["sale_payment_method"]
           payment_status?: Database["public"]["Enums"]["sale_payment_status"]
           pending_payment?: boolean
           quote_id?: string | null
+          requires_invoice?: boolean
           status?: Database["public"]["Enums"]["sale_status"]
           subtotal?: number
           total?: number
@@ -1971,6 +2349,13 @@ export type Database = {
             columns: ["delivery_address_id"]
             isOneToOne: false
             referencedRelation: "customer_addresses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
             referencedColumns: ["id"]
           },
           {
@@ -2245,6 +2630,22 @@ export type Database = {
           },
         ]
       }
+      invoice_attention: {
+        Row: {
+          invoice_id: string | null
+          sale_cancelled: boolean | null
+          total_changed: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_sales_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           balance: number | null
@@ -2262,6 +2663,8 @@ export type Database = {
           delivery_kind: string | null
           delivery_status: string | null
           id: string | null
+          invoice_id: string | null
+          invoice_status: string | null
           lost_reason: string | null
           next_due_date: string | null
           ordered_at: string | null
@@ -2274,6 +2677,7 @@ export type Database = {
           quote_folio: string | null
           quote_id: string | null
           quote_status: string | null
+          requires_invoice: boolean | null
           sale_folio: string | null
           sale_id: string | null
           sale_status: string | null
@@ -2285,7 +2689,15 @@ export type Database = {
           zone_id: string | null
           zone_name: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sales_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       receivables: {
         Row: {
@@ -2431,11 +2843,20 @@ export type Database = {
         Args: { p_needs: Json; p_warehouse_id: string }
         Returns: undefined
       }
+      assign_deliveries: {
+        Args: { p_date?: string; p_sale_ids: string[]; p_vehicle: string }
+        Returns: Json
+      }
       assign_route_driver: {
         Args: { p_date: string; p_driver: string; p_vehicle: string }
         Returns: undefined
       }
       business_today: { Args: never; Returns: string }
+      can_edit_profile_photo: { Args: { p_user_id: string }; Returns: boolean }
+      cancel_invoice: {
+        Args: { p_invoice_id: string; p_notes?: string; p_reason: string }
+        Returns: Json
+      }
       cancel_sale: {
         Args: {
           p_damaged?: boolean
@@ -2449,13 +2870,17 @@ export type Database = {
       cash_entry_fields: { Args: { payload: Json }; Returns: Json }
       cash_lock: { Args: never; Returns: undefined }
       cash_movements: { Args: { p_closing_id?: string }; Returns: Json }
+      cash_on_route: { Args: never; Returns: Json }
       cash_open_totals: {
         Args: never
         Returns: {
           card_sales: number
           cash_expenses: number
           cash_sales: number
+          debt_payments: number
           other_income: number
+          route_differences: number
+          route_floats: number
           transfer_sales: number
         }[]
       }
@@ -2519,6 +2944,7 @@ export type Database = {
       dashboard_summary: { Args: never; Returns: Json }
       delete_presentation: { Args: { p_id: string }; Returns: Json }
       delivery_board: { Args: { p_date: string }; Returns: Json }
+      delivery_orders: { Args: never; Returns: Json }
       delivery_receipt: { Args: { p_sale_id: string }; Returns: Json }
       delivery_sale_for_update: {
         Args: { p_sale_id: string }
@@ -2549,12 +2975,14 @@ export type Database = {
           folio: string
           global_discount: number
           id: string
+          invoice_id: string | null
           notes: string | null
           paid_amount: number
           payment_method: Database["public"]["Enums"]["sale_payment_method"]
           payment_status: Database["public"]["Enums"]["sale_payment_status"]
           pending_payment: boolean
           quote_id: string | null
+          requires_invoice: boolean
           status: Database["public"]["Enums"]["sale_status"]
           subtotal: number
           total: number
@@ -2572,18 +3000,27 @@ export type Database = {
         }
       }
       delivery_settings: { Args: never; Returns: Json }
+      driver_debt_balance: { Args: { p_driver: string }; Returns: number }
       ensure_delivery_route: {
         Args: { p_date: string; p_vehicle: string }
         Returns: {
+          cash_collected: number | null
           cash_counted: number | null
           cash_difference: number | null
           cash_expected: number | null
+          cash_spent: number | null
+          cash_via_settlement: boolean
           created_at: string
           date: string
           driver_id: string | null
           finished_at: string | null
+          float_amount: number
+          float_closing_id: string | null
+          float_given_at: string | null
+          float_given_by: string | null
           id: string
           loaded_at: string | null
+          settle_closing_id: string | null
           settled_at: string | null
           settled_by: string | null
           settlement_notes: string | null
@@ -2599,6 +3036,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      expense_on_route: {
+        Args: { p_ref_id: string; p_ref_type: string }
+        Returns: boolean
+      }
       finish_delivery_route: {
         Args: { p_date: string; p_vehicle: string }
         Returns: undefined
@@ -2607,6 +3048,7 @@ export type Database = {
       global_search: { Args: { p_query: string }; Returns: Json }
       has_any_permission: { Args: { p_keys: string[] }; Returns: boolean }
       has_permission: { Args: { p_key: string }; Returns: boolean }
+      income_on_route: { Args: { p_income: string }; Returns: boolean }
       is_active_user: { Args: never; Returns: boolean }
       jsonb_number_in: {
         Args: { p_max: number; p_min: number; p_value: Json }
@@ -2666,6 +3108,10 @@ export type Database = {
       portal_order: { Args: { p_id: string }; Returns: Json }
       portal_orders: { Args: { p_from: string; p_to: string }; Returns: Json }
       portal_save_quote: { Args: { payload: Json }; Returns: Json }
+      presentation_materials_cost: {
+        Args: { p_presentation_id: string }
+        Returns: number
+      }
       presentation_usage: { Args: { p_id: string }; Returns: Json }
       price_document_lines: {
         Args: { p_customer_id: string; p_lines: Json; p_old_lines?: Json }
@@ -2679,8 +3125,18 @@ export type Database = {
         Returns: Database["public"]["Enums"]["quote_status"]
       }
       receive_purchase: { Args: { payload: Json }; Returns: Json }
+      register_driver_debt_payment: {
+        Args: {
+          p_amount: number
+          p_driver: string
+          p_method: string
+          p_notes?: string
+        }
+        Returns: Json
+      }
       register_expense: { Args: { payload: Json }; Returns: Json }
       register_income: { Args: { payload: Json }; Returns: Json }
+      register_invoice: { Args: { payload: Json }; Returns: Json }
       register_payment: {
         Args: {
           p_amount: number
@@ -2698,6 +3154,10 @@ export type Database = {
           p_route_id: string
           p_sale_id: string
         }
+        Returns: Json
+      }
+      register_route_expense: {
+        Args: { p_date: string; p_vehicle: string; payload: Json }
         Returns: Json
       }
       register_sale: { Args: { payload: Json }; Returns: Json }
@@ -2727,6 +3187,7 @@ export type Database = {
           id: string
           opening_cash: number
           other_income: number
+          route_cash: number
           transfer_sales: number
         }[]
       }
@@ -2823,9 +3284,22 @@ export type Database = {
         }
         Returns: Json
       }
+      route_cash_parts: {
+        Args: { p_route: string }
+        Returns: {
+          collected: number
+          float_amount: number
+          spent: number
+        }[]
+      }
       route_driver: {
         Args: { p_date: string; p_vehicle: string }
         Returns: string
+      }
+      route_holds_cash: { Args: { p_route: string }; Returns: boolean }
+      route_settlements: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
       }
       sale_net_paid: { Args: { p_sale_id: string }; Returns: number }
       save_customer_address: { Args: { payload: Json }; Returns: Json }
@@ -2833,7 +3307,12 @@ export type Database = {
         Args: { p_customer_id: string; p_prices: Json }
         Returns: number
       }
+      save_customer_tax_data: {
+        Args: { p_customer_id: string; payload: Json }
+        Returns: Json
+      }
       save_delivery_settings: { Args: { payload: Json }; Returns: Json }
+      save_material: { Args: { payload: Json }; Returns: string }
       save_presentation: {
         Args: {
           p_factor: number
@@ -2842,6 +3321,7 @@ export type Database = {
           p_image_path?: string
           p_is_default?: boolean
           p_markup_pct?: number
+          p_materials?: Json
           p_name: string
           p_product_id: string
           p_set_image?: boolean
@@ -2867,13 +3347,29 @@ export type Database = {
         Args: { p_sale_id: string; p_status: string; payload?: Json }
         Returns: Json
       }
+      set_invoice_file: {
+        Args: { p_invoice_id: string; p_kind: string; p_path: string }
+        Returns: string
+      }
+      set_material_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
       set_presentation_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
+      set_profile_photo: {
+        Args: { p_path?: string; p_user_id: string }
+        Returns: string
+      }
       set_role_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
+      }
+      set_route_float: {
+        Args: { p_amount: number; p_date: string; p_vehicle: string }
+        Returns: Json
       }
       set_route_order: {
         Args: { p_date: string; p_sale_ids: string[]; p_vehicle: string }
@@ -2881,6 +3377,10 @@ export type Database = {
       }
       set_sale_delivered: {
         Args: { p_delivered?: boolean; p_sale_id: string }
+        Returns: undefined
+      }
+      set_sale_requires_invoice: {
+        Args: { p_required: boolean; p_sale_id: string }
         Returns: undefined
       }
       set_supplier_products: {
@@ -2930,6 +3430,14 @@ export type Database = {
       }
       void_cash_entry: {
         Args: { p_id: string; p_kind: string; p_reason: string }
+        Returns: undefined
+      }
+      void_driver_debt_payment: {
+        Args: { p_id: string; p_reason: string }
+        Returns: undefined
+      }
+      void_route_expense: {
+        Args: { p_expense: string; p_reason: string }
         Returns: undefined
       }
       write_installments: {

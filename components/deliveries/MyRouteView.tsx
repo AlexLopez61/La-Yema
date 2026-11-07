@@ -11,6 +11,9 @@
  *      y las hechas plegadas.
  *   3. Al regresar: el efectivo que entrega en la oficina, lo que regresa a la
  *      bodega y lo que no se entregó.
+ * Mientras la ruta no se liquide, «Traes en efectivo» suma el fondo de cambio
+ * y lo cobrado en efectivo menos los gastos que pagó con eso (cada uno con la
+ * foto de su ticket, 0033); al regresar es lo que entrega en la oficina.
  * Abajo, fija en el celular, la acción que sigue: Iniciar ruta → Voy en
  * camino → Entregar → Terminar ruta. «Mapa» cambia la lista por un mapa de
  * pantalla completa.
@@ -28,8 +31,11 @@ import {
   Navigation,
   Phone,
   Play,
+  Receipt,
   Route as RouteIcon,
+  TriangleAlert,
   Truck,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -41,6 +47,7 @@ import {
   StopStatus,
   VehicleAvatar,
 } from '@/components/deliveries/parts';
+import { RouteExpenseModal, VoidRouteExpenseModal } from '@/components/deliveries/RouteMoneyModals';
 import type { StopPermissions } from '@/components/deliveries/StopSheet';
 import { StopList } from '@/components/deliveries/StopList';
 import { useStopFlows } from '@/components/deliveries/useStopFlows';
@@ -60,6 +67,7 @@ import {
   startRouteAction,
 } from '@/lib/deliveries/actions';
 import {
+  canAddExpense,
   collectedTotal,
   collectsOnDelivery,
   dayLabel,
@@ -73,6 +81,7 @@ import {
   onTheWayMessage,
   pendingToCollect,
   routeNavigationUrl,
+  routeCash,
   routeProgress,
   routeStage,
   stopsToLoad,
@@ -82,6 +91,8 @@ import {
   type DeliveryBoard,
   type DeliveryRoute,
   type DeliveryStop,
+  type RouteExpense,
+  type RouteStage,
 } from '@/lib/deliveries/model';
 import type { Coordinates } from '@/lib/locations/model';
 import { formatCurrency, formatDateTime } from '@/lib/i18n/formatters';
@@ -117,7 +128,7 @@ export function MyRouteView({
             className="min-h-[320px]"
             icon={<Truck size={24} strokeWidth={1.5} />}
             title={`Sin ruta ${dayLabel(board.date, board.today) === 'Hoy' ? 'hoy' : 'ese día'}`}
-            description="Cuando la oficina te asigne una camioneta con entregas, aquí aparecen tus paradas."
+            description="No manejas ninguna camioneta este día. Tus entregas aparecen aquí cuando en la oficina te ponen de conductor de tu camioneta (Entregas › Vehículos) o de la ruta de este día (Tablero)."
           />
         </div>
       </div>
@@ -165,9 +176,18 @@ function RouteScreen({
   const [busy, setBusy] = React.useState(false);
   const [loaded, setLoaded] = React.useState({ complete: false, checked: 0, total: 0 });
   const [confirmFinish, setConfirmFinish] = React.useState(false);
+  const [expenseOpen, setExpenseOpen] = React.useState(false);
+  const [voidExpense, setVoidExpense] = React.useState<RouteExpense | null>(null);
 
   const isToday = board.date === board.today;
   const stage = routeStage(route);
+  const canSpend = permissions.canCollect && canAddExpense(route, board.date, board.today);
+  // Rutas de otros días de este conductor que no se han liquidado (aviso).
+  const owed = board.unsettled.filter(
+    (u) =>
+      u.driverId === (route.driver?.id ?? userId) &&
+      !(u.vehicle.id === route.vehicle.id && u.date === board.date),
+  );
   const work = workStops(route.stops);
   const stale = route.stops.filter((s) => s.toReschedule);
   const progress = routeProgress(route.stops);
@@ -335,6 +355,23 @@ function RouteScreen({
         />
       )}
 
+      {owed.length > 0 && (
+        <div
+          role="status"
+          className="border-warning/40 bg-warning-subtle text-warning-text flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-sm print:hidden"
+        >
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+          <p className="tabular-nums">
+            {owed.length === 1
+              ? `Tu ruta ${dayLabel(owed[0]!.date, board.today) === 'Ayer' ? 'de ayer' : `del ${dayLabel(owed[0]!.date, board.today)}`} no se ha liquidado`
+              : `Tienes ${owed.length} rutas sin liquidar`}
+            {owed.some((u) => u.amount > 0) &&
+              `: entrega ${formatCurrency(owed.reduce((sum, u) => sum + u.amount, 0))} en la oficina`}
+            .
+          </p>
+        </div>
+      )}
+
       {stage === 'sin_salir' && toLoad.length > 0 && (
         <LoadSheetCard
           stops={toLoad}
@@ -355,6 +392,14 @@ function RouteScreen({
           onFail={permissions.canMark ? () => flows.handlers.onFail(next) : undefined}
         />
       )}
+
+      <RouteMoneyCard
+        route={route}
+        stage={stage}
+        canSpend={canSpend}
+        onAdd={() => setExpenseOpen(true)}
+        onVoid={setVoidExpense}
+      />
 
       {(stage === 'terminada' || stage === 'liquidada') && <FinishedCard route={route} />}
 
@@ -549,6 +594,21 @@ function RouteScreen({
         }}
       />
 
+      {canSpend && (
+        <RouteExpenseModal
+          route={route}
+          date={board.date}
+          open={expenseOpen}
+          onOpenChange={setExpenseOpen}
+          onDone={() => router.refresh()}
+        />
+      )}
+      <VoidRouteExpenseModal
+        expense={voidExpense}
+        onOpenChange={(open) => !open && setVoidExpense(null)}
+        onDone={() => router.refresh()}
+      />
+
       {flows.element}
     </div>
   );
@@ -594,6 +654,9 @@ function RouteStrip({
             `${formatCurrency(route.collected.efectivo)} en efectivo`,
           toCollect > 0 && `faltan ${formatCurrency(toCollect)}`,
         ];
+  if (stage === 'sin_salir' && (route.route?.floatAmount ?? 0) > 0) {
+    summary.push(`fondo ${formatCurrency(route.route?.floatAmount ?? 0)}`);
+  }
 
   return (
     <section className={cn(DETAIL_CARD_CLASS, 'space-y-2.5 p-3.5 sm:p-4 print:hidden')}>
@@ -734,6 +797,121 @@ function NextStopCard({
   );
 }
 
+/**
+ * El efectivo del repartidor: fondo + cobrado en efectivo − gastos. En ruta es
+ * lo que trae; al regresar, lo que entrega en la oficina. Debajo, sus gastos
+ * con el ticket y «Registrar gasto» mientras la ruta no se liquide.
+ */
+function RouteMoneyCard({
+  route,
+  stage,
+  canSpend,
+  onAdd,
+  onVoid,
+}: {
+  route: DeliveryRoute;
+  stage: RouteStage;
+  canSpend: boolean;
+  onAdd: () => void;
+  onVoid: (expense: RouteExpense) => void;
+}) {
+  const cash = routeCash(route);
+  const debt = route.driver?.debt ?? 0;
+  if (stage === 'liquidada' && route.expenses.length === 0) return null;
+  if (stage === 'sin_salir' && cash.float === 0) return null;
+
+  const parts = [
+    cash.float > 0 && `fondo ${formatCurrency(cash.float)}`,
+    `cobrado ${formatCurrency(cash.collected)}`,
+    cash.spent > 0 && `gastos −${formatCurrency(cash.spent)}`,
+  ].filter(Boolean);
+  const label =
+    stage === 'sin_salir'
+      ? 'Llevas de fondo de cambio'
+      : stage === 'en_ruta'
+        ? 'Traes en efectivo'
+        : stage === 'terminada'
+          ? 'Entrega en la oficina'
+          : 'Efectivo de la ruta';
+  const sub =
+    stage === 'sin_salir'
+      ? 'Te lo dio la oficina para el cambio: lo regresas al hacer cuentas.'
+      : stage === 'terminada'
+        ? `${parts.join(' · ')}. Las transferencias y tarjetas van directo al banco.`
+        : parts.join(' · ');
+
+  return (
+    <section
+      className={cn(DETAIL_CARD_CLASS, 'space-y-3 p-4 sm:p-5 print:hidden')}
+      aria-label={label}
+    >
+      <div className="flex items-start gap-3">
+        <PanelTile
+          className="bg-recessed min-w-0 flex-1 p-3.5"
+          label={label}
+          value={formatCurrency(stage === 'sin_salir' ? cash.float : cash.inHand)}
+          sub={sub}
+        />
+      </div>
+      {debt > 0 && stage !== 'sin_salir' && (
+        <p className="text-muted-foreground text-xs tabular-nums">
+          Debes {formatCurrency(debt)} de faltantes de otras rutas.
+        </p>
+      )}
+      {route.expenses.length > 0 && (
+        <ul className="divide-border-subtle border-border-subtle divide-y rounded-lg border text-sm">
+          {route.expenses.map((x) => (
+            <li key={x.id} className="flex items-center gap-3 px-3 py-2">
+              <Receipt className="text-muted-foreground size-4 shrink-0" strokeWidth={1.5} />
+              <span className="min-w-0 flex-1">
+                <span className="text-foreground block truncate">
+                  {x.label}
+                  {x.notes && <span className="text-muted-foreground"> · {x.notes}</span>}
+                </span>
+                <span className="text-muted-foreground block text-xs">
+                  {formatDateTime(x.createdAt)}
+                  {x.receiptUrl && (
+                    <>
+                      {' · '}
+                      <a
+                        href={x.receiptUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-link focus-visible:shadow-focus rounded-sm underline underline-offset-2 outline-none"
+                      >
+                        Ver ticket
+                      </a>
+                    </>
+                  )}
+                </span>
+              </span>
+              <span className="text-foreground shrink-0 font-semibold tabular-nums">
+                −{formatCurrency(x.amount)}
+              </span>
+              {canSpend && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Quitar ${x.label}`}
+                  onClick={() => onVoid(x)}
+                >
+                  <X className="size-4" strokeWidth={1.5} />
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canSpend && stage !== 'sin_salir' && (
+        <Button variant="outline" className="w-full sm:w-auto" onClick={onAdd}>
+          <Receipt className="size-4" strokeWidth={1.5} />
+          Registrar gasto
+        </Button>
+      )}
+    </section>
+  );
+}
+
 function FinishedCard({ route }: { route: DeliveryRoute }) {
   const settled = route.route?.settledAt;
   const toReturn = loadSheet(stopsToReturn(route.stops));
@@ -749,22 +927,15 @@ function FinishedCard({ route }: { route: DeliveryRoute }) {
           {settled && route.route?.settledBy && ` · liquidó ${route.route.settledBy}`}
         </p>
       </div>
-      {settled ? (
+      {settled && (
         <p className="text-text-primary text-sm tabular-nums">
           Entregó {formatCurrency(route.route?.cashCounted ?? 0)} en efectivo
           {route.route?.cashDifference
             ? route.route.cashDifference < 0
-              ? ` · faltaron ${formatCurrency(-route.route.cashDifference)}`
+              ? ` · faltaron ${formatCurrency(-route.route.cashDifference)}, quedan a tu cargo`
               : ` · sobraron ${formatCurrency(route.route.cashDifference)}`
             : ' · cuadró'}
         </p>
-      ) : (
-        <PanelTile
-          className="bg-bg-base p-3.5"
-          label="Entrega en la oficina"
-          value={formatCurrency(route.collected.efectivo)}
-          sub="En efectivo. Las transferencias y tarjetas ya están en Caja; la oficina liquida la ruta."
-        />
       )}
       {toReturn.length > 0 && (
         <div>

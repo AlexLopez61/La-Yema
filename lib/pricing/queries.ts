@@ -6,7 +6,7 @@ import type {
   PendingCostChange,
   PresentationOption,
 } from '@/lib/pricing/model';
-import { PRODUCT_BUCKET, presentationImage, type ProductRow } from '@/lib/products/model';
+import { PRODUCT_BUCKET, type ProductRow } from '@/lib/products/model';
 import { signedImageUrls } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 
@@ -43,7 +43,8 @@ export function presentationOptions(products: ProductRow[]): PresentationOption[
           factor: x.factor,
           generalPrice: x.generalPrice,
           purchasePrice: x.purchasePrice,
-          imageUrl: presentationImage(p, x),
+          imageUrl: x.imageUrl,
+          productImageUrl: p.imageUrl,
         })),
     );
 }
@@ -86,7 +87,8 @@ export async function retiredPresentationOptions(
     factor: Number(x.factor),
     generalPrice: Number(x.general_price),
     purchasePrice: Number(x.purchase_price),
-    imageUrl: url(x.image_path) ?? url(x.products.image_path),
+    imageUrl: url(x.image_path),
+    productImageUrl: url(x.products.image_path),
     retired: true,
   }));
 }

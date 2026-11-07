@@ -9,6 +9,7 @@ import {
   type CashEntryRow,
   type CashMovement,
   type CashPreview,
+  toOnRouteCash,
 } from '@/lib/cash/model';
 import type { MoneyMethod } from '@/lib/finance/money';
 import { createClient } from '@/lib/supabase/server';
@@ -146,7 +147,7 @@ export async function listCashCategories(kind: CashEntryKind): Promise<CashCateg
 }
 
 const CLOSING_SELECT =
-  'id, folio, date, opening_cash, cash_sales, transfer_sales, card_sales, other_income, cash_expenses, expected_cash, counted_cash, difference, notes, closed_at, profiles ( id, full_name )' as const;
+  'id, folio, date, opening_cash, cash_sales, transfer_sales, card_sales, other_income, cash_expenses, route_cash, expected_cash, counted_cash, difference, notes, closed_at, profiles ( id, full_name )' as const;
 
 function closingShape(supabase: Supabase) {
   return supabase.from('cash_closings').select(CLOSING_SELECT);
@@ -164,6 +165,7 @@ function toClosingRow(c: ClosingRecord): CashClosingRow {
     cardSales: Number(c.card_sales),
     otherIncome: Number(c.other_income),
     cashExpenses: Number(c.cash_expenses),
+    routeCash: Number(c.route_cash ?? 0),
     expectedCash: Number(c.expected_cash),
     countedCash: Number(c.counted_cash),
     difference: Number(c.difference ?? 0),
@@ -238,6 +240,10 @@ export async function getCashPreview(): Promise<CashPreview> {
     cardSales: Number(o.card_sales ?? 0),
     otherIncome: Number(o.other_income ?? 0),
     cashExpenses: Number(o.cash_expenses ?? 0),
+    routeFloats: Number(o.route_floats ?? 0),
+    routeDifferences: Number(o.route_differences ?? 0),
+    debtPayments: Number(o.debt_payments ?? 0),
+    onRoute: toOnRouteCash(o.on_route),
     movements: toMovements(o.movements),
   };
 }

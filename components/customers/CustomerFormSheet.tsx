@@ -3,7 +3,9 @@
 /**
  * M6 · Alta y edición de cliente en drawer (`Sheet sm:max-w-xl`): cards
  * Identidad (con la foto del cliente, opcional) · Contacto · Ubicación ·
- * Condiciones · Observaciones, footer fijo con la única primaria.
+ * Condiciones · Datos fiscales (0035: razón social, RFC, CP fiscal, régimen,
+ * uso del CFDI y «Siempre pide factura») · Observaciones, footer fijo con la
+ * única primaria.
  * react-hook-form + Zod (`customerSchema`); la foto viaja en el FormData.
  * Ubicación lleva el código postal junto a la dirección y, debajo del link de
  * Maps (que se resuelve al salir del campo, como en `AddressModal`), el mapa de
@@ -13,10 +15,19 @@
 import * as React from 'react';
 import { Controller, useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ExternalLink, HandCoins, MapPin, NotebookPen, Phone, Store } from 'lucide-react';
+import {
+  ExternalLink,
+  HandCoins,
+  MapPin,
+  NotebookPen,
+  Phone,
+  ReceiptText,
+  Store,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import type { ActionResult } from '@/lib/actionResult';
+import { CfdiUseSelect, RegimeSelect } from '@/components/invoices/TaxFields';
 import { GoogleMapEmbed } from '@/components/map/GoogleMapEmbed';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { ImageField, useImageField } from '@/components/shared/ImageField';
@@ -44,6 +55,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import type { CatalogItem } from '@/lib/catalogs/catalogs';
 import { createCustomerAction, updateCustomerAction } from '@/lib/customers/actions';
@@ -70,6 +82,11 @@ type FormValues = {
   address: string;
   postalCode: string;
   rfc: string;
+  taxName: string;
+  taxRegime: string;
+  taxPostalCode: string;
+  cfdiUse: string;
+  alwaysInvoice: boolean;
   customerTypeId: string;
   zoneId: string;
   branch: string;
@@ -174,6 +191,11 @@ function CustomerForm({
       address: customer?.address ?? '',
       postalCode: customer?.postalCode ?? '',
       rfc: customer?.rfc ?? '',
+      taxName: customer?.tax.taxName ?? '',
+      taxRegime: customer?.tax.taxRegime ?? '',
+      taxPostalCode: customer?.tax.taxPostalCode ?? '',
+      cfdiUse: customer?.tax.cfdiUse ?? '',
+      alwaysInvoice: customer?.tax.alwaysInvoice ?? false,
       customerTypeId:
         customer?.customerTypeId ?? (customerTypes.length === 1 ? customerTypes[0]!.id : ''),
       zoneId: customer?.zoneId ?? '',
@@ -185,9 +207,9 @@ function CustomerForm({
     },
   });
 
-  const [address, postalCode, mapsUrl] = useWatch({
+  const [address, postalCode, mapsUrl, rfcValue] = useWatch({
     control,
-    name: ['address', 'postalCode', 'mapsUrl'],
+    name: ['address', 'postalCode', 'mapsUrl', 'rfc'],
   });
   const place = mapsPlace({ point: parseMapCoordinates(mapsUrl), address, postalCode });
 
@@ -234,7 +256,7 @@ function CustomerForm({
 
     const formData = new FormData();
     for (const [key, value] of Object.entries({ ...values, mapsUrl: finalMapsUrl })) {
-      formData.set(key, value ?? '');
+      formData.set(key, typeof value === 'boolean' ? String(value) : (value ?? ''));
     }
     image.appendTo(formData);
 
@@ -455,7 +477,7 @@ function CustomerForm({
         </div>
       </FormCard>
 
-      <FormCard icon={HandCoins} title="Condiciones" hint="Crédito y datos fiscales">
+      <FormCard icon={HandCoins} title="Condiciones" hint="Crédito">
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
             label="Límite de crédito"
@@ -485,15 +507,102 @@ function CustomerForm({
             />
           </Field>
         </div>
-        <Field label="RFC" hint="Opcional" error={errors.rfc?.message}>
+      </FormCard>
+
+      <FormCard
+        icon={ReceiptText}
+        title="Datos fiscales"
+        hint="Para hacerle factura: cópialos de su constancia de situación fiscal"
+      >
+        <Field label="Razón social" error={errors.taxName?.message}>
           <Input
-            {...register('rfc')}
-            placeholder="XAXX010101000"
-            maxLength={13}
-            className={cn(CONTROL_CLASS, 'bg-bg-base tabular-nums uppercase')}
-            aria-invalid={Boolean(errors.rfc)}
+            {...register('taxName')}
+            placeholder="Como aparece en su constancia"
+            maxLength={254}
+            autoComplete="off"
+            className={cn(CONTROL_CLASS, 'bg-recessed')}
+            aria-invalid={Boolean(errors.taxName)}
           />
         </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="RFC" error={errors.rfc?.message}>
+            <Input
+              {...register('rfc')}
+              placeholder="XAXX010101000"
+              maxLength={13}
+              autoComplete="off"
+              className={cn(CONTROL_CLASS, 'bg-recessed tabular-nums uppercase')}
+              aria-invalid={Boolean(errors.rfc)}
+            />
+          </Field>
+          <Field
+            label="Código postal fiscal"
+            hint="El de su domicilio fiscal"
+            error={errors.taxPostalCode?.message}
+          >
+            <Input
+              {...register('taxPostalCode')}
+              placeholder="97000"
+              inputMode="numeric"
+              maxLength={5}
+              autoComplete="off"
+              className={cn(CONTROL_CLASS, 'bg-recessed tabular-nums')}
+              aria-invalid={Boolean(errors.taxPostalCode)}
+            />
+          </Field>
+        </div>
+        <Field label="Régimen fiscal" error={errors.taxRegime?.message}>
+          <Controller
+            control={control}
+            name="taxRegime"
+            render={({ field }) => (
+              <RegimeSelect
+                value={field.value}
+                onChange={field.onChange}
+                rfc={rfcValue}
+                invalid={Boolean(errors.taxRegime)}
+              />
+            )}
+          />
+        </Field>
+        <Field
+          label="Uso del CFDI"
+          hint="G01 si lo revende; G03 si lo usa en su negocio"
+          error={errors.cfdiUse?.message}
+        >
+          <Controller
+            control={control}
+            name="cfdiUse"
+            render={({ field }) => (
+              <CfdiUseSelect
+                value={field.value}
+                onChange={field.onChange}
+                invalid={Boolean(errors.cfdiUse)}
+              />
+            )}
+          />
+        </Field>
+        <label className="flex cursor-pointer items-center justify-between gap-3">
+          <span className="min-w-0">
+            <span className="text-foreground block text-sm font-semibold">
+              Siempre pide factura
+            </span>
+            <span className="text-muted-foreground block text-xs">
+              Sus cotizaciones y pedidos nuevos llegan con «Requiere factura».
+            </span>
+          </span>
+          <Controller
+            control={control}
+            name="alwaysInvoice"
+            render={({ field }) => (
+              <Switch
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                aria-label="Siempre pide factura"
+              />
+            )}
+          />
+        </label>
       </FormCard>
 
       <FormCard icon={NotebookPen} title="Observaciones" hint="Notas internas sobre el cliente">

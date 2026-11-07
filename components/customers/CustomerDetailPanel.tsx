@@ -3,7 +3,7 @@
 /**
  * M3 · Ficha de cliente en panel. Responde «¿cómo va este cliente?» desde que
  * abre:
- *   · Primaria «Nueva nota ⌄» con `ventas.crear` (sin ese permiso, «Editar»);
+ *   · Primaria «Nuevo pedido ⌄» con `ventas.crear` (sin ese permiso, «Editar»);
  *     en el menú Nueva cotización, Editar, Abrir en Google Maps y Desactivar /
  *     Reactivar (`clientes.desactivar`).
  *   · Encabezado con el negocio, el tipo y la zona como texto, el encargado y
@@ -41,6 +41,7 @@ import {
   RecentSales,
   useCustomerHistory,
 } from '@/components/customers/CustomerHistoryTabs';
+import { TaxSummary } from '@/components/invoices/TaxSummary';
 import { GoogleMapEmbed } from '@/components/map/GoogleMapEmbed';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PaymentSheet } from '@/components/receivables/PaymentSheet';
@@ -337,13 +338,6 @@ export function CustomerDetailPanel({
     });
   }
   if (customer.zoneName) fields.push({ key: 'zona', label: 'Zona', value: customer.zoneName });
-  if (customer.rfc) {
-    fields.push({
-      key: 'rfc',
-      label: 'RFC',
-      value: <span className="tabular-nums">{customer.rfc}</span>,
-    });
-  }
   if (customer.branch) fields.push({ key: 'suc', label: 'Sucursal', value: customer.branch });
   if (customer.address || customer.postalCode) {
     fields.push({
@@ -363,7 +357,6 @@ export function CustomerDetailPanel({
   const missing = [
     !customer.phone && 'teléfono',
     !customer.email && 'correo',
-    !customer.rfc && 'RFC',
     !customer.address && 'dirección',
     customer.address && !customer.postalCode && 'código postal',
   ].filter(Boolean) as string[];
@@ -389,7 +382,7 @@ export function CustomerDetailPanel({
                 className={SPLIT_ACTION_CLASS}
               >
                 <Receipt className="size-3.5" strokeWidth={1.5} />
-                Nueva nota
+                Nuevo pedido
               </Link>
             ) : canEdit ? (
               <button type="button" className={SPLIT_ACTION_CLASS} onClick={onEdit}>
@@ -583,6 +576,29 @@ export function CustomerDetailPanel({
                 </p>
               </div>
             )}
+          </PanelSubCard>
+
+          <PanelSubCard
+            title="Datos fiscales"
+            action={
+              canEdit ? (
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className="text-soft-foreground hover:text-foreground focus-visible:shadow-focus inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs transition-colors duration-150 outline-none"
+                >
+                  <Pencil className="size-3.5" strokeWidth={1.5} />
+                  Editar
+                </button>
+              ) : undefined
+            }
+          >
+            <TaxSummary tax={customer.tax} onComplete={canEdit ? onEdit : undefined} />
+            <p className="text-muted-foreground mt-2 text-xs">
+              {customer.tax.alwaysInvoice
+                ? 'Siempre pide factura: sus cotizaciones y pedidos nuevos llegan con «Requiere factura».'
+                : 'Pide factura solo cuando se marca en la cotización o el pedido.'}
+            </p>
           </PanelSubCard>
 
           <PanelSubCard title="Observaciones">

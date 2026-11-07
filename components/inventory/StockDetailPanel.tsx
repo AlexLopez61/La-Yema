@@ -15,6 +15,7 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import {
   ArrowLeftRight,
+  Boxes,
   Egg,
   EggOff,
   History,
@@ -51,7 +52,6 @@ import type { StockOperation, StockRow, WarehouseRow } from '@/lib/inventory/mod
 import type { PermissionKey } from '@/lib/permissions';
 import {
   defaultPresentation,
-  presentationImage,
   unitLabel,
   type PresentationRow,
   type ProductRow,
@@ -285,9 +285,9 @@ export function StockDetailPanel({
                   className="px-4"
                   lead={
                     <ImageCircle
-                      src={product ? presentationImage(product, p) : null}
+                      src={p.imageUrl}
                       alt={`Foto de ${p.name}`}
-                      icon={Egg}
+                      icon={Boxes}
                       tone="neutral"
                     />
                   }

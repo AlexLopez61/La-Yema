@@ -43,6 +43,7 @@ import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam
 import { Button } from '@/components/ui/button';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import { ORDER_INVOICE_LABEL } from '@/lib/invoices/model';
 import type { WarehouseRow } from '@/lib/inventory/model';
 import {
   deliveryPill,
@@ -302,7 +303,7 @@ export function OrdersView({
     <Button size="sm" variant={variant} asChild>
       <Link href={NEW_NOTE}>
         <Plus className="size-3.5" strokeWidth={1.5} />
-        Nueva nota
+        Nuevo pedido
       </Link>
     </Button>
   );
@@ -455,6 +456,19 @@ export function OrdersView({
                               {o.orderedSource === 'cliente'
                                 ? 'aceptada por el cliente'
                                 : `de ${o.createdByName ?? 'un vendedor'}`}
+                            </span>
+                          )}
+                          {(o.requiresInvoice || o.invoiceStatus) && o.stage !== 'cancelado' && (
+                            <span
+                              className={cn(
+                                o.invoiceStatus === 'por_corregir' && 'text-destructive',
+                              )}
+                            >
+                              {' '}
+                              ·{' '}
+                              {o.invoiceStatus
+                                ? ORDER_INVOICE_LABEL[o.invoiceStatus]
+                                : 'pide factura'}
                             </span>
                           )}
                         </span>

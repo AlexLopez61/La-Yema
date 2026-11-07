@@ -396,6 +396,7 @@ export function QuotesView({
                               · {o.createdByName}
                             </span>
                           )}
+                          {o.requiresInvoice && !lost && <span> · pide factura</span>}
                         </span>
                         <span
                           className={cn(

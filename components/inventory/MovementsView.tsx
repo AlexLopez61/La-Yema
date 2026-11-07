@@ -32,7 +32,7 @@ import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { TableToolbar } from '@/components/shared/TableToolbar';
-import { Avatar } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
 import {
@@ -281,7 +281,7 @@ export function MovementsView({
                 <span className="hidden min-w-0 items-center gap-2 xl:flex">
                   {m.user ? (
                     <>
-                      <Avatar name={m.user.fullName} size={24} />
+                      <UserAvatar user={m.user} size={24} />
                       <span className="text-text-secondary truncate text-sm">
                         {m.user.fullName}
                       </span>

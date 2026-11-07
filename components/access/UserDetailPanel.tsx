@@ -1,15 +1,18 @@
 'use client';
 
 /**
- * M3 · Ficha de usuario en panel: hero con avatar, nombre, correo y badges;
- * rejilla de `PanelField`; pie de auditoría. La primaria «Editar | ⌄» (con
- * Restablecer contraseña y Desactivar / Reactivar detrás del chevron) solo se
- * renderiza si el usuario es gestionable (nivel inferior y no es uno mismo).
+ * M3 · Ficha de usuario en panel: hero con su foto de perfil (o iniciales),
+ * nombre, correo y badges; rejilla de `PanelField`; pie de auditoría. La
+ * primaria «Editar | ⌄» (con Restablecer contraseña y Desactivar / Reactivar
+ * detrás del chevron) solo se renderiza si el usuario es gestionable (nivel
+ * inferior y no es uno mismo); en la propia cuenta la primaria es «Cambiar
+ * foto», lo único que cada quien cambia de sí mismo.
  */
 
 import * as React from 'react';
-import { KeyRound, Pencil, UserRoundCheck, UserRoundX } from 'lucide-react';
+import { Camera, KeyRound, Pencil, UserRoundCheck, UserRoundX } from 'lucide-react';
 
+import { ProfilePhotoModal } from '@/components/access/ProfilePhotoModal';
 import {
   DetailPanelFrame,
   PanelFoot,
@@ -20,7 +23,7 @@ import {
   SplitActionButton,
 } from '@/components/shared/DetailPanel';
 import { PanelField } from '@/components/shared/PanelField';
-import { Avatar } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { UserRow } from '@/lib/access/queries';
@@ -53,6 +56,7 @@ export function UserDetailPanel({
   onReactivate: () => void;
 }) {
   const headingId = React.useId();
+  const [photoOpen, setPhotoOpen] = React.useState(false);
 
   const menu: React.ReactNode[] = [];
   if (manageable && canManageAccounts) {
@@ -95,13 +99,26 @@ export function UserDetailPanel({
             }
             menu={menu}
           />
+        ) : isSelf ? (
+          <SplitActionButton
+            primary={
+              <button
+                type="button"
+                className={SPLIT_ACTION_CLASS}
+                onClick={() => setPhotoOpen(true)}
+              >
+                <Camera className="size-3.5" strokeWidth={1.5} />
+                Cambiar foto
+              </button>
+            }
+          />
         ) : null
       }
     >
       <PanelHero>
         <PanelHeroHead
           headingId={headingId}
-          lead={<Avatar name={user.fullName} size={32} />}
+          lead={<UserAvatar user={user} size={40} />}
           title={user.fullName}
           subtitle={user.email}
           badges={
@@ -135,11 +152,13 @@ export function UserDetailPanel({
         <PanelSubCard title="Gestión">
           <p className="text-text-secondary text-sm">
             {isSelf
-              ? 'Es tu propia cuenta: los cambios a tu usuario los hace alguien de nivel superior.'
+              ? 'Es tu propia cuenta: tu foto la cambias tú; el nombre, el rol y el almacén los cambia alguien de nivel superior.'
               : 'Este usuario tiene un rol de tu mismo nivel o superior; solo puedes gestionar usuarios de nivel inferior.'}
           </p>
         </PanelSubCard>
       )}
+
+      {isSelf && <ProfilePhotoModal user={photoOpen ? user : null} onOpenChange={setPhotoOpen} />}
     </DetailPanelFrame>
   );
 }

@@ -240,7 +240,7 @@ export function DeliveryReceiptPdf({ receipt }: { receipt: DeliveryReceipt }) {
             <Text style={[styles.label, { marginTop: 8 }]}>Forma de pago</Text>
             <Text>
               {receipt.pendingPayment
-                ? 'Contra entrega'
+                ? 'Al entregar'
                 : (SALE_PAYMENT_METHOD_LABEL[receipt.paymentMethod] ?? receipt.paymentMethod)}
             </Text>
           </View>

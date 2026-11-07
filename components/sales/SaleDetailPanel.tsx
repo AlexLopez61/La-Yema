@@ -12,7 +12,10 @@
  * `ventas.modificar`, «Cambiar vencimiento» en el menú; las de antes del
  * 14/10/2026 con un plan de varias fechas lo siguen mostrando. Las de
  * domicilio muestran su entrega (camioneta, fecha, dirección) y, con
- * `entregas.marcar`, «Marcar entregada».
+ * `entregas.marcar`, «Marcar entregada». La factura (0035): si la pidió, la
+ * tarjeta «Factura» trae los datos fiscales para copiarlos y «Registrar
+ * factura» (`facturas.registrar`), o la factura con su PDF y su XML; «Pedir
+ * factura» y «Ya no pide factura» van en el menú.
  */
 
 import * as React from 'react';
@@ -29,9 +32,20 @@ import {
   MapPin,
   Pencil,
   Receipt,
+  ReceiptText,
   Undo2,
 } from 'lucide-react';
 
+import { CustomerTaxModal, type TaxTarget } from '@/components/invoices/CustomerTaxModal';
+import {
+  RegisterInvoiceModal,
+  type RegisterTarget,
+} from '@/components/invoices/RegisterInvoiceModal';
+import {
+  SaleInvoiceCard,
+  SaleInvoiceStatus,
+  saleInvoiceState,
+} from '@/components/invoices/SaleInvoiceCard';
 import { creditLimitDate, DueDateModal } from '@/components/sales/DueDateModal';
 import { IconCircle } from '@/components/shared/DetailCard';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
@@ -47,12 +61,14 @@ import {
   SplitActionButton,
 } from '@/components/shared/DetailPanel';
 import { PanelField } from '@/components/shared/PanelField';
-import { Avatar } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MONEY_METHOD_LABEL } from '@/lib/finance/money';
 import { PRICE_SOURCE_LABEL } from '@/lib/finance/pricing';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
+import { setSaleRequiresInvoiceAction } from '@/lib/invoices/actions';
+import type { TaxData } from '@/lib/invoices/model';
 import { cn } from '@/lib/utils';
 import { SALE_PAYMENT_METHOD_LABEL } from '@/lib/quotes/model';
 import { setSaleDeliveredAction } from '@/lib/sales/actions';
@@ -79,6 +95,8 @@ export function SaleDetailPanel({
   onCancel,
   lead,
   tail,
+  invoicePrimary = false,
+  onInvoiceRegistered,
 }: {
   sale: SaleRow;
   /** Hoy en la zona del negocio (YYYY-MM-DD), para marcar lo vencido. */
@@ -93,6 +111,10 @@ export function SaleDetailPanel({
   lead?: React.ReactNode;
   /** Al final (el historial del pedido). */
   tail?: React.ReactNode;
+  /** En Facturas: «Registrar factura» es la primaria mientras esté por facturar. */
+  invoicePrimary?: boolean;
+  /** Ya se registró su factura (Facturas abre la ficha de la factura). */
+  onInvoiceRegistered?: (result: { invoiceId: string; label: string }) => void;
 }) {
   const headingId = React.useId();
   const router = useRouter();
@@ -100,6 +122,55 @@ export function SaleDetailPanel({
   const canSeeQuotes = permissions.has('cotizaciones.ver');
   const [changingDue, setChangingDue] = React.useState(false);
   const [marking, setMarking] = React.useState(false);
+  const [registering, setRegistering] = React.useState<RegisterTarget | null>(null);
+  const [taxTarget, setTaxTarget] = React.useState<TaxTarget | null>(null);
+  // Los datos fiscales recién guardados se ven sin esperar a que la ficha se recargue.
+  const [savedTax, setSavedTax] = React.useState<{ customerId: string; tax: TaxData } | null>(null);
+  const tax = savedTax?.customerId === sale.customer.id ? savedTax.tax : sale.customer.tax;
+  const invoiceSale =
+    tax === sale.customer.tax ? sale : { ...sale, customer: { ...sale.customer, tax } };
+  const invoiceState = saleInvoiceState(sale);
+  const canRegisterInvoice = permissions.has('facturas.registrar');
+  const canToggleInvoice =
+    sale.status === 'activa' &&
+    (permissions.has('facturas.registrar') ||
+      permissions.has('ventas.modificar') ||
+      permissions.has('ventas.crear'));
+  const canSaveTax = (
+    [
+      'clientes.editar',
+      'facturas.registrar',
+      'ventas.crear',
+      'cotizaciones.crear',
+      'cotizaciones.editar',
+    ] as const
+  ).some((key) => permissions.has(key));
+
+  function openRegister() {
+    setRegistering({
+      customer: { id: sale.customer.id, name: sale.customer.name, tax },
+      sales: [
+        {
+          id: sale.id,
+          folio: sale.folio,
+          date: sale.date,
+          total: sale.total,
+          balance: sale.balance,
+          payments: sale.payments,
+        },
+      ],
+    });
+  }
+
+  async function toggleInvoice(required: boolean) {
+    const res = await setSaleRequiresInvoiceAction(sale.id, required);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(required ? `${sale.folio} pide factura` : `${sale.folio} ya no pide factura`);
+    router.refresh();
+  }
   const toDeliver = sale.delivery.kind === 'domicilio';
   const canMark = sale.status === 'activa' && toDeliver && permissions.has('entregas.marcar');
 
@@ -162,6 +233,22 @@ export function SaleDetailPanel({
       </DropdownMenuItem>,
     );
   }
+  if (canToggleInvoice && !sale.requiresInvoice) {
+    menu.push(
+      <DropdownMenuItem key="invoice-on" onSelect={() => void toggleInvoice(true)}>
+        <ReceiptText />
+        Pedir factura
+      </DropdownMenuItem>,
+    );
+  }
+  if (canToggleInvoice && sale.requiresInvoice && !sale.invoice) {
+    menu.push(
+      <DropdownMenuItem key="invoice-off" onSelect={() => void toggleInvoice(false)}>
+        <ReceiptText />
+        Ya no pide factura
+      </DropdownMenuItem>,
+    );
+  }
   if (cancellable) {
     if (menu.length > 0) menu.push(<DropdownMenuSeparator key="sep" />);
     menu.push(
@@ -172,17 +259,23 @@ export function SaleDetailPanel({
     );
   }
 
-  const primary = payable ? (
-    <button type="button" className={SPLIT_ACTION_CLASS} onClick={onPay}>
-      <HandCoins className="size-3.5" strokeWidth={1.5} />
-      Registrar abono
-    </button>
-  ) : editable ? (
-    <Link href={editHref} className={SPLIT_ACTION_CLASS}>
-      <Pencil className="size-3.5" strokeWidth={1.5} />
-      Editar
-    </Link>
-  ) : null;
+  const primary =
+    invoicePrimary && canRegisterInvoice && invoiceState === 'por_facturar' ? (
+      <button type="button" className={SPLIT_ACTION_CLASS} onClick={openRegister}>
+        <ReceiptText className="size-3.5" strokeWidth={1.5} />
+        Registrar factura
+      </button>
+    ) : payable ? (
+      <button type="button" className={SPLIT_ACTION_CLASS} onClick={onPay}>
+        <HandCoins className="size-3.5" strokeWidth={1.5} />
+        Registrar abono
+      </button>
+    ) : editable ? (
+      <Link href={editHref} className={SPLIT_ACTION_CLASS}>
+        <Pencil className="size-3.5" strokeWidth={1.5} />
+        Editar
+      </Link>
+    ) : null;
 
   const tone = active ? SALE_PAYMENT_STATUS_TONE[sale.paymentStatus] : 'neutral';
   const due = active && sale.balance > 0 && plan.nextDueDate ? dueField(sale, plan, overdue) : null;
@@ -271,12 +364,18 @@ export function SaleDetailPanel({
             <PanelField label="Entrega">
               {toDeliver ? (
                 <span className="tabular-nums">
-                  {sale.delivery.vehicle?.name ?? 'Camioneta'}
+                  {sale.delivery.vehicle?.name ?? 'Por asignar'}
                   {sale.delivery.date && ` · ${formatDate(sale.delivery.date)}`}
                 </span>
               ) : (
                 'Se la llevó'
               )}
+            </PanelField>
+            <PanelField label="Factura">
+              <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                {sale.invoice && <span className="tabular-nums">{sale.invoice.label}</span>}
+                <SaleInvoiceStatus state={invoiceState} />
+              </span>
             </PanelField>
             {due && (
               <PanelField label={due.label}>
@@ -298,7 +397,7 @@ export function SaleDetailPanel({
         </div>
         <PanelFoot>
           <span>Vendió</span>
-          {sale.user && <Avatar name={sale.user.fullName} size={20} />}
+          {sale.user && <UserAvatar user={sale.user} size={20} />}
           <span className="text-text-secondary">{sale.user?.fullName ?? 'Sistema'}</span>
           <span>·</span>
           <span className="tabular-nums">{formatDateTime(sale.createdAt)}</span>
@@ -306,6 +405,19 @@ export function SaleDetailPanel({
       </PanelHero>
 
       {lead}
+
+      <SaleInvoiceCard
+        sale={invoiceSale}
+        canRegister={canRegisterInvoice}
+        showRegister={!invoicePrimary}
+        canSeeInvoices={permissions.has('facturas.ver')}
+        onRegister={openRegister}
+        onEditTax={
+          canSaveTax
+            ? () => setTaxTarget({ id: sale.customer.id, name: sale.customer.name, tax })
+            : null
+        }
+      />
 
       {!active && (
         <PanelSubCard title="Cancelación">
@@ -375,7 +487,11 @@ export function SaleDetailPanel({
           }
         >
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <PanelField label="Camioneta">{sale.delivery.vehicle?.name ?? '—'}</PanelField>
+            <PanelField label="Camioneta">
+              {sale.delivery.vehicle?.name ?? (
+                <span className="text-muted-foreground">Por asignar en Entregas</span>
+              )}
+            </PanelField>
             <PanelField label="Fecha">
               <span className="tabular-nums">
                 {sale.delivery.date ? formatDate(sale.delivery.date) : '—'}
@@ -530,6 +646,20 @@ export function SaleDetailPanel({
         today={today}
         onOpenChange={setChangingDue}
         onSaved={() => router.refresh()}
+      />
+      <RegisterInvoiceModal
+        target={registering}
+        onOpenChange={(open) => {
+          if (!open) setRegistering(null);
+        }}
+        onDone={onInvoiceRegistered}
+      />
+      <CustomerTaxModal
+        customer={taxTarget}
+        onOpenChange={(open) => {
+          if (!open) setTaxTarget(null);
+        }}
+        onSaved={(saved) => setSavedTax({ customerId: sale.customer.id, tax: saved })}
       />
     </DetailPanelFrame>
   );

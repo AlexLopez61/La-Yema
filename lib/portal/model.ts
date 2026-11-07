@@ -42,7 +42,7 @@ export type PortalPresentation = {
   id: string;
   name: string;
   factor: number;
-  /** La de la presentación o, sin ella, la del producto. */
+  /** La foto de la presentación, la suya; null = sin foto (no toma la del producto). */
   imageUrl: string | null;
   isDefault: boolean;
   /** El precio de ESTE cliente (`resolve_price`); sin cliente, el de lista. */

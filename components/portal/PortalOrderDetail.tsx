@@ -43,7 +43,7 @@ import {
 import { DetailSkeleton } from '@/components/shared/DetailSkeleton';
 import { PanelField } from '@/components/shared/PanelField';
 import { StatusPill } from '@/components/shared/StatusPill';
-import { Avatar } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
@@ -316,7 +316,7 @@ export function PortalOrderDetail({
             {sale ? (
               <PanelField label="Pago">
                 {sale.pendingPayment
-                  ? 'Contra entrega'
+                  ? 'Al entregar'
                   : sale.paymentMethod
                     ? SALE_PAYMENT_METHOD_LABEL[sale.paymentMethod]
                     : '—'}
@@ -339,7 +339,9 @@ export function PortalOrderDetail({
         </div>
         <PanelFoot>
           <span>Levantó</span>
-          {o.createdByName && <Avatar name={o.createdByName} size={20} />}
+          {o.createdByName && (
+            <UserAvatar user={{ id: o.createdBy, fullName: o.createdByName }} size={20} />
+          )}
           <span className="text-text-secondary">{o.createdByName ?? 'La oficina'}</span>
           <span>·</span>
           <span className="tabular-nums">{formatDateTime(o.createdAt)}</span>

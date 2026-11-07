@@ -2,8 +2,9 @@
 
 /**
  * M8 de Entregas: «No se pudo entregar» (motivo), «Reprogramar» (otro día u
- * otra camioneta) y «Liquidar ruta» (el efectivo que cobró el conductor contra
- * el que entrega al volver, y lo que regresa a la bodega).
+ * otra camioneta) y «Hacer cuentas» (lo que debe entregar el repartidor —fondo
+ * + cobrado en efectivo − gastos— contra lo que entrega, y lo que regresa a la
+ * bodega).
  */
 
 import * as React from 'react';
@@ -32,16 +33,19 @@ import {
   settleRouteAction,
 } from '@/lib/deliveries/actions';
 import {
+  collectsOnDelivery,
   FAILED_REASON_LABEL,
   FAILED_REASONS,
   formatQty,
   loadSheet,
+  routeCash,
   stopsToReturn,
+  workStops,
   type DeliveryRoute,
   type DeliveryStop,
   type FailedReason,
 } from '@/lib/deliveries/model';
-import { MONEY_METHOD_LABEL, MONEY_METHODS, roundMoney } from '@/lib/finance/money';
+import { MONEY_METHOD_LABEL, roundMoney, type MoneyMethod } from '@/lib/finance/money';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 import { currentPosition } from '@/lib/utils/geolocation';
@@ -628,9 +632,16 @@ function BulkRescheduleForm({
 }
 
 // ---------------------------------------------------------------------------
-// Liquidar ruta
+// Hacer cuentas (liquidar ruta)
 // ---------------------------------------------------------------------------
 
+/**
+ * Hacer cuentas con el repartidor (0033): lo que debe entregar = fondo +
+ * cobrado en efectivo − gastos; la oficina cuenta lo que entrega. Si no
+ * cuadra, el motivo es obligatorio y un faltante queda a su cargo. Al lado,
+ * lo que se verifica en el banco y lo que no se pagó. Mientras ningún corte de
+ * caja la tome, la misma pantalla corrige la liquidación.
+ */
 export function SettleRouteModal({
   route,
   date,
@@ -643,6 +654,7 @@ export function SettleRouteModal({
   onDone: () => void;
 }) {
   const [busy, setBusy] = React.useState(false);
+  const correcting = Boolean(route?.route?.settledAt);
   return (
     <NajaModal
       open={route !== null}
@@ -652,17 +664,17 @@ export function SettleRouteModal({
       headerAlign="center"
       footerMuted
       icon={HandCoins}
-      title="Liquidar ruta"
+      title={correcting ? 'Corregir liquidación' : 'Hacer cuentas'}
       description={
         route
-          ? `${route.vehicle.name}${route.driver ? ` · ${route.driver.name}` : ''}. Cuenta el efectivo que entrega el conductor.`
+          ? `${route.vehicle.name}${route.driver ? ` · ${route.driver.name}` : ''}. Cuenta el efectivo que entrega.`
           : undefined
       }
       footer={
         <ModalFooter
           busy={busy}
           formId="settle-route-form"
-          label="Liquidar ruta"
+          label={correcting ? 'Guardar corrección' : 'Liquidar ruta'}
           onCancel={() => onOpenChange(false)}
         />
       }
@@ -694,18 +706,21 @@ function SettleForm({
   onBusy: (busy: boolean) => void;
   onDone: () => void;
 }) {
-  const expected = route.collected.efectivo;
-  const [counted, setCounted] = React.useState(String(expected));
-  const [notes, setNotes] = React.useState('');
-  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const cash = routeCash(route);
+  const expected = cash.inHand;
+  const previous = route.route?.settledAt ? route.route.cashCounted : null;
+  const [counted, setCounted] = React.useState(String(previous ?? expected));
+  const [notes, setNotes] = React.useState(route.route?.settlementNotes ?? '');
+  const [errors, setErrors] = React.useState<Record<string, string | undefined>>({});
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
 
   const countedNumber = Number(counted);
   const valid = counted.trim() !== '' && Number.isFinite(countedNumber) && countedNumber >= 0;
   const difference = valid ? roundMoney(countedNumber - expected) : 0;
+  const routeId = route.route?.id;
   const payments = route.stops.flatMap((s) =>
     s.events
-      .filter((e) => e.kind === 'cobro' && e.amount && e.routeId === route.route?.id)
+      .filter((e) => e.kind === 'cobro' && e.amount && e.routeId === routeId)
       .map((e, i) => ({
         key: `${s.saleId}-${i}`,
         stop: s,
@@ -713,12 +728,33 @@ function SettleForm({
         amount: e.amount ?? 0,
       })),
   );
+  const cashPayments = payments.filter((p) => p.method === 'efectivo');
+  const bankPayments = payments.filter((p) => p.method && p.method !== 'efectivo');
+  const unpaid = workStops(route.stops).filter(
+    (s) => s.status === 'entregada' && s.balance > 0 && collectsOnDelivery(s),
+  );
   const toReturn = loadSheet(stopsToReturn(route.stops));
+  const driverName = route.driver?.name ?? null;
+  // El adeudo de antes, sin el faltante de esta misma ruta si se está corrigiendo.
+  const previousDebt = roundMoney(
+    (route.driver?.debt ?? 0) -
+      (route.route?.settledAt && (route.route.cashDifference ?? 0) < 0
+        ? -(route.route.cashDifference ?? 0)
+        : 0),
+  );
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!valid) {
-      setErrors({ counted: 'Escribe el efectivo que entrega (0 si no trae).' });
+    const next: Record<string, string | undefined> = {};
+    if (!valid) next.counted = 'Escribe el efectivo que entrega (0 si no trae).';
+    if (valid && difference !== 0 && notes.trim().length < 3) {
+      next.notes = 'No cuadra: explica por qué.';
+    }
+    if (valid && difference < 0 && !route.driver) {
+      next.counted = 'Asigna el conductor de este día para dejarle el faltante a su cargo.';
+    }
+    if (next.counted || next.notes) {
+      setErrors(next);
       return;
     }
     onBusy(true);
@@ -734,60 +770,140 @@ function SettleForm({
       setAlert({ status: 'error', message: res.error });
       return;
     }
+    const d = res.data.difference;
     toast.success(
-      res.data.difference === 0
-        ? `${route.vehicle.name} liquidada · cuadra`
-        : `${route.vehicle.name} liquidada · ${res.data.difference < 0 ? 'faltaron' : 'sobraron'} ${formatCurrency(Math.abs(res.data.difference))}`,
+      `${route.vehicle.name} ${res.data.corrected ? 'corregida' : 'liquidada'} · ${
+        d === 0
+          ? 'cuadra'
+          : d < 0
+            ? `faltaron ${formatCurrency(-d)}${res.data.driver ? ` a cargo de ${res.data.driver}` : ''}`
+            : `sobraron ${formatCurrency(d)}`
+      }`,
     );
     onDone();
   }
 
   return (
     <form id="settle-route-form" onSubmit={submit} noValidate className="space-y-4">
-      <StepCard step={1} title="Lo que cobró" hint="Cada cobro ya está en Caja como abono.">
-        {payments.length === 0 ? (
-          <p className="text-text-tertiary text-sm">No cobró nada en esta ruta.</p>
-        ) : (
-          <ul className="divide-border-subtle border-border-subtle divide-y rounded-lg border text-sm">
-            {payments.map((p) => (
-              <li key={p.key} className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="min-w-0">
-                  <span className="text-text-primary block truncate">{p.stop.customer.name}</span>
-                  <span className="text-text-tertiary block text-xs">
-                    <span className="tabular-nums">{p.stop.folio}</span>
-                    {p.method && ` · ${MONEY_METHOD_LABEL[p.method]}`}
-                  </span>
-                </span>
-                <span className="text-text-primary font-semibold tabular-nums">
-                  {formatCurrency(p.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <dl className="grid grid-cols-3 gap-2 text-sm">
-          {MONEY_METHODS.map((m) => (
-            <div key={m} className="bg-bg-base rounded-lg px-3 py-2">
-              <dt className="text-text-tertiary text-xs">{MONEY_METHOD_LABEL[m]}</dt>
-              <dd className="text-text-primary font-semibold tabular-nums">
-                {formatCurrency(route.collected[m])}
-              </dd>
-            </div>
-          ))}
+      <StepCard step={1} title="Lo que debe entregar" hint="Fondo + cobrado en efectivo − gastos.">
+        <dl className="border-border-subtle divide-border-subtle divide-y rounded-lg border text-sm">
+          <MoneyRow
+            label="Fondo de cambio"
+            hint={cash.float > 0 ? 'Se lo dio la oficina al salir' : 'No llevó fondo'}
+            value={cash.float}
+            sign="+"
+          />
+          <MoneyRow
+            label="Cobrado en efectivo"
+            hint={
+              cashPayments.length === 0
+                ? 'No cobró en efectivo'
+                : `${cashPayments.length} ${cashPayments.length === 1 ? 'cobro' : 'cobros'}`
+            }
+            value={cash.collected}
+            sign="+"
+          >
+            {cashPayments.length > 0 && <PaymentList items={cashPayments} />}
+          </MoneyRow>
+          <MoneyRow
+            label="Gastos"
+            hint={
+              route.expenses.length === 0 ? 'Sin gastos' : 'Pagados con lo cobrado, con su ticket'
+            }
+            value={cash.spent}
+            sign="−"
+          >
+            {route.expenses.length > 0 && (
+              <ul className="mt-1.5 space-y-1">
+                {route.expenses.map((x) => (
+                  <li key={x.id} className="flex items-baseline justify-between gap-3 text-xs">
+                    <span className="text-soft-foreground min-w-0">
+                      {x.label}
+                      {x.notes && ` · ${x.notes}`}
+                      {x.receiptUrl && (
+                        <>
+                          {' · '}
+                          <a
+                            href={x.receiptUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-link focus-visible:shadow-focus rounded-sm underline underline-offset-2 outline-none"
+                          >
+                            Ver ticket
+                          </a>
+                        </>
+                      )}
+                    </span>
+                    <span className="text-foreground shrink-0 tabular-nums">
+                      {formatCurrency(x.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </MoneyRow>
+          <div className="bg-recessed flex items-center justify-between gap-3 px-3 py-2.5">
+            <dt className="text-foreground font-semibold">Debe entregar</dt>
+            <dd className="text-foreground text-base font-semibold tabular-nums">
+              {formatCurrency(expected)}
+            </dd>
+          </div>
         </dl>
+        {route.route?.viaSettlement === false && (
+          <p className="text-muted-foreground text-xs">
+            Ruta de antes de las cuentas del repartidor: sus cobros ya están en Caja.
+          </p>
+        )}
       </StepCard>
 
-      <StepCard step={2} title="Lo que regresa a la bodega" hint="Lo que salió y no se entregó.">
+      {(bankPayments.length > 0 || unpaid.length > 0) && (
+        <StepCard step={2} title="Por verificar" hint="No pasa por las manos de la oficina.">
+          {bankPayments.length > 0 && (
+            <div>
+              <p className="text-soft-foreground text-xs font-semibold">
+                Transferencias y tarjeta · revisa que estén en el banco
+              </p>
+              <PaymentList items={bankPayments} showMethod />
+            </div>
+          )}
+          {unpaid.length > 0 && (
+            <div>
+              <p className="text-soft-foreground text-xs font-semibold">
+                No pagaron · siguen en Cuentas por cobrar
+              </p>
+              <ul className="mt-1 space-y-1 text-sm">
+                {unpaid.map((s) => (
+                  <li key={s.saleId} className="flex items-baseline justify-between gap-3">
+                    <span className="text-foreground min-w-0 truncate">
+                      {s.customer.name}{' '}
+                      <span className="text-muted-foreground text-xs tabular-nums">{s.folio}</span>
+                    </span>
+                    <span className="text-foreground shrink-0 font-semibold tabular-nums">
+                      {formatCurrency(s.balance)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </StepCard>
+      )}
+
+      <StepCard
+        step={bankPayments.length > 0 || unpaid.length > 0 ? 3 : 2}
+        title="Lo que regresa a la bodega"
+        hint="Lo que salió y no se entregó."
+      >
         {toReturn.length === 0 ? (
-          <p className="text-text-tertiary text-sm">Se entregó todo.</p>
+          <p className="text-muted-foreground text-sm">Se entregó todo.</p>
         ) : (
           <ul className="text-sm">
             {toReturn.map((item) => (
               <li key={item.key} className="flex items-center justify-between gap-3 py-1">
-                <span className="text-text-primary">
+                <span className="text-foreground">
                   {item.productName} · {item.presentationName}
                 </span>
-                <span className="text-text-primary font-semibold tabular-nums">
+                <span className="text-foreground font-semibold tabular-nums">
                   {formatQty(item.qty)}
                 </span>
               </li>
@@ -796,16 +912,22 @@ function SettleForm({
         )}
       </StepCard>
 
-      <StepCard step={3} title="Efectivo que entrega">
-        <Field label={`Esperado ${formatCurrency(expected)}`} required error={errors.counted}>
+      <StepCard
+        step={bankPayments.length > 0 || unpaid.length > 0 ? 4 : 3}
+        title="Efectivo que entrega"
+      >
+        <Field label={`Debe entregar ${formatCurrency(expected)}`} required error={errors.counted}>
           <Input
             type="number"
             inputMode="decimal"
             min={0}
             step="0.01"
             value={counted}
-            onChange={(e) => setCounted(e.target.value)}
-            className="bg-bg-base h-11 text-base tabular-nums"
+            onChange={(e) => {
+              setCounted(e.target.value);
+              setErrors((x) => ({ ...x, counted: undefined }));
+            }}
+            className="bg-recessed h-11 text-base tabular-nums"
             aria-invalid={Boolean(errors.counted)}
           />
         </Field>
@@ -814,29 +936,100 @@ function SettleForm({
             className={cn(
               'text-sm font-semibold tabular-nums',
               difference === 0
-                ? 'text-success-text'
+                ? 'text-success'
                 : difference < 0
-                  ? 'text-danger-text'
-                  : 'text-warning-text',
+                  ? 'text-destructive'
+                  : 'text-foreground',
             )}
           >
             {difference === 0
-              ? 'Cuadra con lo cobrado'
+              ? 'Cuadra'
               : difference < 0
-                ? `Faltan ${formatCurrency(-difference)}`
-                : `Sobran ${formatCurrency(difference)}`}
+                ? `Faltan ${formatCurrency(-difference)}${driverName ? `: quedan a cargo de ${driverName}` : ''}`
+                : `Sobran ${formatCurrency(difference)}: entran a la caja`}
           </p>
         )}
-        <Field label="Notas" hint="Opcional: por qué no cuadra, quién recibió el dinero…">
+        {previousDebt > 0 && driverName && (
+          <p className="text-muted-foreground text-xs tabular-nums">
+            {driverName} ya debe {formatCurrency(previousDebt)} de otras rutas.
+          </p>
+        )}
+        <Field
+          label={valid && difference !== 0 ? 'Motivo' : 'Notas'}
+          required={valid && difference !== 0}
+          hint={valid && difference !== 0 ? undefined : 'Opcional'}
+          error={errors.notes}
+        >
           <Textarea
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              setErrors((x) => ({ ...x, notes: undefined }));
+            }}
             maxLength={300}
-            className="bg-bg-base min-h-16"
+            placeholder={
+              valid && difference < 0
+                ? 'Ej. Dio cambio de más en una entrega'
+                : 'Ej. Entregó en billetes de 500'
+            }
+            className="bg-recessed min-h-16"
+            aria-invalid={Boolean(errors.notes)}
           />
         </Field>
       </StepCard>
       <ActionErrorAlert state={alert} />
     </form>
+  );
+}
+
+/** Renglón de dinero de la liquidación, con su detalle debajo. */
+function MoneyRow({
+  label,
+  hint,
+  value,
+  sign,
+  children,
+}: {
+  label: string;
+  hint: string;
+  value: number;
+  sign: '+' | '−';
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="px-3 py-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <dt className="min-w-0">
+          <span className="text-foreground block">{label}</span>
+          <span className="text-muted-foreground block text-xs">{hint}</span>
+        </dt>
+        <dd className="text-foreground shrink-0 font-semibold tabular-nums">
+          {value === 0 ? formatCurrency(0) : `${sign}${formatCurrency(value)}`}
+        </dd>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function PaymentList({
+  items,
+  showMethod = false,
+}: {
+  items: { key: string; stop: DeliveryStop; method: MoneyMethod | null; amount: number }[];
+  showMethod?: boolean;
+}) {
+  return (
+    <ul className="mt-1.5 space-y-1">
+      {items.map((p) => (
+        <li key={p.key} className="flex items-baseline justify-between gap-3 text-xs">
+          <span className="text-soft-foreground min-w-0 truncate">
+            {p.stop.customer.name} · <span className="tabular-nums">{p.stop.folio}</span>
+            {showMethod && p.method && ` · ${MONEY_METHOD_LABEL[p.method]}`}
+          </span>
+          <span className="text-foreground shrink-0 tabular-nums">{formatCurrency(p.amount)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

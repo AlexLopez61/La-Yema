@@ -2,12 +2,14 @@
 
 /**
  * M8 · Convertir una cotización en pedido (o confirmar la que el cliente ya
- * aceptó): `NajaModal` md con dos `StepCard` (Entrega · Pago). La venta
- * respeta los precios cotizados y sale de la bodega. La entrega llega con la
- * que se capturó en la cotización (cómo,
- * camioneta, fecha y dirección) y el pago es el mismo de la nota: De contado
- * (contra entrega si va a domicilio) · A crédito, sin nada preseleccionado, y
- * el botón nombra lo que pasa con el dinero. Si el cliente tiene atrasos o
+ * aceptó): `NajaModal` md con el paso de pedido compartido
+ * (`OrderCheckoutFields`: Entrega · Pago), el mismo de «Generar pedido» al
+ * terminar la captura. La venta respeta los precios cotizados y sale de la
+ * bodega. La entrega llega con la que se capturó en la cotización (cómo,
+ * día y dirección; el repartidor se asigna en Entregas) y el pago es el del paso compartido: a
+ * domicilio llega «Al entregar» (lo cobra el repartidor), con «A crédito» y
+ * «Ya pagó»; en mostrador, De contado · A crédito sin nada preseleccionado. El
+ * botón nombra lo que pasa con el dinero. Si el cliente tiene atrasos o
  * rebasa su crédito, el servidor bloquea o pide confirmar
  * (`ventas.exceder_credito`).
  */
@@ -15,36 +17,27 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { Receipt, TriangleAlert } from 'lucide-react';
+import { Receipt } from 'lucide-react';
 import { toast } from 'sonner';
 
 import {
   deliveryProblems,
-  DeliveryFields,
   saleDeliveryInput,
   type DeliveryDraft,
   type DeliveryErrors,
 } from '@/components/sales/DeliveryFields';
-import { SalePaymentFields, useSalePayment } from '@/components/sales/SalePayment';
+import { OrderCheckoutFields } from '@/components/sales/OrderCheckout';
+import { useSalePayment } from '@/components/sales/SalePayment';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
-import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
-import { Field } from '@/components/shared/SettingsCard';
-import { StepCard } from '@/components/shared/StepCard';
+import { type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { Button } from '@/components/ui/button';
 import { NajaModal } from '@/components/ui/naja-modal';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { formatCurrency, todayIsoEnMexico } from '@/lib/i18n/formatters';
 import type { WarehouseRow } from '@/lib/inventory/model';
 import { quoteToDeliveryInitial } from '@/lib/quotes/formValues';
 import type { QuoteRow } from '@/lib/quotes/model';
 import { convertQuoteAction } from '@/lib/sales/actions';
-import { creditConfirmText, type CreditConfirm, type NoteCustomerCredit } from '@/lib/sales/model';
+import { type CreditConfirm, type NoteCustomerCredit } from '@/lib/sales/model';
 
 const FORM_ID = 'convert-quote-form';
 
@@ -171,10 +164,6 @@ function ConvertForm({
   const [initial] = React.useState(() => quoteToDeliveryInitial(quote, todayIso));
   const [delivery, setDelivery] = React.useState<DeliveryDraft>(() => ({
     kind: initial.kind,
-    vehicleId:
-      vehicles.find((w) => w.id === initial.vehicleId)?.id ??
-      vehicles.find((w) => w.id === defaultWarehouseId)?.id ??
-      (vehicles.length === 1 ? vehicles[0]!.id : ''),
     date: initial.date,
     address: null,
   }));
@@ -243,7 +232,6 @@ function ConvertForm({
       payment.setServerErrors(fieldErrors);
       setWarehouseError(fieldErrors.warehouseId);
       setDeliveryErrors({
-        vehicleId: fieldErrors.vehicleId,
         deliveryDate: fieldErrors.deliveryDate,
         deliveryAddress: fieldErrors.deliveryAddressId ?? fieldErrors.deliveryZoneId,
       });
@@ -264,65 +252,30 @@ function ConvertForm({
   }
 
   return (
-    <form id={FORM_ID} onSubmit={submit} noValidate className="space-y-4">
-      {bodegas.length === 0 && (
-        <p role="alert" className="text-warning-text text-sm">
-          No hay bodegas activas. Configura una antes de registrar la venta.
-        </p>
-      )}
-      <StepCard step={1} title="Entrega" hint="Sale de la bodega al vender">
-        {bodegas.length > 1 && (
-          <Field label="Bodega" required error={warehouseError}>
-            <Select value={warehouseId} onValueChange={setWarehouseId}>
-              <SelectTrigger className="w-full" aria-label="Bodega">
-                <SelectValue placeholder="Elige la bodega" />
-              </SelectTrigger>
-              <SelectContent>
-                {bodegas.map((w) => (
-                  <SelectItem key={w.id} value={w.id}>
-                    {w.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
-        <DeliveryFields
-          draft={delivery}
-          onChange={(patch, clear) => {
-            setDelivery((d) => ({ ...d, ...patch }));
-            setDeliveryErrors((e) => ({ ...e, [clear]: undefined }));
-          }}
-          errors={deliveryErrors}
-          required
-          vehicles={vehicles}
-          today={todayIso}
-          customerId={quote.customer.id}
-          zones={zones}
-          canEditAddresses={permissions.has('clientes.editar') || permissions.has('ventas.crear')}
-          initialAddress={
-            initial.address ? { customerId: initial.customerId, address: initial.address } : null
-          }
-        />
-      </StepCard>
-
-      <StepCard step={2} title="Pago" hint="Nada viene marcado de antemano">
-        <SalePaymentFields payment={payment} />
-      </StepCard>
-
-      {activeConfirm && (
-        <div
-          role="alert"
-          className="border-warning/40 bg-warning-subtle text-warning-text flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm"
-        >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-          <p className="tabular-nums">
-            {creditConfirmText(activeConfirm)} Confirma para registrarla de todos modos.
-          </p>
-        </div>
-      )}
-
-      <ActionErrorAlert state={alert} />
-    </form>
+    <OrderCheckoutFields
+      formId={FORM_ID}
+      onSubmit={submit}
+      bodegas={bodegas}
+      warehouseId={warehouseId}
+      onWarehouseChange={setWarehouseId}
+      warehouseError={warehouseError}
+      delivery={delivery}
+      onDeliveryChange={(patch, clear) => {
+        setDelivery((d) => ({ ...d, ...patch }));
+        setDeliveryErrors((e) => ({ ...e, [clear]: undefined }));
+      }}
+      deliveryErrors={deliveryErrors}
+      canDeliver={vehicles.length > 0}
+      today={todayIso}
+      customerId={quote.customer.id}
+      zones={zones}
+      canEditAddresses={permissions.has('clientes.editar') || permissions.has('ventas.crear')}
+      initialAddress={
+        initial.address ? { customerId: initial.customerId, address: initial.address } : null
+      }
+      payment={payment}
+      creditConfirm={activeConfirm}
+      alert={alert}
+    />
   );
 }

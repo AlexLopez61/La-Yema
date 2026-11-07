@@ -44,7 +44,7 @@ import {
   SplitActionButton,
 } from '@/components/shared/DetailPanel';
 import { PanelField } from '@/components/shared/PanelField';
-import { Avatar } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { PRICE_SOURCE_LABEL } from '@/lib/finance/pricing';
@@ -297,13 +297,18 @@ export function QuoteDetailPanel({
             </>
           }
           badges={
-            accepted ? (
-              <Badge tone="info">{quote.orderedSource === 'cliente' ? 'Aceptada' : 'Pedido'}</Badge>
-            ) : (
-              <Badge tone={QUOTE_STATUS_TONE[quote.status]}>
-                {quote.status === 'borrador' ? 'Sin enviar' : QUOTE_STATUS_LABEL[quote.status]}
-              </Badge>
-            )
+            <>
+              {accepted ? (
+                <Badge tone="info">
+                  {quote.orderedSource === 'cliente' ? 'Aceptada' : 'Pedido'}
+                </Badge>
+              ) : (
+                <Badge tone={QUOTE_STATUS_TONE[quote.status]}>
+                  {quote.status === 'borrador' ? 'Sin enviar' : QUOTE_STATUS_LABEL[quote.status]}
+                </Badge>
+              )}
+              {quote.requiresInvoice && <Badge tone="neutral">Requiere factura</Badge>}
+            </>
           }
         />
         <div className="space-y-4 p-4">
@@ -413,7 +418,7 @@ export function QuoteDetailPanel({
         </div>
         <PanelFoot>
           <span>{quote.orderedAt && quote.orderedSource !== 'cliente' ? 'Levantó' : 'Cotizó'}</span>
-          {quote.user && <Avatar name={quote.user.fullName} size={20} />}
+          {quote.user && <UserAvatar user={quote.user} size={20} />}
           <span className="text-text-secondary">{quote.user?.fullName ?? 'Sistema'}</span>
           <span>·</span>
           <span className="tabular-nums">{formatDateTime(quote.createdAt)}</span>

@@ -1,11 +1,12 @@
 'use client';
 
 /**
- * Entrega de una venta, igual en la nota y en «Confirmar venta»: se la lleva
- * o a domicilio con camioneta, fecha y dirección de la libreta del cliente
- * (`AddressPicker`). Todo sale de la bodega al vender; la camioneta solo
- * reparte lo vendido. En una cotización es opcional; al confirmar la venta es
- * obligatoria.
+ * Entrega de una venta, igual en la captura y en el paso de pedido: se la
+ * lleva o a domicilio con el DÍA de la entrega y la dirección de la libreta
+ * del cliente (`AddressPicker`). Quién la entrega no se elige aquí (Alex
+ * 04/11/2026): la oficina le asigna repartidor en Entregas › Por asignar.
+ * Todo sale de la bodega al vender; la camioneta solo reparte lo vendido. En
+ * una cotización es opcional; al volverla pedido es obligatoria.
  */
 
 import * as React from 'react';
@@ -16,32 +17,27 @@ import {
   type InitialDeliveryAddress,
 } from '@/components/customers/AddressPicker';
 import { PayModeOption } from '@/components/sales/SalePayment';
+import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field } from '@/components/shared/SettingsCard';
 import { DatePicker } from '@/components/ui/date-picker';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import type { WarehouseRow } from '@/lib/inventory/model';
+import { formatWeekdayDate } from '@/lib/i18n/formatters';
+import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
+import { cn } from '@/lib/utils';
 
 export type DeliveryDraft = {
   kind: 'mostrador' | 'domicilio' | '';
-  vehicleId: string;
-  /** YYYY-MM-DD. */
+  /** YYYY-MM-DD; vacío = todavía no se elige. */
   date: string;
   address: DeliveryAddressValue | null;
 };
 
 export type DeliveryErrors = Partial<
-  Record<'deliveryKind' | 'vehicleId' | 'deliveryDate' | 'deliveryAddress', string>
+  Record<'deliveryKind' | 'deliveryDate' | 'deliveryAddress', string>
 >;
 
 /**
- * Problemas de la entrega. `required` (al confirmar la venta) exige elegir
- * cómo se entrega y, a domicilio, camioneta, fecha y dirección.
+ * Problemas de la entrega. `required` (al volverla pedido) exige elegir cómo
+ * se entrega y, a domicilio, el día y la dirección.
  */
 export function deliveryProblems(
   d: DeliveryDraft,
@@ -51,10 +47,8 @@ export function deliveryProblems(
   const next: DeliveryErrors = {};
   if (required && !d.kind) next.deliveryKind = 'Elige si se la lleva o se entrega a domicilio';
   if (d.kind !== 'domicilio') return next;
-  if (required && !d.vehicleId) next.vehicleId = 'Elige la camioneta';
-  if ((required && !d.date) || (d.date && d.date < today)) {
-    next.deliveryDate = 'La entrega no puede ser antes de hoy';
-  }
+  if (required && !d.date) next.deliveryDate = 'Elige qué día se entrega';
+  else if (d.date && d.date < today) next.deliveryDate = 'La entrega no puede ser antes de hoy';
   const a = d.address;
   if (!a) {
     if (required) next.deliveryAddress = 'Elige la dirección de entrega';
@@ -70,12 +64,11 @@ export function deliveryProblems(
   return next;
 }
 
-/** Dirección de la entrega con los nombres de campo de una venta. */
+/** Dirección de la entrega con los nombres de campo de una venta (sin camioneta: por asignar). */
 export function saleDeliveryInput(d: DeliveryDraft) {
   if (d.kind !== 'domicilio') return { deliveryKind: 'mostrador' as const };
   return {
     deliveryKind: 'domicilio' as const,
-    vehicleId: d.vehicleId,
     deliveryDate: d.date,
     ...(d.address?.kind === 'saved'
       ? { deliveryAddressId: d.address.address.id }
@@ -97,7 +90,6 @@ export function quoteDeliveryInput(d: DeliveryDraft) {
   if (d.kind === 'mostrador') return { deliveryKind: 'mostrador' as const };
   return {
     deliveryKind: 'domicilio' as const,
-    vehicleId: d.vehicleId,
     deliveryDate: d.date,
     ...(d.address?.kind === 'saved'
       ? { deliveryAddressId: d.address.address.id }
@@ -113,12 +105,16 @@ export function quoteDeliveryInput(d: DeliveryDraft) {
   };
 }
 
+function plusDays(iso: string, days: number): string {
+  return toIsoDate(addDays(parseIsoDate(iso), days));
+}
+
 export function DeliveryFields({
   draft,
   onChange,
   errors,
   required,
-  vehicles,
+  canDeliver,
   today,
   customerId,
   zones,
@@ -130,8 +126,8 @@ export function DeliveryFields({
   onChange: (patch: Partial<DeliveryDraft>, clear: keyof DeliveryErrors) => void;
   errors: DeliveryErrors;
   required: boolean;
-  /** Camionetas activas. */
-  vehicles: WarehouseRow[];
+  /** Hay camionetas activas: se puede entregar a domicilio. */
+  canDeliver: boolean;
   today: string;
   customerId: string;
   zones: { id: string; name: string }[];
@@ -140,6 +136,38 @@ export function DeliveryFields({
   initialAddress?: { customerId: string; address: InitialDeliveryAddress } | null;
 }) {
   const dateId = React.useId();
+  const tomorrow = plusDays(today, 1);
+  // «Otro día» abre el calendario; una fecha que no es hoy ni mañana llega así.
+  const [otherDay, setOtherDay] = React.useState(
+    () => Boolean(draft.date) && draft.date !== today && draft.date !== tomorrow,
+  );
+  const choice = otherDay
+    ? 'otro'
+    : draft.date === today
+      ? 'hoy'
+      : draft.date === tomorrow
+        ? 'manana'
+        : '';
+  const dayOptions = [
+    { value: 'hoy', label: 'Hoy', onSelect: () => pickDay(today) },
+    { value: 'manana', label: 'Mañana', onSelect: () => pickDay(tomorrow) },
+    {
+      value: 'otro',
+      label: 'Otro día',
+      onSelect: () => {
+        setOtherDay(true);
+        if (draft.date === today || draft.date === tomorrow) {
+          onChange({ date: plusDays(today, 2) }, 'deliveryDate');
+        }
+      },
+    },
+  ];
+
+  function pickDay(date: string) {
+    setOtherDay(false);
+    onChange({ date }, 'deliveryDate');
+  }
+
   return (
     <>
       <Field label="¿Cómo se entrega?" required={required} error={errors.deliveryKind}>
@@ -156,61 +184,71 @@ export function DeliveryFields({
             description="Queda entregada al confirmar la venta."
             onSelect={() => onChange({ kind: 'mostrador' }, 'deliveryKind')}
           />
-          {vehicles.length > 0 && (
+          {canDeliver && (
             <PayModeOption
               active={draft.kind === 'domicilio'}
               invalid={Boolean(errors.deliveryKind)}
               title="A domicilio"
-              description="Va en la hoja de carga de una camioneta."
+              description="El día que elijas; el repartidor lo asigna la oficina en Entregas."
               onSelect={() => onChange({ kind: 'domicilio' }, 'deliveryKind')}
             />
           )}
         </div>
-        {vehicles.length === 0 && (
-          <p className="text-text-secondary mt-1.5 text-xs">
+        {!canDeliver && (
+          <p className="text-soft-foreground mt-1.5 text-xs">
             Para entregar a domicilio, da de alta una camioneta en Entregas › Vehículos.
           </p>
         )}
       </Field>
       {draft.kind === 'domicilio' && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Camioneta" required={required} error={errors.vehicleId}>
-              <Select
-                value={draft.vehicleId}
-                onValueChange={(v) => onChange({ vehicleId: v }, 'vehicleId')}
-              >
-                <SelectTrigger
-                  className="w-full"
-                  aria-label="Camioneta"
-                  aria-invalid={Boolean(errors.vehicleId)}
-                >
-                  <SelectValue placeholder="Elige la camioneta" />
-                </SelectTrigger>
-                <SelectContent>
-                  {vehicles.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>
-                      {w.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field
-              label="Fecha de entrega"
-              htmlFor={dateId}
-              required={required}
-              error={errors.deliveryDate}
-            >
-              <DatePicker
-                id={dateId}
-                value={draft.date}
-                min={today}
-                onChange={(next) => onChange({ date: next }, 'deliveryDate')}
+          <Field
+            label="¿Qué día se entrega?"
+            htmlFor={otherDay ? dateId : undefined}
+            required={required}
+            error={errors.deliveryDate}
+            hint={
+              draft.date && !errors.deliveryDate
+                ? formatWeekdayDate(draft.date).replace(/^./, (c) => c.toUpperCase())
+                : undefined
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex flex-wrap gap-2"
+                role="radiogroup"
+                aria-label="Qué día se entrega"
                 aria-invalid={Boolean(errors.deliveryDate)}
-              />
-            </Field>
-          </div>
+              >
+                {dayOptions.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={choice === o.value}
+                    onClick={o.onSelect}
+                    className={cn(
+                      'focus-visible:border-ring/50 focus-visible:shadow-focus h-9 cursor-pointer rounded-md border px-3 text-sm transition-colors duration-150 outline-none',
+                      choice === o.value ? CHIP_ACTIVE : CHIP_IDLE,
+                      errors.deliveryDate && choice !== o.value && 'border-destructive/50',
+                    )}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              {otherDay && (
+                <DatePicker
+                  id={dateId}
+                  value={draft.date}
+                  min={today}
+                  onChange={(next) => onChange({ date: next }, 'deliveryDate')}
+                  aria-invalid={Boolean(errors.deliveryDate)}
+                  className="w-44"
+                />
+              )}
+            </div>
+          </Field>
           {customerId ? (
             <AddressPicker
               key={customerId}
@@ -223,7 +261,7 @@ export function DeliveryFields({
               onChange={(v) => onChange({ address: v }, 'deliveryAddress')}
             />
           ) : (
-            <p className="text-text-secondary text-sm">
+            <p className="text-soft-foreground text-sm">
               Elige primero al cliente para ver sus direcciones.
             </p>
           )}

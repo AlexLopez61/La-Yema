@@ -15,6 +15,7 @@ import {
   Package,
   PackageCheck,
   Plus,
+  ReceiptText,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -119,6 +120,14 @@ export const NAVIGATION: NavGroup[] = [
         icon: HandCoins,
         description: 'Ventas a crédito, días de atraso y registro de abonos.',
         permission: 'cobranza.ver',
+      },
+      {
+        href: '/facturas' as Route,
+        label: 'Facturas',
+        icon: ReceiptText,
+        description:
+          'Los pedidos que piden factura, las facturas registradas y las que hay que corregir.',
+        permission: 'facturas.ver',
       },
       {
         href: '/caja' as Route,
@@ -263,7 +272,7 @@ export type QuickAction = {
 export const QUICK_ACTIONS: QuickAction[] = [
   {
     href: '/ventas/nueva' as Route,
-    label: 'Nueva nota',
+    label: 'Nuevo pedido',
     icon: Plus,
     permission: 'ventas.crear',
     module: 'pedidos',

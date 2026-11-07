@@ -1,26 +1,64 @@
 import 'server-only';
 
+import type { PresentationMaterial } from '@/lib/materials/model';
 import { PRODUCT_BUCKET, type PresentationRow, type ProductRow } from '@/lib/products/model';
 import { signedImageUrls } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 
 export type { PresentationRow, ProductRow } from '@/lib/products/model';
-export { defaultPresentation, presentationImage } from '@/lib/products/model';
+export { defaultPresentation } from '@/lib/products/model';
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 /**
- * Productos con sus presentaciones (RLS: `productos.ver`). Las eliminadas
- * (0024) no forman parte del catálogo: solo las nombran los documentos que ya
- * las llevaban.
+ * Materiales de cada presentación (0031), en una consulta aparte que nunca
+ * hace fallar la página: sin `productos.ver` la RLS los oculta y la
+ * presentación queda sin materiales, igual que en una base sin la 0031.
+ */
+async function loadPresentationMaterials(
+  supabase: Supabase,
+): Promise<Map<string, PresentationMaterial[]>> {
+  const out = new Map<string, PresentationMaterial[]>();
+  const { data, error } = await supabase
+    .from('presentation_materials')
+    .select('presentation_id, qty, materials ( id, name, unit, cost )');
+  if (error) {
+    console.error('presentation_materials:', error.message);
+    return out;
+  }
+  for (const r of data ?? []) {
+    if (!r.materials) continue;
+    const list = out.get(r.presentation_id) ?? [];
+    list.push({
+      materialId: r.materials.id,
+      name: r.materials.name,
+      unit: r.materials.unit,
+      cost: Number(r.materials.cost),
+      qty: Number(r.qty),
+    });
+    out.set(r.presentation_id, list);
+  }
+  for (const list of out.values()) list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return out;
+}
+
+/**
+ * Productos con sus presentaciones y los materiales de cada una (RLS:
+ * `productos.ver`). Las eliminadas (0024) no forman parte del catálogo: solo
+ * las nombran los documentos que ya las llevaban.
  */
 export async function listProducts(): Promise<ProductRow[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('products')
-    .select(
-      'id, folio, name, base_unit, min_stock, unit_cost, notes, is_active, created_at, updated_at, image_path, product_presentations ( id, name, factor, purchase_price, general_price, markup_pct, is_default, is_active, image_path )',
-    )
-    .is('product_presentations.deleted_at', null)
-    .order('name', { ascending: true });
+  const [{ data, error }, materialsBy] = await Promise.all([
+    supabase
+      .from('products')
+      .select(
+        'id, folio, name, base_unit, min_stock, unit_cost, notes, is_active, created_at, updated_at, image_path, product_presentations ( id, name, factor, purchase_price, general_price, markup_pct, is_default, is_active, image_path )',
+      )
+      .is('product_presentations.deleted_at', null)
+      .order('name', { ascending: true }),
+    loadPresentationMaterials(supabase),
+  ]);
   if (error) throw new Error(`products: ${error.message}`);
 
   // Las fotos viven en un bucket privado: una sola tanda de URLs firmadas.
@@ -53,6 +91,7 @@ export async function listProducts(): Promise<ProductRow[]> {
         isDefault: x.is_default,
         isActive: x.is_active,
         imageUrl: url(x.image_path),
+        materials: materialsBy.get(x.id) ?? [],
       }))
       .sort(
         (a, b) =>

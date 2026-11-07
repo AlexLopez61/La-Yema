@@ -24,8 +24,8 @@ import { TABLE_HEAD_CLASS, TableFooter, tableRowClass } from '@/components/share
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
 import { MonthPicker } from '@/components/shared/MonthPicker';
 import { TableToolbar } from '@/components/shared/TableToolbar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
-import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { MONEY_METHOD_LABEL } from '@/lib/finance/money';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
@@ -249,7 +249,7 @@ export function PurchasesView({
               <span className="hidden min-w-0 items-center gap-2 xl:flex">
                 {p.user ? (
                   <>
-                    <Avatar name={p.user.fullName} size={24} />
+                    <UserAvatar user={p.user} size={24} />
                     <span className="text-text-secondary truncate text-sm">{p.user.fullName}</span>
                   </>
                 ) : (

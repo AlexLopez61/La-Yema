@@ -8,7 +8,9 @@
  *   · La lista de paradas con el encabezado de las demás listas (día,
  *     buscador con F y filtros por camioneta y zona); cada camioneta es un
  *     encabezado de grupo con su conductor, etapa, avance, dinero, hoja de
- *     carga y su menú (conductor del día, orden, liquidar).
+ *     carga y su menú (conductor del día, fondo de cambio, orden, liquidar).
+ *   · Arriba, el aviso de las rutas de otros días que no se han liquidado
+ *     (0033: el efectivo entra a la caja al hacer cuentas).
  *   · El mapa, alto y fijo junto a la lista: pines numerados con el color de su
  *     estado y la parada elegida en una tarjeta encima (`?parada=`). En
  *     celular la lista va primero y «Lista | Mapa» cambia entre las dos.
@@ -24,6 +26,7 @@ import {
   CircleCheck,
   ClipboardList,
   HandCoins,
+  Inbox,
   ListOrdered,
   MapPin,
   Maximize,
@@ -32,7 +35,10 @@ import {
   PackageCheck,
   TriangleAlert,
   UserRound,
+  Wallet,
 } from 'lucide-react';
+import Link from 'next/link';
+import type { Route } from 'next';
 import { toast } from 'sonner';
 
 import { LoadSheetCard } from '@/components/deliveries/LoadSheetCard';
@@ -43,6 +49,7 @@ import {
   VehicleAvatar,
 } from '@/components/deliveries/parts';
 import { BulkRescheduleModal, SettleRouteModal } from '@/components/deliveries/RouteModals';
+import { RouteFloatModal } from '@/components/deliveries/RouteMoneyModals';
 import { StopMapCard, type StopPermissions } from '@/components/deliveries/StopSheet';
 import { StopList } from '@/components/deliveries/StopList';
 import { useStopFlows } from '@/components/deliveries/useStopFlows';
@@ -69,12 +76,16 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { assignRouteDriverAction, setRouteOrderAction } from '@/lib/deliveries/actions';
 import {
   boardKpis,
+  canChangeFloat,
+  canCorrectSettlement,
   collectedTotal,
   dayLabel,
   isStopFilter,
   nearestOrder,
   needsAttention,
+  notADriver,
   pendingToCollect,
+  routeCash,
   routeProgress,
   routeStage,
   STOP_FILTER_TEST,
@@ -85,6 +96,7 @@ import {
   type DeliveryStop,
   type DriverOption,
   type StopFilter,
+  type UnsettledRoute,
 } from '@/lib/deliveries/model';
 import { searchable } from '@/lib/customers/phone';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
@@ -131,11 +143,14 @@ export function DeliveryBoardView({
   drivers,
   permissions,
   userId,
+  unassigned = null,
 }: {
   board: DeliveryBoard;
   drivers: DriverOption[];
   permissions: StopPermissions;
   userId: string;
+  /** Pedidos a domicilio sin repartidor (0034): en total y para hoy o antes. */
+  unassigned?: { total: number; due: number } | null;
 }) {
   const router = useRouter();
   const flows = useStopFlows({ board, permissions, surface: 'board', userId });
@@ -286,6 +301,10 @@ export function DeliveryBoardView({
 
   return (
     <div className={cn('space-y-4', navigating && 'opacity-60')}>
+      {unassigned && unassigned.total > 0 && <UnassignedNotice {...unassigned} />}
+      {permissions.canDispatch && board.unsettled.length > 0 && (
+        <UnsettledNotice routes={board.unsettled} today={board.today} />
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
         <KpiTile
           label="Avance"
@@ -598,6 +617,7 @@ function RouteGroup({
   const [order, setOrder] = React.useState<string[] | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [settleOpen, setSettleOpen] = React.useState(false);
+  const [floatOpen, setFloatOpen] = React.useState(false);
 
   const stage = routeStage(route);
   const progress = routeProgress(route.stops);
@@ -612,13 +632,19 @@ function RouteGroup({
   const toLoad = stopsToLoad(route.stops);
   const collected = collectedTotal(route.collected);
   const toCollect = pendingToCollect(route.stops);
+  const cash = routeCash(route);
   const money = [
+    cash.float > 0 && `fondo ${formatCurrency(cash.float)}`,
     collected > 0 && `cobrado ${formatCurrency(collected)}`,
+    cash.spent > 0 && `gastos ${formatCurrency(cash.spent)}`,
     toCollect > 0 && `cobrar ${formatCurrency(toCollect)}`,
   ]
     .filter(Boolean)
     .join(' · ');
   const canSettle = stage === 'terminada' && permissions.canDispatch;
+  const canFloat = permissions.canDispatch && canChangeFloat(route, board.date, board.today);
+  const canCorrect = permissions.canDispatch && canCorrectSettlement(route);
+  const difference = stage === 'liquidada' ? (route.route?.cashDifference ?? null) : null;
 
   async function assignDriver(value: string) {
     const res = await assignRouteDriverAction({
@@ -662,8 +688,10 @@ function RouteGroup({
 
   const driverOptions =
     route.driver && !drivers.some((d) => d.id === route.driver!.id)
-      ? [{ id: route.driver.id, name: route.driver.name, role: '' }, ...drivers]
+      ? [{ id: route.driver.id, name: route.driver.name, role: '', isDriver: false }, ...drivers]
       : drivers;
+  // El conductor no es repartidor: ningún repartidor verá esta ruta en Mi ruta.
+  const misassigned = notADriver(route.driver, drivers);
   const hasMenu = permissions.canDispatch || manyRoutes;
 
   return (
@@ -685,10 +713,19 @@ function RouteGroup({
           </p>
           <p className="text-text-tertiary flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
             <span
-              className={cn('inline-flex items-center gap-1', !route.driver && 'text-warning-text')}
+              className={cn(
+                'inline-flex items-center gap-1',
+                (!route.driver || misassigned) && 'text-warning-text',
+              )}
+              title={
+                misassigned
+                  ? `${misassigned.name} es ${misassigned.role || 'otro rol'}: ningún repartidor ve esta ruta en Mi ruta`
+                  : undefined
+              }
             >
               <UserRound className="size-3" strokeWidth={1.5} aria-hidden />
               {route.driver?.name ?? 'Sin conductor'}
+              {misassigned && ' · no es repartidor'}
             </span>
             <span aria-hidden>·</span>
             <span>
@@ -698,6 +735,18 @@ function RouteGroup({
               <>
                 <span aria-hidden>·</span>
                 <span>{money}</span>
+              </>
+            )}
+            {difference !== null && (
+              <>
+                <span aria-hidden>·</span>
+                <span className={cn(difference < 0 && 'text-destructive')}>
+                  {difference === 0
+                    ? 'cuadró'
+                    : difference < 0
+                      ? `faltaron ${formatCurrency(-difference)}`
+                      : `sobraron ${formatCurrency(difference)}`}
+                </span>
               </>
             )}
           </p>
@@ -717,6 +766,13 @@ function RouteGroup({
           </div>
         ) : (
           <div className="flex shrink-0 items-center gap-1.5">
+            {canFloat && stage === 'sin_salir' && cash.float === 0 && toLoad.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => setFloatOpen(true)}>
+                <Wallet className="size-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">Dar fondo</span>
+                <span className="sm:hidden">Fondo</span>
+              </Button>
+            )}
             {canSettle && (
               <Button
                 size="sm"
@@ -768,12 +824,24 @@ function RouteGroup({
                           <DropdownMenuRadioItem value="none">Sin conductor</DropdownMenuRadioItem>
                           {driverOptions.map((d) => (
                             <DropdownMenuRadioItem key={d.id} value={d.id}>
-                              {d.name}
+                              {d.isDriver || !d.role ? d.name : `${d.name} · ${d.role}`}
                             </DropdownMenuRadioItem>
                           ))}
                         </DropdownMenuRadioGroup>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
+                  )}
+                  {canFloat && (
+                    <DropdownMenuItem onSelect={() => setFloatOpen(true)}>
+                      <Wallet />
+                      {cash.float > 0 ? 'Cambiar fondo de cambio' : 'Dar fondo de cambio'}
+                    </DropdownMenuItem>
+                  )}
+                  {canCorrect && (
+                    <DropdownMenuItem onSelect={() => setSettleOpen(true)}>
+                      <HandCoins />
+                      Corregir liquidación
+                    </DropdownMenuItem>
                   )}
                   {canReorder && (
                     <DropdownMenuItem
@@ -838,6 +906,83 @@ function RouteGroup({
         onOpenChange={setSettleOpen}
         onDone={() => router.refresh()}
       />
+      <RouteFloatModal
+        route={floatOpen ? route : null}
+        date={board.date}
+        dayText={dayLabel(board.date, board.today).toLowerCase()}
+        onOpenChange={setFloatOpen}
+        onDone={() => router.refresh()}
+      />
     </section>
+  );
+}
+
+/**
+ * Pedidos a domicilio que esperan repartidor (0034): urgente si alguno es para
+ * hoy o ya pasó su día; si no, solo informa. Lleva al buzón.
+ */
+function UnassignedNotice({ total, due }: { total: number; due: number }) {
+  return (
+    <div
+      role="status"
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3.5 py-3 text-sm print:hidden',
+        due > 0
+          ? 'border-warning/40 bg-warning-subtle text-warning-text'
+          : 'bg-card text-soft-foreground border-transparent',
+      )}
+    >
+      <Inbox className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+      <p className="tabular-nums">
+        <span className="font-semibold">
+          {total === 1 ? 'Un pedido espera repartidor' : `${total} pedidos esperan repartidor`}
+        </span>
+        {due > 0
+          ? ` · ${due === total ? (due === 1 ? 'es para hoy o ya pasó su día' : 'son para hoy o ya pasó su día') : `${due} para hoy o atrasados`}`
+          : ' · para los próximos días'}
+      </p>
+      <Link
+        href={'/entregas?tab=por-asignar' as Route}
+        className="focus-visible:shadow-focus rounded-sm font-semibold underline underline-offset-2 outline-none"
+      >
+        Asignar
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * Aviso, no bloqueo (Alex 04/11/2026): rutas de días anteriores que salieron
+ * o traen dinero y no se han liquidado. Cada una lleva a su día.
+ */
+function UnsettledNotice({ routes, today }: { routes: UnsettledRoute[]; today: string }) {
+  const total = routes.reduce((sum, r) => sum + r.amount, 0);
+  return (
+    <div
+      role="status"
+      className="border-warning/40 bg-warning-subtle text-warning-text flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-sm print:hidden"
+    >
+      <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+      <div className="min-w-0 space-y-1">
+        <p className="font-semibold tabular-nums">
+          {routes.length === 1 ? 'Una ruta' : `${routes.length} rutas`} de días anteriores sin
+          liquidar{total > 0 && ` · ${formatCurrency(total)} con los repartidores`}
+        </p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          {routes.map((r) => (
+            <li key={r.routeId}>
+              <Link
+                href={`/entregas?fecha=${r.date}&camioneta=${r.vehicle.id}` as Route}
+                className="focus-visible:shadow-focus rounded-sm tabular-nums underline underline-offset-2 outline-none"
+              >
+                {r.vehicle.name} · {dayLabel(r.date, today).toLowerCase()}
+                {r.driver && ` · ${r.driver}`}
+                {r.amount > 0 && ` · ${formatCurrency(r.amount)}`}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }

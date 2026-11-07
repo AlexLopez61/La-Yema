@@ -16,6 +16,7 @@ import {
   FileText,
   ListTree,
   Receipt,
+  ReceiptText,
   ShieldCheck,
   ShoppingCart,
   TrendingDown,
@@ -33,8 +34,9 @@ import { DateRangePicker, type DateRangeValue } from '@/components/shared/DateRa
 import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter } from '@/components/shared/DetailPanel';
 import { FilterSelect, type FilterOption } from '@/components/shared/FilterSelect';
+import { useUserPhotos } from '@/components/providers/UserPhotosProvider';
 import { TableToolbar } from '@/components/shared/TableToolbar';
-import { Avatar } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import type { ActivityRow } from '@/lib/activity/queries';
 import { CATALOG_META, isCatalogKind } from '@/lib/catalogs/catalogs';
@@ -44,6 +46,7 @@ import {
   formatNumber,
   formatUnitCost,
 } from '@/lib/i18n/formatters';
+import { CANCEL_REASON_LABEL, isCancelReason } from '@/lib/invoices/sat';
 import { unitLabel } from '@/lib/products/model';
 import { cn } from '@/lib/utils';
 import type { Json } from '@/types/database';
@@ -57,6 +60,8 @@ const ACTION_LABELS: Record<string, string> = {
   'usuario.reactivado': 'Usuario reactivado',
   'usuario.contrasena_restablecida': 'Contraseña restablecida',
   'usuario.contrasena_cambiada': 'Contraseña cambiada por el usuario',
+  'usuario.foto': 'Foto de perfil cambiada',
+  'usuario.foto_quitada': 'Foto de perfil quitada',
   'rol.creado': 'Rol creado',
   'rol.editado': 'Rol editado',
   'rol.desactivado': 'Rol desactivado',
@@ -70,6 +75,10 @@ const ACTION_LABELS: Record<string, string> = {
   'presentacion.desactivada': 'Presentación desactivada',
   'presentacion.reactivada': 'Presentación reactivada',
   'presentacion.eliminada': 'Presentación eliminada',
+  'material.creado': 'Material creado',
+  'material.editado': 'Material editado',
+  'material.desactivado': 'Material desactivado',
+  'material.reactivado': 'Material reactivado',
   'inventario.ajuste': 'Ajuste de inventario',
   'inventario.traslado': 'Traslado entre almacenes',
   'inventario.merma': 'Merma registrada',
@@ -90,6 +99,12 @@ const ACTION_LABELS: Record<string, string> = {
   'venta.registrada': 'Venta registrada',
   'venta.modificada': 'Venta modificada',
   'venta.cancelada': 'Venta cancelada',
+  'venta.factura_pedida': 'Pidió factura',
+  'venta.factura_quitada': 'Ya no pide factura',
+  'venta.facturada': 'Factura registrada',
+  'venta.factura_cancelada': 'Factura cancelada',
+  'factura.archivo': 'Archivo de factura',
+  'cliente.datos_fiscales': 'Datos fiscales del cliente',
   'cobranza.abono': 'Abono registrado',
   'cobranza.reprogramada': 'Vencimiento cambiado',
   'ingreso.registrado': 'Ingreso registrado',
@@ -106,6 +121,14 @@ const ACTION_LABELS: Record<string, string> = {
   'ruta.iniciada': 'Ruta iniciada',
   'ruta.terminada': 'Ruta terminada',
   'ruta.liquidada': 'Ruta liquidada',
+  'entrega.asignada': 'Repartidor asignado',
+  'entrega.desasignada': 'Pedido regresó a Por asignar',
+  'ruta.liquidacion_corregida': 'Liquidación corregida',
+  'ruta.fondo': 'Fondo de cambio',
+  'ruta.gasto': 'Gasto en ruta',
+  'ruta.gasto_anulado': 'Gasto en ruta quitado',
+  'repartidor.adeudo_pagado': 'Pago de faltante',
+  'repartidor.pago_anulado': 'Pago de faltante quitado',
   'ruta.ordenada': 'Ruta ordenada',
   'ruta.conductor': 'Conductor de ruta asignado',
   'vehiculo.creado': 'Camioneta creada',
@@ -117,6 +140,7 @@ const ENTITY_LABELS: Record<string, string> = {
   profile: 'Usuario',
   role: 'Rol',
   product: 'Producto',
+  material: 'Material',
   customer: 'Cliente',
   supplier: 'Proveedor',
   inventory_movement: 'Movimiento de inventario',
@@ -129,6 +153,7 @@ const ENTITY_LABELS: Record<string, string> = {
   delivery_route: 'Ruta de reparto',
   warehouse: 'Camioneta',
   app_settings: 'Configuración',
+  invoice: 'Factura',
 };
 
 export function actionLabel(action: string): string {
@@ -153,6 +178,7 @@ function iconFor(entity: string): {
   if (entity === 'purchase') return { icon: ShoppingCart, tone: 'success' };
   if (entity === 'quote') return { icon: FileText, tone: 'info' };
   if (entity === 'sale') return { icon: Receipt, tone: 'success' };
+  if (entity === 'invoice') return { icon: ReceiptText, tone: 'info' };
   if (entity === 'income') return { icon: TrendingUp, tone: 'success' };
   if (entity === 'expense') return { icon: TrendingDown, tone: 'warning' };
   if (entity === 'cash_closing') return { icon: Wallet, tone: 'info' };
@@ -184,6 +210,23 @@ function unitCostChange(m: { [key: string]: Json | undefined }): string | null {
 function operationDetail(row: ActivityRow): string | null {
   const m = row.metadata;
   if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  // Facturas (0035): «VTA-000041 · factura A-101».
+  if (row.entity === 'sale' && typeof m.invoice === 'string') {
+    const invoiceParts = [typeof m.folio === 'string' ? m.folio : null, `factura ${m.invoice}`];
+    if (typeof m.cancel_reason === 'string' && isCancelReason(m.cancel_reason)) {
+      invoiceParts.push(CANCEL_REASON_LABEL[m.cancel_reason].toLowerCase());
+    }
+    return invoiceParts.filter(Boolean).join(' · ');
+  }
+  if (row.entity === 'invoice' && typeof m.invoice === 'string') {
+    return `${m.invoice} · ${m.kind === 'xml' ? 'XML' : 'PDF'} ${m.removed ? 'quitado' : 'guardado'}`;
+  }
+  if (row.action === 'cliente.datos_fiscales') {
+    const taxParts = [m.tax_name, m.rfc].filter(
+      (x): x is string => typeof x === 'string' && Boolean(x),
+    );
+    return taxParts.length > 0 ? taxParts.join(' · ') : 'Sin datos fiscales';
+  }
   if (row.entity === 'sale') {
     const saleParts: string[] = [];
     if (typeof m.folio === 'string') saleParts.push(m.folio);
@@ -223,7 +266,56 @@ function operationDetail(row: ActivityRow): string | null {
     const extra = changes.length > 3 ? ` y ${changes.length - 3} más` : '';
     return changes.length > 0 ? changes.slice(0, 3).join(' · ') + extra : null;
   }
+  if (row.action === 'ruta.liquidada' || row.action === 'ruta.liquidacion_corregida') {
+    // «debía $1,050 · entregó $1,000 · faltaron $50»
+    const diff = Number(m.difference);
+    const settleParts = [
+      m.expected != null && `debía ${formatCurrency(Number(m.expected))}`,
+      m.counted != null && `entregó ${formatCurrency(Number(m.counted))}`,
+      Number.isFinite(diff) &&
+        diff !== 0 &&
+        (diff < 0 ? `faltaron ${formatCurrency(-diff)}` : `sobraron ${formatCurrency(diff)}`),
+    ].filter(Boolean);
+    return settleParts.length > 0 ? settleParts.join(' · ') : null;
+  }
+  if (row.action === 'ruta.fondo' && m.amount != null) {
+    return Number(m.amount) > 0 ? formatCurrency(Number(m.amount)) : 'sin fondo';
+  }
+  if (
+    (row.action === 'ruta.gasto' ||
+      row.action === 'ruta.gasto_anulado' ||
+      row.action === 'repartidor.pago_anulado') &&
+    m.amount != null
+  ) {
+    return [formatCurrency(Number(m.amount)), typeof m.reason === 'string' ? m.reason : null]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  if (row.action === 'repartidor.adeudo_pagado' && m.amount != null) {
+    const how =
+      m.method === 'nomina' ? 'por nómina' : m.method === 'perdon' ? 'perdonado' : 'en efectivo';
+    const left = Number(m.balance);
+    return [
+      `${formatCurrency(Number(m.amount))} ${how}`,
+      Number.isFinite(left) && left > 0 ? `debe ${formatCurrency(left)}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
   if (row.action === 'producto.editado') return unitCostChange(m);
+  if (row.entity === 'material' && m.cost != null) {
+    // «$8.50 → $9.70 por pieza · 2 presentaciones»
+    const unit = typeof m.unit === 'string' ? m.unit : 'pieza';
+    const to = formatUnitCost(Number(m.cost));
+    const materialParts = [
+      m.cost_from != null && Number(m.cost_from) !== Number(m.cost)
+        ? `${formatUnitCost(Number(m.cost_from))} → ${to} por ${unit}`
+        : `${to} por ${unit}`,
+    ];
+    const used = Number(m.presentations);
+    if (used > 0) materialParts.push(`${used} ${used === 1 ? 'presentación' : 'presentaciones'}`);
+    return materialParts.join(' · ');
+  }
   if (row.action === 'precios.ajustados') {
     const adjustParts: string[] = [];
     const prices = Number(m.customer_prices);
@@ -309,6 +401,7 @@ export function ActivityView({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const photos = useUserPhotos();
 
   function navigate(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
@@ -350,7 +443,7 @@ export function ActivityView({
   const userOptions: FilterOption[] = users.map((u) => ({
     value: u.id,
     label: u.fullName,
-    avatar: { name: u.fullName },
+    avatar: { name: u.fullName, src: photos[u.id] },
   }));
   const entityOptions: FilterOption[] = facets.entities.map((e) => ({
     value: e,
@@ -491,7 +584,7 @@ export function ActivityView({
                 <span className="hidden min-w-0 items-center gap-2 sm:flex">
                   {row.user ? (
                     <>
-                      <Avatar name={row.user.fullName} size={24} />
+                      <UserAvatar user={row.user} size={24} />
                       <span className="text-text-secondary truncate text-sm">
                         {row.user.fullName}
                       </span>

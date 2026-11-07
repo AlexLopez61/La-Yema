@@ -29,7 +29,12 @@ import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam
 import { Button } from '@/components/ui/button';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { searchable } from '@/lib/customers/phone';
-import { vehicleModelLine, type DriverOption, type VehicleRow } from '@/lib/deliveries/model';
+import {
+  notADriver,
+  vehicleModelLine,
+  type DriverOption,
+  type VehicleRow,
+} from '@/lib/deliveries/model';
 import { cn } from '@/lib/utils';
 
 const GRID =
@@ -168,10 +173,14 @@ export function VehiclesView({
       ) : (
         filtered.map((v, i) => {
           const modelLine = [vehicleModelLine(v), v.color].filter(Boolean).join(' · ');
+          // Un conductor que no es repartidor deja la camioneta fuera de Mi ruta de los repartidores.
+          const misassigned = notADriver(v.driver, drivers);
           const mobileLine = [
             vehicleModelLine(v),
             v.plates,
-            v.driver?.name ?? 'sin conductor',
+            v.driver
+              ? `${v.driver.name}${misassigned ? ' (no es repartidor)' : ''}`
+              : 'sin conductor',
             v.isActive ? null : 'inactiva',
           ]
             .filter(Boolean)
@@ -200,7 +209,17 @@ export function VehiclesView({
               </span>
               <span className="hidden min-w-0 truncate text-sm md:block">
                 {v.driver ? (
-                  <span className="text-text-secondary">{v.driver.name}</span>
+                  <span
+                    className={misassigned ? 'text-warning-text' : 'text-text-secondary'}
+                    title={
+                      misassigned
+                        ? `${misassigned.name} es ${misassigned.role || 'otro rol'}: ningún repartidor ve esta camioneta en Mi ruta`
+                        : undefined
+                    }
+                  >
+                    {v.driver.name}
+                    {misassigned && ' · no es repartidor'}
+                  </span>
                 ) : (
                   <span className="text-text-tertiary">Sin conductor</span>
                 )}

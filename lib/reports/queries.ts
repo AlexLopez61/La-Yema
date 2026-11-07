@@ -237,6 +237,7 @@ export async function getCashClosingsReport(period: Period): Promise<CashClosing
     cardSales: Number(c.card_sales),
     otherIncome: Number(c.other_income),
     cashExpenses: Number(c.cash_expenses),
+    routeCash: Number(c.route_cash ?? 0),
     expectedCash: Number(c.expected_cash),
     countedCash: Number(c.counted_cash),
     difference: Number(c.difference),

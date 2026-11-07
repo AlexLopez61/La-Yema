@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isOrderInvoiceStatus } from '@/lib/invoices/model';
 import { isLostReason, isQuoteStatus, type SalePaymentMethod } from '@/lib/quotes/model';
 import {
   isOrderedSource,
@@ -86,7 +87,11 @@ export function toOrderRow(r: OrderRecord): OrderRow | null {
     stage: r.stage,
     orderedAt: r.ordered_at,
     orderedSource: isOrderedSource(r.ordered_source) ? r.ordered_source : null,
+    createdBy: r.created_by,
     createdByName: r.created_by_name,
+    requiresInvoice: Boolean(r.requires_invoice),
+    invoiceStatus: isOrderInvoiceStatus(r.invoice_status) ? r.invoice_status : null,
+    invoiceId: r.invoice_id,
   };
 }
 

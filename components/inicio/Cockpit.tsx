@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Inicio · M5 cockpit: accesos rápidos (una sola primaria, «Nueva nota»),
+ * Inicio · M5 cockpit: accesos rápidos (una sola primaria, «Nuevo pedido»),
  * fila de `KpiTile` del día y del mes, «Posición del mes» con `Meter`,
  * «Por cerrar» (pendientes derivados con deep link), «Últimas ventas» y
  * «Últimas compras» en lista densa. Cada bloque llega del servidor SOLO si el
@@ -25,6 +25,7 @@ import {
   HandCoins,
   PackageMinus,
   Receipt,
+  ReceiptText,
   ShoppingBag,
   ShoppingCart,
   Tags,
@@ -52,6 +53,7 @@ import { quickActionsFor } from '@/lib/navigation';
 import { PORTAL_STAGE_LABEL } from '@/lib/portal/model';
 import { unitLabel } from '@/lib/products/model';
 import { SALE_PAYMENT_METHOD_LABEL } from '@/lib/quotes/model';
+import type { InvoiceSummary } from '@/lib/invoices/model';
 import type { DashboardSummary } from '@/lib/reports/model';
 import { SALE_PAYMENT_STATUS_LABEL, SALE_PAYMENT_STATUS_TONE } from '@/lib/sales/model';
 import { cn } from '@/lib/utils';
@@ -76,15 +78,24 @@ type Pending = {
 const count = (n: number, one: string, many: string) =>
   `${formatNumber(n)} ${n === 1 ? one : many}`;
 
-export function Cockpit({ summary }: { summary: DashboardSummary }) {
+export function Cockpit({
+  summary,
+  invoices = null,
+}: {
+  summary: DashboardSummary;
+  /** Facturas (0035): solo con `facturas.ver`. */
+  invoices?: InvoiceSummary | null;
+}) {
   const router = useRouter();
   const permissions = usePermissions();
   const { sales, finance, inventory, cash, purchases, seller } = summary;
   // En celular estas mismas acciones son la hoja del «+» de `MobileTabBar`:
   // aquí la fila se esconde para no duplicar la primaria (y el azul).
   const actions = quickActionsFor(permissions);
-  // La primaria es la primera acción disponible (normalmente «Nueva nota»).
-  const hasBlocks = Boolean(sales || finance || inventory || cash || purchases || seller);
+  // La primaria es la primera acción disponible (normalmente «Nuevo pedido»).
+  const hasBlocks = Boolean(
+    sales || finance || inventory || cash || purchases || seller || invoices,
+  );
   // Quien ajusta precios es quien puede cerrar un costo pendiente.
   const canAdjustPrices = permissions.has('precios.editar');
   // Quien confirma ventas es quien atiende los pedidos que el cliente ya aceptó.
@@ -161,6 +172,29 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
       href: '/inventario?tab=productos' as Route,
     });
   }
+  if (invoices && invoices.attention > 0) {
+    pending.push({
+      key: 'invoices-fix',
+      icon: ReceiptText,
+      tone: 'danger',
+      title: `${count(invoices.attention, 'factura', 'facturas')} por corregir`,
+      sub: 'Su pedido se canceló o cambió de total después de facturarlo',
+      href: '/facturas?vista=corregir' as Route,
+    });
+  }
+  if (invoices && invoices.pending > 0) {
+    pending.push({
+      key: 'invoices',
+      icon: ReceiptText,
+      tone: 'warning',
+      title: `${count(invoices.pending, 'pedido', 'pedidos')} por facturar`,
+      sub: invoices.oldest
+        ? `Piden factura; el más viejo es del ${formatDate(invoices.oldest)}`
+        : 'Piden factura y todavía no la tienen',
+      href: '/facturas' as Route,
+      right: formatCurrency(invoices.pendingTotal),
+    });
+  }
   if (cash && !cash.closedToday) {
     pending.push({
       key: 'cut',
@@ -181,11 +215,12 @@ export function Cockpit({ summary }: { summary: DashboardSummary }) {
     finance && 'sin ventas vencidas',
     inventory && 'inventario por encima de su mínimo',
     purchases && canAdjustPrices && 'costos trasladados a los precios',
+    invoices && 'nada por facturar',
     cash && 'corte de hoy cerrado',
   ].filter((x): x is string => Boolean(x));
   const allClear = clear.length ? `${clear.join(', ').replace(/^./, (c) => c.toUpperCase())}.` : '';
   const hasPending = Boolean(
-    finance || inventory || cash || purchases || seller || (sales && canConfirm),
+    finance || inventory || cash || purchases || seller || invoices || (sales && canConfirm),
   );
   // Índice de cada lista en el flujo de la rejilla de dos columnas: una card
   // ancha solo cabe si empieza renglón, o sea en índice par.

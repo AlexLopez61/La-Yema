@@ -9,6 +9,7 @@ const RPC_MESSAGES: Record<string, string> = {
   hierarchy_violation: 'Solo puedes gestionar usuarios y roles de un nivel inferior al tuyo.',
   self_edit: 'No puedes editar tu propio usuario desde aquí.',
   user_not_found: 'El usuario no existe.',
+  invalid_photo_path: 'La foto no se guardó bien. Vuelve a elegirla.',
   role_not_found: 'El rol no existe o está inactivo.',
   invalid_name: 'Escribe un nombre de al menos 2 caracteres.',
   role_name_taken: 'Ya existe un rol con ese nombre.',
@@ -30,6 +31,12 @@ const RPC_MESSAGES: Record<string, string> = {
   default_presentation_delete:
     'La predeterminada no se elimina: primero elige otra presentación como predeterminada.',
   invalid_factor: 'El factor debe ser mayor que cero.',
+  material_name_taken: 'Ya existe un material con ese nombre.',
+  material_not_found: 'El material no existe o está inactivo.',
+  material_in_use:
+    'Este material lo lleva alguna presentación: quítaselo desde su ficha antes de desactivarlo.',
+  duplicate_material: 'Un material aparece dos veces en la presentación.',
+  invalid_cost: 'El costo no puede ser negativo.',
   supplier_not_found: 'El proveedor no existe.',
   warehouse_not_found: 'El almacén no existe o está inactivo.',
   warehouse_has_stock:
@@ -114,7 +121,21 @@ const RPC_MESSAGES: Record<string, string> = {
   route_stop_in_progress:
     'Hay una entrega en camino: márcala como entregada o no entregada antes de terminar.',
   route_not_finished: 'La ruta se liquida cuando termina.',
-  route_already_settled: 'Esta ruta ya se liquidó.',
+  route_already_settled:
+    'Esta ruta ya se liquidó y su efectivo ya entró a un corte de caja: no se puede cambiar.',
+  route_float_past: 'El fondo de cambio se da el día de la ruta o antes.',
+  route_float_in_closed_cut:
+    'Ese fondo ya entró a un corte de caja cerrado: ya no se puede cambiar.',
+  route_cash_legacy: 'Esta ruta es de antes de las cuentas del repartidor: no admite gastos.',
+  invalid_expense_kind: 'Elige en qué se gastó.',
+  expense_notes_required: 'Escribe en qué se gastó.',
+  receipt_required: 'Toma la foto del ticket.',
+  expense_category_missing: 'Falta la categoría de egresos «Gastos de ruta».',
+  invalid_notes: 'La nota es muy larga (máximo 300 caracteres).',
+  settle_reason_required: 'No cuadra: explica por qué antes de liquidar.',
+  route_driver_required: 'Asigna el conductor de este día para dejarle el faltante a su cargo.',
+  driver_no_debt: 'Este repartidor no debe nada.',
+  debt_reason_required: 'Explica por qué se le perdona.',
   driver_not_found: 'El conductor no existe o está inactivo.',
   driver_taken: 'Ese conductor ya tiene asignada otra camioneta activa.',
   plates_taken: 'Ya hay otra camioneta con esas placas.',
@@ -151,6 +172,24 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_customer_name: 'Escribe el nombre del negocio, de al menos 2 caracteres.',
   customer_type_not_found: 'El tipo de cliente no existe o está inactivo.',
   duplicate_phone: 'Ese teléfono ya es de otro cliente.',
+  // Facturas (0035)
+  invalid_rfc: 'Escribe un RFC válido (12 o 13 caracteres).',
+  invalid_tax_name: 'La razón social lleva máximo 254 caracteres.',
+  invalid_tax_regime: 'Elige el régimen fiscal de la lista.',
+  invalid_cfdi_use: 'Elige el uso del CFDI de la lista.',
+  invoice_sales_required: 'Elige al menos un pedido para la factura.',
+  invoice_mixed_customers: 'Una factura es de un solo cliente: elige pedidos del mismo cliente.',
+  sale_already_invoiced: 'Ese pedido ya tiene una factura vigente.',
+  sale_invoiced: 'Este pedido ya tiene una factura vigente: cancélala primero si ya no la quiere.',
+  invalid_fiscal_uuid: 'El folio fiscal son 36 caracteres: 8-4-4-4-12.',
+  fiscal_uuid_taken: 'Esa factura ya está registrada: su folio fiscal ya existe.',
+  invalid_invoice_date: 'La fecha de la factura no puede ser posterior a hoy.',
+  invalid_invoice_total: 'Escribe el total de la factura.',
+  invalid_payment_form: 'Elige la forma de pago de la lista.',
+  invalid_invoice_folio: 'La serie lleva máximo 25 caracteres y el folio 40.',
+  invoice_not_found: 'La factura no existe.',
+  invoice_cancelled: 'Esta factura ya está cancelada.',
+  invalid_cancel_reason: 'Elige el motivo con el que se canceló en el SAT.',
 };
 
 type PgLikeError = { message?: string | null; code?: string | null; details?: string | null };

@@ -5,13 +5,14 @@ import { QuoteForm } from '@/components/quotes/QuoteForm';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
 import { loadNewNote } from '@/lib/quotes/formData';
 
-export const metadata: Metadata = { title: 'Nueva nota' };
+export const metadata: Metadata = { title: 'Nuevo pedido' };
 
 /**
- * Nueva nota · M7 con `ventas.crear`: la venta directa, que se confirma al
- * elegir cómo paga. Si el cliente todavía no decide, «Guardar como
- * cotización» la guarda sin vender. Quien solo cotiza llega a Nueva
- * cotización con lo mismo que traía (`?cliente`, `?desde`).
+ * Nuevo pedido · M7 con `ventas.crear`: el mismo formulario de la cotización
+ * con «Generar pedido» de primaria, que abre la entrega y el pago y registra
+ * la venta de una vez. Si el cliente todavía no decide, «Guardar como
+ * cotización» va en el Resumen (con `cotizaciones.crear`). Quien solo cotiza
+ * llega a Nueva cotización con lo mismo que traía (`?cliente`, `?desde`).
  */
 export default async function NuevaVentaPage({
   searchParams,

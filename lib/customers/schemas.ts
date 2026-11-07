@@ -22,6 +22,26 @@ export const rfcField = z
       .optional(),
   );
 
+/** Código de un catálogo del SAT: vacío = sin dato. */
+export const optionalSatCode = (re: RegExp, message: string) =>
+  z
+    .string()
+    .trim()
+    .toUpperCase()
+    .optional()
+    .transform((v) => (v ? v : undefined))
+    .pipe(z.string().regex(re, message).optional());
+
+/** Datos fiscales del cliente (0035), como vienen en su constancia de situación fiscal. */
+export const taxDataFields = {
+  rfc: rfcField,
+  taxName: optionalText(254, 'Razón social'),
+  taxRegime: optionalSatCode(/^\d{3}$/, 'Elige el régimen de la lista'),
+  taxPostalCode: optionalPostalCode,
+  cfdiUse: optionalSatCode(/^[A-Z]{1,2}\d{2}$/, 'Elige el uso de la lista'),
+  alwaysInvoice: z.boolean().optional(),
+};
+
 export const customerSchema = z.object({
   name: z
     .string()
@@ -33,7 +53,7 @@ export const customerSchema = z.object({
   email: optionalEmail,
   address: optionalText(200, 'Dirección'),
   postalCode: optionalPostalCode,
-  rfc: rfcField,
+  ...taxDataFields,
   customerTypeId: z.uuid('Elige el tipo de cliente'),
   // «Sin zona» llega del formulario como cadena vacía.
   zoneId: z.preprocess(

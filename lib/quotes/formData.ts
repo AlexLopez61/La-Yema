@@ -56,6 +56,7 @@ export async function loadQuoteFormData(keepCustomerId?: string): Promise<{
         mapsUrl: c.mapsUrl,
         zoneName: c.zoneName,
         imageUrl: c.imageUrl,
+        tax: c.tax,
       })),
     presentations: presentationOptions(products),
   };

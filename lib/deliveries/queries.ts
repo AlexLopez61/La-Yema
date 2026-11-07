@@ -4,15 +4,19 @@ import type {
   DeliveryBoard,
   DeliveryEvent,
   DeliveryEventKind,
+  DeliveryInbox,
   DeliveryLine,
   DeliveryRoute,
   DeliverySettings,
   DeliveryStop,
   DriverOption,
+  RouteSettlements,
   RouteStatus,
+  UnsettledRoute,
   VehicleRow,
 } from '@/lib/deliveries/model';
-import { isFailedReason } from '@/lib/deliveries/model';
+import { isDebtPaymentMethod, isFailedReason, sameAddressText } from '@/lib/deliveries/model';
+import { toOnRouteCash } from '@/lib/cash/model';
 import type { MoneyMethod } from '@/lib/finance/money';
 import { parseMapCoordinates, type Coordinates } from '@/lib/locations/model';
 import type { SalePaymentMethod } from '@/lib/quotes/model';
@@ -106,7 +110,13 @@ function toStop(raw: Json, date: string, today: string, urls: Map<string, string
   const status: DeliveryStatus = staleTransit ? 'por_entregar' : rawStatus;
   const location = str(s.location);
   const addressLocation = str(s.address_location);
-  const customerLocation = str(s.customer_location);
+  const address = str(s.address);
+  // El punto del cliente es el de su dirección principal: solo sirve si la
+  // parada va ahí (o no trae dirección). Una dirección escrita a mano sin
+  // ubicación se navega por su texto, no a la casa principal (0036).
+  const customerLocation = sameAddressText(address, str(s.customer_address))
+    ? str(s.customer_location)
+    : null;
   const total = num(s.total);
   const paid = num(s.paid);
   const signaturePath = str(s.signature_path);
@@ -129,7 +139,7 @@ function toStop(raw: Json, date: string, today: string, urls: Map<string, string
       phone: str(customer.phone),
     },
     zone: zone ? { id: str(zone.id) ?? '', name: str(zone.name) ?? '' } : null,
-    address: str(s.address),
+    address,
     references: str(s.references),
     mapsUrl: location ?? addressLocation ?? customerLocation,
     point: firstPoint(location, addressLocation, customerLocation),
@@ -185,6 +195,7 @@ export async function getDeliveryBoard(date: string): Promise<DeliveryBoard> {
     rawRoutes.flatMap((r) => [
       str(asObj(r.vehicle).photo_path),
       ...asArr(r.stops).flatMap((s) => [str(asObj(s).signature_path), str(asObj(s).photo_path)]),
+      ...asArr(r.expenses).map((e) => str(asObj(e).receipt_path)),
     ]),
   );
 
@@ -206,7 +217,9 @@ export async function getDeliveryBoard(date: string): Promise<DeliveryBoard> {
         photoUrl: photoPath ? (urls.get(photoPath) ?? null) : null,
         isActive: v.is_active !== false,
       },
-      driver: driver ? { id: str(driver.id) ?? '', name: str(driver.name) ?? '' } : null,
+      driver: driver
+        ? { id: str(driver.id) ?? '', name: str(driver.name) ?? '', debt: num(driver.debt) }
+        : null,
       route: info
         ? {
             id: str(info.id) ?? '',
@@ -220,6 +233,14 @@ export async function getDeliveryBoard(date: string): Promise<DeliveryBoard> {
             settledAt: str(info.settled_at),
             settledBy: str(info.settled_by),
             settlementNotes: str(info.settlement_notes),
+            floatAmount: num(info.float_amount),
+            floatGivenAt: str(info.float_given_at),
+            floatGivenBy: str(info.float_given_by),
+            floatLocked: info.float_locked === true,
+            cashCollected: numOrNull(info.cash_collected),
+            cashSpent: numOrNull(info.cash_spent),
+            settleLocked: info.settle_locked === true,
+            viaSettlement: info.cash_via_settlement !== false,
           }
         : null,
       collected: {
@@ -227,6 +248,19 @@ export async function getDeliveryBoard(date: string): Promise<DeliveryBoard> {
         transferencia: num(collected.transferencia),
         tarjeta: num(collected.tarjeta),
       },
+      expenses: asArr(r.expenses).map((raw) => {
+        const e = asObj(raw);
+        const receipt = str(e.receipt_path);
+        return {
+          id: str(e.id) ?? '',
+          label: str(e.label) ?? 'Gasto',
+          amount: num(e.amount),
+          notes: str(e.notes),
+          receiptUrl: receipt ? (urls.get(receipt) ?? null) : null,
+          createdAt: str(e.created_at) ?? '',
+          by: str(e.by),
+        };
+      }),
       stops: asArr(r.stops).map((s) => toStop(s, date, today, urls)),
     };
   });
@@ -236,6 +270,164 @@ export async function getDeliveryBoard(date: string): Promise<DeliveryBoard> {
     today,
     settings: toSettings(board.settings),
     routes,
+    unsettled: asArr(board.unsettled).map(toUnsettled),
+  };
+}
+
+function toUnsettled(raw: Json): UnsettledRoute {
+  const u = asObj(raw);
+  const v = asObj(u.vehicle);
+  return {
+    routeId: str(u.route_id) ?? '',
+    date: str(u.date) ?? '',
+    status: (str(u.status) ?? 'planeada') as RouteStatus,
+    vehicle: { id: str(v.id) ?? '', name: str(v.name) ?? '' },
+    driver: str(u.driver),
+    driverId: str(u.driver_id),
+    amount: num(u.amount),
+  };
+}
+
+/**
+ * Liquidaciones del periodo, lo que traen los repartidores y sus adeudos (RPC
+ * `route_settlements`, con `entregas.despachar` o `caja.ver`).
+ */
+export async function getRouteSettlements(
+  from: string,
+  to: string,
+): Promise<RouteSettlements | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('route_settlements', { p_from: from, p_to: to });
+  // Sin la 0033 la pestaña no se muestra (la página no truena).
+  if (error) {
+    console.error('route_settlements', error.message);
+    return null;
+  }
+  const o = asObj(data);
+  return {
+    routes: asArr(o.routes).map((raw) => {
+      const r = asObj(raw);
+      const v = asObj(r.vehicle);
+      const d = r.driver ? asObj(r.driver) : null;
+      return {
+        id: str(r.id) ?? '',
+        date: str(r.date) ?? '',
+        status: (str(r.status) ?? 'planeada') as RouteStatus,
+        vehicle: { id: str(v.id) ?? '', name: str(v.name) ?? '' },
+        driver: d ? { id: str(d.id) ?? '', name: str(d.name) ?? '' } : null,
+        float: num(r.float),
+        collected: num(r.collected),
+        spent: num(r.spent),
+        expected: num(r.expected),
+        counted: numOrNull(r.counted),
+        difference: numOrNull(r.difference),
+        otherMethods: num(r.other_methods),
+        settledAt: str(r.settled_at),
+        settledBy: str(r.settled_by),
+        notes: str(r.notes),
+        viaSettlement: r.via_settlement !== false,
+        settleLocked: r.settle_locked === true,
+      };
+    }),
+    onRoute: toOnRouteCash(o.on_route),
+    debts: asArr(o.debts).map((raw) => {
+      const d = asObj(raw);
+      const driver = asObj(d.driver);
+      return {
+        driver: { id: str(driver.id) ?? '', name: str(driver.name) ?? '' },
+        balance: num(d.balance),
+        entries: asArr(d.entries).map((rawEntry) => {
+          const e = asObj(rawEntry);
+          const route = e.route ? asObj(e.route) : null;
+          const method = str(e.method);
+          return {
+            id: str(e.id) ?? '',
+            kind: e.kind === 'pago' ? ('pago' as const) : ('faltante' as const),
+            amount: num(e.amount),
+            method: isDebtPaymentMethod(method) ? method : null,
+            notes: str(e.notes),
+            createdAt: str(e.created_at) ?? '',
+            by: str(e.by),
+            route: route
+              ? { date: str(route.date) ?? '', vehicle: str(route.vehicle) ?? '' }
+              : null,
+            locked: e.locked === true,
+          };
+        }),
+      };
+    }),
+  };
+}
+
+/**
+ * El buzón de Entregas (RPC `delivery_orders`, 0034): pedidos a domicilio por
+ * entregar con o sin repartidor, las camionetas activas y las rutas ya
+ * creadas. null si la RPC no existe todavía (sin la 0034 la pestaña no sale).
+ */
+export async function getDeliveryInbox(): Promise<DeliveryInbox | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('delivery_orders');
+  if (error) {
+    console.error('delivery_orders', error.message);
+    return null;
+  }
+  const o = asObj(data);
+  const rawVehicles = asArr(o.vehicles).map(asObj);
+  const urls = await signedUrls(rawVehicles.map((v) => str(v.photo_path)));
+  return {
+    today: str(o.today) ?? '',
+    orders: asArr(o.orders).map((raw) => {
+      const s = asObj(raw);
+      const v = s.vehicle ? asObj(s.vehicle) : null;
+      const c = asObj(s.customer);
+      const z = s.zone ? asObj(s.zone) : null;
+      return {
+        saleId: str(s.sale_id) ?? '',
+        folio: str(s.folio) ?? '',
+        saleDate: str(s.sale_date) ?? '',
+        deliveryDate: str(s.delivery_date) ?? '',
+        status: (str(s.status) ?? 'por_entregar') as DeliveryStatus,
+        createdAt: str(s.created_at) ?? '',
+        vehicle: v ? { id: str(v.id) ?? '', name: str(v.name) ?? '' } : null,
+        driver: str(s.driver),
+        customer: { id: str(c.id) ?? '', name: str(c.name) ?? '', phone: str(c.phone) },
+        zone: z ? { id: str(z.id) ?? '', name: str(z.name) ?? '' } : null,
+        address: str(s.address),
+        references: str(s.references),
+        total: num(s.total),
+        paid: num(s.paid),
+        pendingPayment: s.pending_payment === true,
+        paymentMethod: (str(s.payment_method) ?? 'efectivo') as SalePaymentMethod,
+        seller: str(s.seller),
+        lines: asArr(s.lines).map((rawLine) => {
+          const l = asObj(rawLine);
+          return {
+            productName: str(l.product_name) ?? '',
+            presentationName: str(l.presentation_name) ?? '',
+            qty: num(l.qty),
+          };
+        }),
+      };
+    }),
+    vehicles: rawVehicles.map((v) => {
+      const d = v.driver ? asObj(v.driver) : null;
+      const photo = str(v.photo_path);
+      return {
+        id: str(v.id) ?? '',
+        name: str(v.name) ?? '',
+        photoUrl: photo ? (urls.get(photo) ?? null) : null,
+        driver: d ? { id: str(d.id) ?? '', name: str(d.name) ?? '' } : null,
+      };
+    }),
+    routes: asArr(o.routes).map((raw) => {
+      const r = asObj(raw);
+      return {
+        vehicleId: str(r.vehicle_id) ?? '',
+        date: str(r.date) ?? '',
+        status: (str(r.status) ?? 'planeada') as RouteStatus,
+        driver: str(r.driver),
+      };
+    }),
   };
 }
 
@@ -297,19 +489,27 @@ export async function listDriverOptions(): Promise<DriverOption[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, roles ( code, name )')
+    .select('id, full_name, roles ( code, name, is_active, role_permissions ( permission_key ) )')
     .eq('is_active', true)
     .order('full_name');
   if (error) throw new Error(`drivers: ${error.message}`);
-  return (data ?? [])
-    .map((p) => ({
-      id: p.id,
-      name: p.full_name,
-      role: p.roles?.name ?? '',
-      isDriver: p.roles?.code === 'repartidor',
-    }))
-    .sort((a, b) => Number(b.isDriver) - Number(a.isDriver) || a.name.localeCompare(b.name, 'es'))
-    .map(({ id, name, role }) => ({ id, name, role }));
+  return (
+    (data ?? [])
+      // Solo quien puede abrir Mi ruta (`entregas.marcar`): con otro conductor,
+      // nadie vería en la calle las entregas de esa camioneta.
+      .filter(
+        (p) =>
+          p.roles?.is_active &&
+          (p.roles.role_permissions ?? []).some((rp) => rp.permission_key === 'entregas.marcar'),
+      )
+      .map((p) => ({
+        id: p.id,
+        name: p.full_name,
+        role: p.roles?.name ?? '',
+        isDriver: p.roles?.code === 'repartidor',
+      }))
+      .sort((a, b) => Number(b.isDriver) - Number(a.isDriver) || a.name.localeCompare(b.name, 'es'))
+  );
 }
 
 // ---------------------------------------------------------------------------

@@ -27,7 +27,9 @@ import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
@@ -182,12 +184,19 @@ function VehicleForm({
     };
   }, [preview]);
 
-  // El conductor actual puede no venir en la lista (p. ej. ya no está activo):
-  // se muestra para que el cambio sea visible y no se pierda en silencio.
+  // El conductor actual puede no venir en la lista (ya no está activo o su rol
+  // no abre Mi ruta): se muestra para que el cambio sea visible y no se pierda.
   const driverOptions: DriverOption[] =
     vehicle?.driver && !drivers.some((d) => d.id === vehicle.driver?.id)
-      ? [{ id: vehicle.driver.id, name: vehicle.driver.name, role: '' }, ...drivers]
+      ? [
+          { id: vehicle.driver.id, name: vehicle.driver.name, role: '', isDriver: false },
+          ...drivers,
+        ]
       : drivers;
+  const repartidores = driverOptions.filter((d) => d.isDriver);
+  const others = driverOptions.filter((d) => !d.isDriver);
+  const chosen =
+    values.driverId === NO_DRIVER ? null : driverOptions.find((d) => d.id === values.driverId);
 
   const photoSrc = preview ?? vehicle?.photoUrl ?? null;
 
@@ -411,7 +420,7 @@ function VehicleForm({
       <FormCard
         icon={UserRound}
         title="Conductor"
-        hint="Quien maneja esta camioneta ve su ruta en Entregas › Mi ruta. Cada conductor maneja una sola camioneta."
+        hint="El repartidor que la maneja: solo él ve sus entregas en Entregas › Mi ruta. Cada conductor maneja una sola camioneta."
       >
         <Field label="Conductor" error={errors.driverId}>
           <Select value={values.driverId} onValueChange={(v) => set('driverId', v)}>
@@ -426,17 +435,43 @@ function VehicleForm({
               <SelectItem value={NO_DRIVER} textValue="Sin conductor">
                 Sin conductor
               </SelectItem>
-              {driverOptions.map((d) => {
-                const label = d.role ? `${d.name} · ${d.role}` : d.name;
-                return (
-                  <SelectItem key={d.id} value={d.id} textValue={label}>
-                    {label}
-                  </SelectItem>
-                );
-              })}
+              {repartidores.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>Repartidores</SelectLabel>
+                  {repartidores.map((d) => (
+                    <SelectItem key={d.id} value={d.id} textValue={d.name}>
+                      {d.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+              {others.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>Otros con acceso a Mi ruta</SelectLabel>
+                  {others.map((d) => {
+                    const label = d.role ? `${d.name} · ${d.role}` : d.name;
+                    return (
+                      <SelectItem key={d.id} value={d.id} textValue={label}>
+                        {label}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectGroup>
+              )}
             </SelectContent>
           </Select>
         </Field>
+        {chosen && !chosen.isDriver && (
+          <p className="text-warning-text text-xs" role="status">
+            {chosen.name} no es repartidor: ningún repartidor verá las entregas de esta camioneta en
+            Mi ruta.
+          </p>
+        )}
+        {values.driverId === NO_DRIVER && (
+          <p className="text-muted-foreground text-xs">
+            Sin conductor, nadie ve sus entregas en Mi ruta.
+          </p>
+        )}
       </FormCard>
 
       <FormCard

@@ -12,6 +12,7 @@ import {
 import { logActivity } from '@/lib/activity/log';
 import { rpcErrorMessage } from '@/lib/auth/errors';
 import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
+import { presentationMaterialsSchema } from '@/lib/materials/schemas';
 import { PRODUCT_BUCKET, roundUnitCost, type PresentationUsage } from '@/lib/products/model';
 import {
   createProductSchema,
@@ -252,6 +253,24 @@ export async function savePresentationAction(
   if (!parsed.success) return fail(INVALID_DATA_MESSAGE, fieldErrorsFromZod(parsed.error));
   const p = parsed.data;
 
+  // Materiales (0031): solo si el formulario los manda; sin el campo se quedan como están.
+  let materials: { material_id: string; qty: number }[] | undefined;
+  const rawMaterials = formData.get('materials');
+  if (typeof rawMaterials === 'string') {
+    let list: unknown;
+    try {
+      list = JSON.parse(rawMaterials);
+    } catch {
+      list = null;
+    }
+    const parsedMaterials = presentationMaterialsSchema.safeParse(list);
+    if (!parsedMaterials.success) {
+      const message = parsedMaterials.error.issues[0]?.message ?? 'Revisa los materiales.';
+      return fail(INVALID_DATA_MESSAGE, { materials: message });
+    }
+    materials = parsedMaterials.data.map((m) => ({ material_id: m.materialId, qty: m.qty }));
+  }
+
   const supabase = await createClient();
   const image = await uploadProductImage(supabase, formData, 'image', 'presentacion', p.id ?? null);
   if (!image.ok) return image;
@@ -277,12 +296,16 @@ export async function savePresentationAction(
     p_is_default: p.isDefault ?? false,
     p_image_path: image.data ?? undefined,
     p_set_image: setImage,
+    ...(materials ? { p_materials: materials } : {}),
   });
   if (error) {
     await removeImage(supabase, PRODUCT_BUCKET, image.data);
     const message = rpcErrorMessage(error);
     if (error.message === 'presentation_name_taken') return fail(message, { name: message });
     if (error.message === 'default_required') return fail(message, { isDefault: message });
+    if (['material_not_found', 'duplicate_material', 'invalid_qty'].includes(error.message)) {
+      return fail(message, { materials: message });
+    }
     return fail(message);
   }
   if (setImage && previous && previous !== image.data) {

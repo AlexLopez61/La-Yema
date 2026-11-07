@@ -63,6 +63,8 @@ export type CashClosingRow = {
   cardSales: number;
   otherIncome: number;
   cashExpenses: number;
+  /** Rutas: fondos, diferencias de liquidación y pagos de faltantes (0033). */
+  routeCash: number;
   expectedCash: number;
   countedCash: number;
   /** contado − esperado: negativo = faltante. */
@@ -91,7 +93,52 @@ export type CashTotals = {
   cardSales: number;
   otherIncome: number;
   cashExpenses: number;
+  /** Fondos de cambio: − los que salieron + los que regresaron al liquidar. */
+  routeFloats: number;
+  /** Faltantes (−) y sobrantes (+) de las rutas liquidadas. */
+  routeDifferences: number;
+  /** Lo que los repartidores pagaron de sus faltantes en efectivo. */
+  debtPayments: number;
 };
+
+/** Efectivo que trae un repartidor de una ruta sin liquidar (todavía no es de la caja). */
+export type OnRouteCash = {
+  routeId: string;
+  date: string;
+  status: string;
+  vehicle: { id: string; name: string };
+  driver: string | null;
+  float: number;
+  collected: number;
+  spent: number;
+  /** fondo + cobrado en efectivo − gastos. */
+  amount: number;
+};
+
+/** Lee `cash_on_route()` (llega dentro de la vista previa del corte y de Liquidaciones). */
+export function toOnRouteCash(raw: unknown): OnRouteCash[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const v = (r.vehicle ?? {}) as Record<string, unknown>;
+    return {
+      routeId: String(r.route_id ?? ''),
+      date: String(r.date ?? ''),
+      status: String(r.status ?? ''),
+      vehicle: { id: String(v.id ?? ''), name: String(v.name ?? '') },
+      driver: typeof r.driver === 'string' ? r.driver : null,
+      float: Number(r.float ?? 0),
+      collected: Number(r.collected ?? 0),
+      spent: Number(r.spent ?? 0),
+      amount: Number(r.amount ?? 0),
+    };
+  });
+}
+
+/** La línea «Rutas» del corte: fondos, diferencias y pagos de faltantes. */
+export function routeCashTotal(totals: CashTotals): number {
+  return roundMoney(totals.routeFloats + totals.routeDifferences + totals.debtPayments);
+}
 
 /** Lo que cerraría el corte ahora (RPC `cash_closing_preview`). */
 export type CashPreview = CashTotals & {
@@ -110,12 +157,24 @@ export type CashPreview = CashTotals & {
   } | null;
   /** Propuesta: lo contado en el corte anterior. */
   openingCash: number;
+  /** Lo que traen los repartidores de rutas sin liquidar: entra al liquidarlas. */
+  onRoute: OnRouteCash[];
   movements: CashMovement[];
 };
 
-/** Efectivo esperado = caja inicial + ventas y abonos en efectivo + otros ingresos − egresos en efectivo. */
+/**
+ * Efectivo esperado = caja inicial + ventas y abonos en efectivo + otros
+ * ingresos − egresos en efectivo ± rutas (fondos, diferencias y pagos de
+ * faltantes).
+ */
 export function expectedCash(openingCash: number, totals: CashTotals): number {
-  return roundMoney(openingCash + totals.cashSales + totals.otherIncome - totals.cashExpenses);
+  return roundMoney(
+    openingCash +
+      totals.cashSales +
+      totals.otherIncome -
+      totals.cashExpenses +
+      routeCashTotal(totals),
+  );
 }
 
 /** Categoría de ingreso o egreso elegible en un alta manual (activa y no de sistema). */

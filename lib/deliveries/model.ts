@@ -7,6 +7,7 @@
  * tablero y «Mi ruta» sale de la RPC `delivery_board` (0014).
  */
 
+import type { OnRouteCash } from '@/lib/cash/model';
 import type { MoneyMethod } from '@/lib/finance/money';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { phoneDigits } from '@/lib/customers/phone';
@@ -17,6 +18,7 @@ import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 import type { Database } from '@/types/database';
 
 export type { DeliveryStatus } from '@/lib/sales/model';
+export type { OnRouteCash } from '@/lib/cash/model';
 export type RouteStatus = Database['public']['Enums']['delivery_route_status'];
 
 // ---------------------------------------------------------------------------
@@ -73,7 +75,13 @@ export type DeliveryLine = {
 };
 
 export type DeliveryEventKind =
-  'en_camino' | 'entregada' | 'no_entregada' | 'por_entregar' | 'reprogramada' | 'cobro';
+  | 'en_camino'
+  | 'entregada'
+  | 'no_entregada'
+  | 'por_entregar'
+  | 'reprogramada'
+  | 'cobro'
+  | 'asignada';
 
 export type DeliveryEvent = {
   kind: DeliveryEventKind;
@@ -160,16 +168,54 @@ export type RouteInfo = {
   settledAt: string | null;
   settledBy: string | null;
   settlementNotes: string | null;
+  /** Fondo de cambio que le dio la oficina (0 = sin fondo). */
+  floatAmount: number;
+  floatGivenAt: string | null;
+  floatGivenBy: string | null;
+  /** El fondo ya entró a un corte de caja: ya no se cambia. */
+  floatLocked: boolean;
+  /** Cobrado en efectivo y gastos al liquidar (null antes de liquidar). */
+  cashCollected: number | null;
+  cashSpent: number | null;
+  /** La liquidación ya entró a un corte de caja: ya no se corrige. */
+  settleLocked: boolean;
+  /** El efectivo entra a la caja al liquidar (0033); false = ruta de antes. */
+  viaSettlement: boolean;
+};
+
+/** Gasto que el repartidor pagó con lo cobrado (con foto del ticket). */
+export type RouteExpense = {
+  id: string;
+  label: string;
+  amount: number;
+  notes: string | null;
+  receiptUrl: string | null;
+  createdAt: string;
+  by: string | null;
 };
 
 export type DeliveryRoute = {
   vehicle: DeliveryVehicle;
-  driver: { id: string; name: string } | null;
+  /** Conductor del día y lo que debe de faltantes anteriores. */
+  driver: { id: string; name: string; debt: number } | null;
   /** null = nadie la ha tocado todavía (se crea sola al primer movimiento). */
   route: RouteInfo | null;
   /** Lo cobrado en esta ruta, por forma de pago. */
   collected: Record<MoneyMethod, number>;
+  expenses: RouteExpense[];
   stops: DeliveryStop[];
+};
+
+/** Ruta de otro día con dinero o que salió y no se ha liquidado (aviso del tablero). */
+export type UnsettledRoute = {
+  routeId: string;
+  date: string;
+  status: RouteStatus;
+  vehicle: { id: string; name: string };
+  driver: string | null;
+  driverId: string | null;
+  /** Lo que trae: fondo + cobrado en efectivo − gastos. */
+  amount: number;
 };
 
 export type DeliveryBoard = {
@@ -177,6 +223,7 @@ export type DeliveryBoard = {
   today: string;
   settings: DeliverySettings;
   routes: DeliveryRoute[];
+  unsettled: UnsettledRoute[];
 };
 
 /** Camioneta con sus datos para la tab Vehículos. */
@@ -188,7 +235,27 @@ export type VehicleRow = DeliveryVehicle & {
   pendingDeliveries: number;
 };
 
-export type DriverOption = { id: string; name: string; role: string };
+/**
+ * Quien puede manejar una camioneta: los usuarios activos que abren Mi ruta
+ * (`entregas.marcar`), los repartidores primero.
+ */
+export type DriverOption = {
+  id: string;
+  name: string;
+  role: string;
+  /** Rol Repartidor. Otro rol (el Administrador, por ejemplo) también ve Mi ruta, pero casi siempre es un error. */
+  isDriver: boolean;
+};
+
+/** El conductor elegido no es repartidor: ningún repartidor verá esas entregas en Mi ruta. */
+export function notADriver(
+  driver: { id: string } | null | undefined,
+  drivers: DriverOption[],
+): DriverOption | null {
+  if (!driver) return null;
+  const option = drivers.find((d) => d.id === driver.id);
+  return option && !option.isDriver ? option : null;
+}
 
 // ---------------------------------------------------------------------------
 // Ruta y avance
@@ -234,13 +301,30 @@ export function isStopFilter(value: unknown): value is StopFilter {
  * ¿Es el mismo domicilio que la parada anterior? Mismo punto en el mapa o la
  * misma dirección escrita: el repartidor las entrega de una vuelta.
  */
+const normAddress = (s: string | null | undefined) =>
+  (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/**
+ * La misma dirección escrita (sin importar mayúsculas ni espacios). Sin
+ * dirección en la parada cuenta como la misma: va a la principal del cliente.
+ */
+export function sameAddressText(
+  stopAddress: string | null | undefined,
+  customerAddress: string | null | undefined,
+): boolean {
+  const stop = normAddress(stopAddress);
+  return !stop || stop === normAddress(customerAddress);
+}
+
 export function sameAddress(a: DeliveryStop | undefined, b: DeliveryStop): boolean {
   if (!a) return false;
+  // Dos direcciones escritas distintas no son el mismo domicilio aunque caigan
+  // en el mismo punto.
+  if (a.address && b.address && normAddress(a.address) !== normAddress(b.address)) return false;
   if (a.point && b.point) {
     return Math.abs(a.point.lat - b.point.lat) < 1e-5 && Math.abs(a.point.lng - b.point.lng) < 1e-5;
   }
-  const norm = (s: string | null) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-  return Boolean(a.address) && norm(a.address) === norm(b.address);
+  return Boolean(a.address) && normAddress(a.address) === normAddress(b.address);
 }
 
 export type RouteProgress = {
@@ -303,6 +387,204 @@ export function pendingToCollect(stops: DeliveryStop[]): number {
 
 export function collectedTotal(collected: Record<MoneyMethod, number>): number {
   return collected.efectivo + collected.transferencia + collected.tarjeta;
+}
+
+// ---------------------------------------------------------------------------
+// El dinero del repartidor (0033)
+// ---------------------------------------------------------------------------
+
+export const ROUTE_EXPENSE_KINDS = ['gasolina', 'casetas', 'comida', 'reparacion', 'otro'] as const;
+export type RouteExpenseKind = (typeof ROUTE_EXPENSE_KINDS)[number];
+
+export const ROUTE_EXPENSE_LABEL: Record<RouteExpenseKind, string> = {
+  gasolina: 'Gasolina',
+  casetas: 'Casetas',
+  comida: 'Comida',
+  reparacion: 'Reparación',
+  otro: 'Otro',
+};
+
+/** Cómo paga un repartidor lo que debe: efectivo (entra a la caja), nómina o se le perdona. */
+export const DEBT_PAYMENT_METHODS = ['efectivo', 'nomina', 'perdon'] as const;
+export type DebtPaymentMethod = (typeof DEBT_PAYMENT_METHODS)[number];
+
+export const DEBT_PAYMENT_LABEL: Record<DebtPaymentMethod, string> = {
+  efectivo: 'Efectivo',
+  nomina: 'Descuento de nómina',
+  perdon: 'Se le perdona',
+};
+
+export function isDebtPaymentMethod(value: unknown): value is DebtPaymentMethod {
+  return typeof value === 'string' && (DEBT_PAYMENT_METHODS as readonly string[]).includes(value);
+}
+
+/**
+ * El efectivo de una ruta: fondo + cobrado en efectivo − gastos = lo que trae
+ * el repartidor (y lo que debe entregar al liquidar).
+ */
+export type RouteCash = { float: number; collected: number; spent: number; inHand: number };
+
+export function routeCash(route: DeliveryRoute): RouteCash {
+  const float = route.route?.floatAmount ?? 0;
+  const collected = route.collected.efectivo;
+  const spent = route.expenses.reduce((sum, e) => sum + e.amount, 0);
+  return {
+    float,
+    collected,
+    spent,
+    inHand: Math.round((float + collected - spent) * 100) / 100,
+  };
+}
+
+/** ¿La oficina puede cambiar el fondo? Hoy en adelante, sin liquidar y sin corte. */
+export function canChangeFloat(route: DeliveryRoute, date: string, today: string): boolean {
+  return (
+    date >= today &&
+    !route.route?.settledAt &&
+    !route.route?.floatLocked &&
+    route.route?.viaSettlement !== false
+  );
+}
+
+/** ¿Puede cargar gastos? La ruta ya existe, no se ha liquidado y es de la regla nueva. */
+export function canAddExpense(route: DeliveryRoute, date: string, today: string): boolean {
+  return (
+    date <= today &&
+    Boolean(route.route) &&
+    !route.route?.settledAt &&
+    route.route?.viaSettlement !== false
+  );
+}
+
+/** Una ruta en Liquidaciones (RPC `route_settlements`). */
+export type SettlementRow = {
+  id: string;
+  date: string;
+  status: RouteStatus;
+  vehicle: { id: string; name: string };
+  driver: { id: string; name: string } | null;
+  float: number;
+  collected: number;
+  spent: number;
+  expected: number;
+  /** null = todavía no se liquida. */
+  counted: number | null;
+  difference: number | null;
+  /** Lo cobrado por transferencia y tarjeta (va al banco: se verifica aparte). */
+  otherMethods: number;
+  settledAt: string | null;
+  settledBy: string | null;
+  notes: string | null;
+  viaSettlement: boolean;
+  settleLocked: boolean;
+};
+
+export type DebtEntry = {
+  id: string;
+  kind: 'faltante' | 'pago';
+  amount: number;
+  method: DebtPaymentMethod | null;
+  notes: string | null;
+  createdAt: string;
+  by: string | null;
+  route: { date: string; vehicle: string } | null;
+  /** El pago en efectivo ya entró a un corte: ya no se quita. */
+  locked: boolean;
+};
+
+export type DriverDebt = {
+  driver: { id: string; name: string };
+  /** Positivo = debe; negativo = a su favor. */
+  balance: number;
+  entries: DebtEntry[];
+};
+
+export type RouteSettlements = {
+  routes: SettlementRow[];
+  onRoute: OnRouteCash[];
+  debts: DriverDebt[];
+};
+
+// ---------------------------------------------------------------------------
+// Por asignar: el buzón de pedidos a domicilio (0034)
+// ---------------------------------------------------------------------------
+
+/** Un pedido a domicilio por entregar, con o sin repartidor (RPC `delivery_orders`). */
+export type InboxOrder = {
+  saleId: string;
+  folio: string;
+  saleDate: string;
+  /** Día en que se debe entregar (YYYY-MM-DD). */
+  deliveryDate: string;
+  status: DeliveryStatus;
+  createdAt: string;
+  /** null = por asignar. */
+  vehicle: { id: string; name: string } | null;
+  /** Conductor de esa camioneta ese día (el de su ruta o el de la camioneta). */
+  driver: string | null;
+  customer: { id: string; name: string; phone: string | null };
+  zone: { id: string; name: string } | null;
+  address: string | null;
+  references: string | null;
+  total: number;
+  paid: number;
+  pendingPayment: boolean;
+  paymentMethod: SalePaymentMethod;
+  /** Quien levantó el pedido. */
+  seller: string | null;
+  lines: { productName: string; presentationName: string; qty: number }[];
+};
+
+export type InboxVehicle = {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  driver: { id: string; name: string } | null;
+};
+
+export type DeliveryInbox = {
+  today: string;
+  orders: InboxOrder[];
+  vehicles: InboxVehicle[];
+  /** Rutas ya creadas de hoy en adelante: su conductor del día y si ya terminó. */
+  routes: { vehicleId: string; date: string; status: RouteStatus; driver: string | null }[];
+};
+
+/** Lo que falta cobrar de un pedido. */
+export function inboxBalance(o: InboxOrder): number {
+  return Math.max(Math.round((o.total - o.paid) * 100) / 100, 0);
+}
+
+/** «Cobrar $950 al entregar», «Pagado» o «Crédito · saldo $1,200». */
+export function inboxCollectLabel(o: InboxOrder): string {
+  const balance = inboxBalance(o);
+  if (balance <= 0) return 'Pagado';
+  if (o.pendingPayment || o.paymentMethod !== 'credito') {
+    return `Cobrar ${formatCurrency(balance)} al entregar`;
+  }
+  return `Crédito · saldo ${formatCurrency(balance)}`;
+}
+
+/** El conductor que lleva una camioneta un día: el de su ruta si ya existe, si no el de la camioneta. */
+export function driverOnDay(
+  inbox: DeliveryInbox,
+  vehicle: InboxVehicle,
+  date: string,
+): string | null {
+  const route = inbox.routes.find((r) => r.vehicleId === vehicle.id && r.date === date);
+  return route ? route.driver : (vehicle.driver?.name ?? null);
+}
+
+/** ¿La ruta de esa camioneta ese día ya terminó? (ya no recibe paradas). */
+export function routeFinishedOn(inbox: DeliveryInbox, vehicleId: string, date: string): boolean {
+  return inbox.routes.some(
+    (r) => r.vehicleId === vehicleId && r.date === date && r.status === 'terminada',
+  );
+}
+
+/** Liquidada pero ningún corte la ha tomado: todavía se corrige. */
+export function canCorrectSettlement(route: DeliveryRoute): boolean {
+  return Boolean(route.route?.settledAt && route.route.viaSettlement && !route.route.settleLocked);
 }
 
 export type BoardKpis = RouteProgress & {
@@ -526,4 +808,5 @@ export const EVENT_LABEL: Record<DeliveryEventKind, string> = {
   por_entregar: 'Regresó a por entregar',
   reprogramada: 'Reprogramada',
   cobro: 'Cobro',
+  asignada: 'Repartidor asignado',
 };

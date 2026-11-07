@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { nonNegativeNumber, optionalText, positiveNumber } from '@/lib/forms';
-import { FAILED_REASONS } from '@/lib/deliveries/model';
+import { DEBT_PAYMENT_METHODS, FAILED_REASONS, ROUTE_EXPENSE_KINDS } from '@/lib/deliveries/model';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha');
 const moneyMethod = z.enum(['efectivo', 'transferencia', 'tarjeta'], 'Elige cómo se recibió');
@@ -84,6 +84,59 @@ export const settleRouteSchema = routeKeySchema.extend({
   notes: optionalText(300, 'Notas'),
 });
 export type SettleRouteInput = z.input<typeof settleRouteSchema>;
+
+/** Asignar pedidos a una camioneta (null = de regreso al buzón) y, si se quiere, otro día. */
+export const assignDeliveriesSchema = z.object({
+  saleIds: z.array(z.uuid()).min(1, 'Elige al menos un pedido').max(500),
+  vehicleId: z.uuid('Elige quién lo entrega').nullable(),
+  date: z.preprocess((v) => (v === '' ? undefined : v), isoDate.optional()),
+});
+export type AssignDeliveriesInput = z.input<typeof assignDeliveriesSchema>;
+
+/** Fondo de cambio de una ruta (0 = sin fondo). */
+export const routeFloatSchema = routeKeySchema.extend({
+  amount: nonNegativeNumber('Fondo').max(1_000_000, 'Fondo: escribe un monto menor'),
+});
+export type RouteFloatInput = z.input<typeof routeFloatSchema>;
+
+/** Campos del gasto en ruta (el ticket llega aparte en el FormData). */
+export const routeExpenseSchema = routeKeySchema
+  .extend({
+    amount: positiveNumber('Monto').max(100_000, 'Monto: escribe un monto menor'),
+    kind: z.enum(ROUTE_EXPENSE_KINDS, 'Elige en qué se gastó'),
+    notes: optionalText(300, 'Nota'),
+  })
+  .superRefine((v, ctx) => {
+    if (v.kind === 'otro' && !v.notes) {
+      ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Escribe en qué se gastó' });
+    }
+  });
+
+export const voidRouteExpenseSchema = z.object({
+  expenseId: z.uuid(),
+  reason: z.string().trim().min(3, 'Explica por qué se quita').max(300),
+});
+export type VoidRouteExpenseInput = z.input<typeof voidRouteExpenseSchema>;
+
+export const driverDebtPaymentSchema = z
+  .object({
+    driverId: z.uuid(),
+    amount: positiveNumber('Monto'),
+    method: z.enum(DEBT_PAYMENT_METHODS, 'Elige cómo paga'),
+    notes: optionalText(300, 'Nota'),
+  })
+  .superRefine((v, ctx) => {
+    if (v.method === 'perdon' && (!v.notes || v.notes.length < 3)) {
+      ctx.addIssue({ code: 'custom', path: ['notes'], message: 'Explica por qué se le perdona' });
+    }
+  });
+export type DriverDebtPaymentInput = z.input<typeof driverDebtPaymentSchema>;
+
+export const voidDebtPaymentSchema = z.object({
+  id: z.uuid(),
+  reason: z.string().trim().min(3, 'Explica por qué se quita').max(300),
+});
+export type VoidDebtPaymentInput = z.input<typeof voidDebtPaymentSchema>;
 
 export const vehicleSchema = z.object({
   id: z.preprocess((v) => (v === '' ? undefined : v), z.uuid().optional()),

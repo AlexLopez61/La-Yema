@@ -37,6 +37,7 @@ import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/i18n/formatters';
 import type { StockRow } from '@/lib/inventory/model';
+import type { MaterialRow } from '@/lib/materials/model';
 import type { PendingCostChange } from '@/lib/pricing/model';
 import { setProductActiveAction } from '@/lib/products/actions';
 import { defaultPresentation, type PresentationRow, type ProductRow } from '@/lib/products/model';
@@ -50,12 +51,15 @@ export function ProductsView({
   products,
   pendingCosts = [],
   stock = [],
+  materials = [],
 }: {
   products: ProductRow[];
   /** Cambios de costo sin trasladar (vacío sin `precios.editar`). */
   pendingCosts?: PendingCostChange[];
   /** Existencia por producto (vacía sin `inventario.ver`): la ficha dice cuánto hay. */
   stock?: StockRow[];
+  /** Catálogo de materiales (0031): el modal de presentación los ofrece. */
+  materials?: MaterialRow[];
 }) {
   const router = useRouter();
   const permissions = usePermissions();
@@ -298,6 +302,7 @@ export function ProductsView({
 
       <PresentationModal
         target={presentationTarget}
+        materials={materials}
         onOpenChange={(o) => {
           if (!o) setPresentationTarget(null);
         }}

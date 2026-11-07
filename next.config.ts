@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
     // El "segment explorer" de los devtools de Next corrompe el manifest tras
     // varios ciclos de HMR en dev (webpack) y tira 500. Apagado desde el origen.
     devtoolSegmentExplorer: false,
+    // El PDF y el XML de una factura viajan en el FormData de la acción
+    // (lib/invoices/actions.ts): hasta 2.5 MB + 1 MB. Vercel topa en 4.5 MB.
+    serverActions: { bodySizeLimit: '4mb' },
   },
 };
 

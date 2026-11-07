@@ -78,7 +78,7 @@ function Avatar({
               data-slot="avatar-image"
               src={src}
               alt={name ?? ''}
-              className="aspect-square size-full"
+              className="aspect-square size-full object-cover"
             />
           ) : null}
           <AvatarPrimitive.Fallback
@@ -104,7 +104,7 @@ function AvatarImage({ className, ...props }: React.ComponentProps<typeof Avatar
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
-      className={cn('aspect-square size-full', className)}
+      className={cn('aspect-square size-full object-cover', className)}
       {...props}
     />
   );

@@ -190,7 +190,7 @@ export async function getPortalCatalog(customerId: string | null): Promise<Porta
         id: str(x.id),
         name: str(x.name),
         factor: num(x.factor),
-        imageUrl: url(x.image_path) ?? productImage,
+        imageUrl: url(x.image_path),
         isDefault: x.is_default === true,
         price: num(x.price),
         source: PRICE_SOURCES.find((s) => s === x.source) ?? 'general',

@@ -1,10 +1,11 @@
 'use client';
 
 /**
- * Campo de foto de un formulario (productos, presentaciones): miniatura,
- * «Elegir foto» / «Cambiar» y «Quitar». La imagen se reduce en el navegador
- * (`compressImage`) para caber en el límite de las Server Actions y viaja en
- * el FormData; la acción la sube al bucket y guarda solo la ruta.
+ * Campo de foto de un formulario (productos, presentaciones, clientes y
+ * usuarios): miniatura, «Elegir foto» / «Cambiar» y «Quitar». La imagen se
+ * reduce en el navegador (`compressImage`) para caber en el límite de las
+ * Server Actions y viaja en el FormData; la acción la sube al bucket y guarda
+ * solo la ruta.
  *
  * `useImageField` lleva el estado (elegida, quitada, error) y `appendTo` deja
  * en el FormData el archivo y la bandera `removeImage`, así cada formulario
@@ -15,7 +16,7 @@ import * as React from 'react';
 import { Camera, ImageOff, type LucideIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { compressImage } from '@/lib/utils/image';
+import { compressImage, type CompressOptions } from '@/lib/utils/image';
 import { cn } from '@/lib/utils';
 
 /** Las Server Actions aceptan 1 MB por petición; la foto reducida pesa ~200 KB. */
@@ -35,7 +36,10 @@ export type ImageFieldState = {
   appendTo: (formData: FormData, key?: string, removeKey?: string) => void;
 };
 
-export function useImageField(current: string | null): ImageFieldState {
+export function useImageField(
+  current: string | null,
+  { square, maxSide }: Pick<CompressOptions, 'square' | 'maxSide'> = {},
+): ImageFieldState {
   const [file, setFile] = React.useState<Blob | null>(null);
   const [preview, setPreview] = React.useState<string | null>(null);
   const [removed, setRemoved] = React.useState(false);
@@ -49,26 +53,29 @@ export function useImageField(current: string | null): ImageFieldState {
     };
   }, [preview]);
 
-  const pick = React.useCallback(async (chosen: File) => {
-    setCompressing(true);
-    setError(null);
-    const blob = await compressImage(chosen);
-    setCompressing(false);
-    if (!TYPES.has(blob.type)) {
-      setError('La imagen debe ser JPG, PNG o WebP.');
-      return;
-    }
-    if (blob.size > MAX_BYTES) {
-      setError('La imagen pesa demasiado. Intenta con otra.');
-      return;
-    }
-    setFile(blob);
-    setRemoved(false);
-    setPreview((old) => {
-      if (old) URL.revokeObjectURL(old);
-      return URL.createObjectURL(blob);
-    });
-  }, []);
+  const pick = React.useCallback(
+    async (chosen: File) => {
+      setCompressing(true);
+      setError(null);
+      const blob = await compressImage(chosen, { square, maxSide });
+      setCompressing(false);
+      if (!TYPES.has(blob.type)) {
+        setError('La imagen debe ser JPG, PNG o WebP.');
+        return;
+      }
+      if (blob.size > MAX_BYTES) {
+        setError('La imagen pesa demasiado. Intenta con otra.');
+        return;
+      }
+      setFile(blob);
+      setRemoved(false);
+      setPreview((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return URL.createObjectURL(blob);
+      });
+    },
+    [square, maxSide],
+  );
 
   const clear = React.useCallback(() => {
     setFile(null);
@@ -107,6 +114,7 @@ export function ImageField({
   label = 'Foto',
   hint,
   size = 'lg',
+  round = false,
   className,
 }: {
   field: ImageFieldState;
@@ -117,6 +125,8 @@ export function ImageField({
   label?: string;
   hint?: string;
   size?: 'lg' | 'md';
+  /** Miniatura circular, como se verá el avatar de una persona. */
+  round?: boolean;
   className?: string;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -126,7 +136,8 @@ export function ImageField({
     <div className={cn('flex items-start gap-4', className)}>
       <div
         className={cn(
-          'bg-bg-elevated text-text-tertiary grid shrink-0 place-items-center overflow-hidden rounded-2xl',
+          'bg-bg-elevated text-text-tertiary grid shrink-0 place-items-center overflow-hidden',
+          round ? 'rounded-full' : 'rounded-2xl',
           box,
         )}
       >

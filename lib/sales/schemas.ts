@@ -55,7 +55,10 @@ function noDuplicateLines(v: { lines: { presentationId: string }[] }, ctx: z.Ref
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha');
 
-/** Cómo se entrega: mostrador (se la lleva) o a domicilio con una camioneta. */
+/**
+ * Cómo se entrega: mostrador (se la lleva) o a domicilio con su día. La
+ * camioneta es opcional (la asigna la oficina en Entregas › Por asignar).
+ */
 export const deliveryFields = {
   deliveryKind: z.enum(['mostrador', 'domicilio']).optional(),
   vehicleId: z.preprocess(
@@ -74,15 +77,15 @@ export const deliveryFields = {
   saveAddressLabel: optionalText(60, 'Nombre de la dirección'),
 };
 
-function deliveryNeedsVehicle(
-  v: { deliveryKind?: string; vehicleId?: string },
+function deliveryNeedsDate(
+  v: { deliveryKind?: string; deliveryDate?: string },
   ctx: z.RefinementCtx,
 ): void {
-  if (v.deliveryKind === 'domicilio' && !v.vehicleId) {
+  if (v.deliveryKind === 'domicilio' && !v.deliveryDate) {
     ctx.addIssue({
       code: 'custom',
-      path: ['vehicleId'],
-      message: 'Elige la camioneta que entrega',
+      path: ['deliveryDate'],
+      message: 'Elige qué día se entrega',
     });
   }
 }
@@ -132,7 +135,7 @@ export const saleSchema = z
   .superRefine((v, ctx) => {
     noDuplicateLines(v, ctx);
     initialPaymentNeedsMethod(v, ctx);
-    deliveryNeedsVehicle(v, ctx);
+    deliveryNeedsDate(v, ctx);
   });
 export type SaleInput = z.input<typeof saleSchema>;
 
@@ -164,7 +167,7 @@ export const convertQuoteSchema = z
   })
   .superRefine((v, ctx) => {
     initialPaymentNeedsMethod(v, ctx);
-    deliveryNeedsVehicle(v, ctx);
+    deliveryNeedsDate(v, ctx);
   });
 export type ConvertQuoteInput = z.input<typeof convertQuoteSchema>;
 
@@ -178,7 +181,7 @@ export const confirmNoteSchema = z
   .superRefine((v, ctx) => {
     refineQuote(v, ctx);
     initialPaymentNeedsMethod(v, ctx);
-    deliveryNeedsVehicle(v, ctx);
+    deliveryNeedsDate(v, ctx);
   });
 export type ConfirmNoteInput = z.input<typeof confirmNoteSchema>;
 
@@ -196,7 +199,7 @@ export type DueDateInput = z.input<typeof dueDateSchema>;
 
 export const saleDeliverySchema = z
   .object({ saleId: z.uuid(), ...deliveryFields })
-  .superRefine((v, ctx) => deliveryNeedsVehicle(v, ctx));
+  .superRefine((v, ctx) => deliveryNeedsDate(v, ctx));
 export type SaleDeliveryInput = z.input<typeof saleDeliverySchema>;
 
 export const paymentSchema = z.object({

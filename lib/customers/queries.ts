@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { CUSTOMER_BUCKET } from '@/lib/customers/model';
+import type { TaxData } from '@/lib/invoices/model';
 import { signedImageUrls } from '@/lib/storage/images';
 import { createClient } from '@/lib/supabase/server';
 
@@ -15,6 +16,8 @@ export type CustomerRow = {
   /** Código postal de la dirección principal (5 dígitos). */
   postalCode: string | null;
   rfc: string | null;
+  /** Datos fiscales (0035); `tax.rfc` es el mismo `rfc`. */
+  tax: TaxData;
   customerTypeId: string;
   customerTypeName: string;
   zoneId: string | null;
@@ -37,7 +40,7 @@ export async function listCustomers(): Promise<CustomerRow[]> {
   const { data, error } = await supabase
     .from('customers')
     .select(
-      'id, folio, name, contact_name, phone, email, address, postal_code, rfc, customer_type_id, zone_id, branch, credit_limit, credit_days, maps_url, notes, is_active, created_at, updated_at, image_path, customer_types ( name ), zones ( name )',
+      'id, folio, name, contact_name, phone, email, address, postal_code, rfc, tax_name, tax_regime, tax_postal_code, cfdi_use, always_invoice, customer_type_id, zone_id, branch, credit_limit, credit_days, maps_url, notes, is_active, created_at, updated_at, image_path, customer_types ( name ), zones ( name )',
     )
     .order('name', { ascending: true });
   if (error) throw new Error(`customers: ${error.message}`);
@@ -58,6 +61,14 @@ export async function listCustomers(): Promise<CustomerRow[]> {
     address: c.address,
     postalCode: c.postal_code,
     rfc: c.rfc,
+    tax: {
+      rfc: c.rfc,
+      taxName: c.tax_name,
+      taxRegime: c.tax_regime,
+      taxPostalCode: c.tax_postal_code,
+      cfdiUse: c.cfdi_use,
+      alwaysInvoice: c.always_invoice,
+    },
     customerTypeId: c.customer_type_id,
     customerTypeName: c.customer_types?.name ?? '—',
     zoneId: c.zone_id,

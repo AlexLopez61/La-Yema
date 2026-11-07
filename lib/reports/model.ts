@@ -176,6 +176,8 @@ export type CashClosingReportRow = {
   cardSales: number;
   otherIncome: number;
   cashExpenses: number;
+  /** Rutas: fondos, diferencias de liquidación y pagos de faltantes. */
+  routeCash: number;
   expectedCash: number;
   countedCash: number;
   difference: number;

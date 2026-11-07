@@ -16,8 +16,8 @@ import { EmptyState } from '@/components/patterns/EmptyState';
 import { DETAIL_CARD_CLASS, IconCircle } from '@/components/shared/DetailCard';
 import { TABLE_HEAD_CLASS, TableFooter, tableRowClass } from '@/components/shared/DetailPanel';
 import { TableToolbar } from '@/components/shared/TableToolbar';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam';
-import { Avatar } from '@/components/ui/avatar';
 import { CASH_CLOSINGS_LIMIT, type CashClosingRow, type CashMovement } from '@/lib/cash/model';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/i18n/formatters';
 import { cn } from '@/lib/utils';
@@ -54,6 +54,24 @@ function detailSections(c: CashClosingRow, movements: CashMovement[]): DetailSec
         { label: 'Ventas y abonos en efectivo', value: money(c.cashSales, 'text-success-text') },
         { label: 'Otros ingresos en efectivo', value: money(c.otherIncome, 'text-success-text') },
         { label: 'Egresos en efectivo', value: money(c.cashExpenses, 'text-danger-text') },
+        ...(c.routeCash !== 0
+          ? [
+              {
+                label: 'Rutas',
+                value: (
+                  <span
+                    className={cn(
+                      'tabular-nums',
+                      c.routeCash < 0 ? 'text-danger-text' : 'text-success-text',
+                    )}
+                  >
+                    {c.routeCash < 0 ? '−' : '+'}
+                    {formatCurrency(Math.abs(c.routeCash))}
+                  </span>
+                ),
+              },
+            ]
+          : []),
         { label: 'Efectivo esperado', value: money(c.expectedCash, 'font-semibold') },
         { label: 'Efectivo contado', value: money(c.countedCash, 'font-semibold') },
         {
@@ -167,7 +185,7 @@ export function CashHistoryView({
             <span className="hidden min-w-0 items-center gap-2 xl:flex">
               {c.user ? (
                 <>
-                  <Avatar name={c.user.fullName} size={24} />
+                  <UserAvatar user={c.user} size={24} />
                   <span className="text-text-secondary truncate text-sm">{c.user.fullName}</span>
                 </>
               ) : (
