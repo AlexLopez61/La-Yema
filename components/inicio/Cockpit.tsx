@@ -112,7 +112,8 @@ export function Cockpit({
       href: '/pedidos?vista=confirmar' as Route,
     });
   }
-  if (seller && seller.toConfirm > 0) {
+  // El Vendedor admin es la oficina: sus pedidos ya cuentan en «por confirmar».
+  if (seller && seller.toConfirm > 0 && !canConfirm) {
     pending.push({
       key: 'seller-confirm',
       icon: ClipboardPen,

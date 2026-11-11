@@ -239,10 +239,39 @@ export function canSeeNavItem(item: NavItem, permissions: ReadonlySet<string>): 
 
 /** Grupos visibles para un conjunto de permisos; los grupos vacíos se omiten. */
 export function filterNavigation(permissions: ReadonlySet<string>): NavGroup[] {
-  return NAVIGATION.map((group) => ({
+  const groups = NAVIGATION.map((group) => ({
     ...group,
     items: group.items.filter((item) => canSeeNavItem(item, permissions)),
   })).filter((group) => group.items.length > 0);
+  return withPortalSection(groups);
+}
+
+/** Destinos del portal de vendedores (0027). */
+function isPortalItem(item: NavItem): boolean {
+  return item.href.startsWith('/portal/');
+}
+
+/**
+ * Quien tiene el portal y además la oficina (el Vendedor admin, 0038) vería
+ * dos «Clientes»: su portal pasa a una sección propia, «Mi portal», justo
+ * después de Inicio. El orden plano no cambia, así su barra de celular sigue
+ * siendo Inicio · Clientes · Mis pedidos. Al Vendedor, que solo tiene el
+ * portal, no le cambia nada.
+ */
+function withPortalSection(groups: NavGroup[]): NavGroup[] {
+  const index = groups.findIndex((group) => !group.label && group.items.some(isPortalItem));
+  const items = groups[index]?.items;
+  if (!items) return groups;
+  const first = items.findIndex(isPortalItem);
+  const office = items.slice(first).filter((item) => !isPortalItem(item));
+  if (office.length === 0) return groups;
+  return [
+    ...groups.slice(0, index),
+    { items: items.slice(0, first) },
+    { label: 'Mi portal', icon: Store, items: items.filter(isPortalItem) },
+    { items: office },
+    ...groups.slice(index + 1),
+  ].filter((group) => group.items.length > 0);
 }
 
 /** Item de navegación por ruta exacta (menú principal y secciones de configuración). */
@@ -267,6 +296,11 @@ export type QuickAction = {
   permission: PermissionKey | readonly PermissionKey[];
   /** Primer segmento de la ruta del módulo dueño de la acción. */
   module: string;
+  /**
+   * Lo que crea. Quien tiene el portal y la oficina (el Vendedor admin) tiene
+   * la misma acción dos veces: se le ofrece una (ver `quickActionsFor`).
+   */
+  creates?: 'pedido' | 'cotizacion' | 'cliente';
 };
 
 export const QUICK_ACTIONS: QuickAction[] = [
@@ -276,6 +310,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     icon: Plus,
     permission: 'ventas.crear',
     module: 'pedidos',
+    creates: 'pedido',
   },
   {
     href: '/cotizaciones/nueva' as Route,
@@ -283,27 +318,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     icon: FilePlus2,
     permission: 'cotizaciones.crear',
     module: 'cotizaciones',
-  },
-  {
-    href: '/portal/nuevo' as Route,
-    label: 'Nuevo pedido',
-    icon: Plus,
-    permission: 'portal.pedidos',
-    module: 'portal',
-  },
-  {
-    href: '/portal/nuevo?tipo=cotizacion' as Route,
-    label: 'Nueva cotización',
-    icon: FilePlus2,
-    permission: 'portal.pedidos',
-    module: 'portal',
-  },
-  {
-    href: '/portal/clientes?nuevo=1' as Route,
-    label: 'Cliente nuevo',
-    icon: UserPlus,
-    permission: 'portal.clientes',
-    module: 'portal',
+    creates: 'cotizacion',
   },
   {
     href: '/clientes?nuevo=1' as Route,
@@ -311,6 +326,31 @@ export const QUICK_ACTIONS: QuickAction[] = [
     icon: UserPlus,
     permission: 'clientes.crear',
     module: 'clientes',
+    creates: 'cliente',
+  },
+  {
+    href: '/portal/nuevo' as Route,
+    label: 'Nuevo pedido',
+    icon: Plus,
+    permission: 'portal.pedidos',
+    module: 'portal',
+    creates: 'pedido',
+  },
+  {
+    href: '/portal/nuevo?tipo=cotizacion' as Route,
+    label: 'Nueva cotización',
+    icon: FilePlus2,
+    permission: 'portal.pedidos',
+    module: 'portal',
+    creates: 'cotizacion',
+  },
+  {
+    href: '/portal/clientes?nuevo=1' as Route,
+    label: 'Cliente nuevo',
+    icon: UserPlus,
+    permission: 'portal.clientes',
+    module: 'portal',
+    creates: 'cliente',
   },
   {
     href: '/cuentas-por-cobrar' as Route,
@@ -338,6 +378,11 @@ export const QUICK_ACTIONS: QuickAction[] = [
 /**
  * Acciones de crear que este rol puede usar. La del módulo en pantalla va
  * primera: en celular encabeza la hoja del «+» y hace de primaria de la vista.
+ *
+ * Quien tiene el portal y la oficina (el Vendedor admin) recibe una sola de
+ * cada tipo (`creates`): la del módulo en pantalla; en el Inicio y en el
+ * portal, la del portal; en los demás módulos, la de la oficina. A los demás
+ * roles no les cambia nada: ninguno tiene las dos.
  */
 export function quickActionsFor(
   permissions: ReadonlySet<string>,
@@ -350,9 +395,22 @@ export function quickActionsFor(
     return keys.some((key) => permissions.has(key));
   });
   const current = pathname?.split('/').filter(Boolean)[0];
-  if (!current) return allowed;
-  const own = allowed.filter((a) => a.module === current);
-  return own.length ? [...own, ...allowed.filter((a) => a.module !== current)] : allowed;
+  const ordered =
+    !current || current === 'portal'
+      ? [
+          ...allowed.filter((a) => a.module === 'portal'),
+          ...allowed.filter((a) => a.module !== 'portal'),
+        ]
+      : allowed;
+  const own = current ? ordered.filter((a) => a.module === current) : [];
+  const sorted = own.length ? [...own, ...ordered.filter((a) => a.module !== current)] : ordered;
+  const seen = new Set<string>();
+  return sorted.filter((a) => {
+    if (!a.creates) return true;
+    if (seen.has(a.creates)) return false;
+    seen.add(a.creates);
+    return true;
+  });
 }
 
 /** Items visibles en orden plano: los primeros son los destinos de la barra de celular. */
