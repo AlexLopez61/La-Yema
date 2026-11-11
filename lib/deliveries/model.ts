@@ -567,7 +567,7 @@ export function inboxCollectLabel(o: InboxOrder): string {
 
 /** El conductor que lleva una camioneta un día: el de su ruta si ya existe, si no el de la camioneta. */
 export function driverOnDay(
-  inbox: DeliveryInbox,
+  inbox: Pick<DeliveryInbox, 'routes'>,
   vehicle: InboxVehicle,
   date: string,
 ): string | null {
@@ -576,10 +576,95 @@ export function driverOnDay(
 }
 
 /** ¿La ruta de esa camioneta ese día ya terminó? (ya no recibe paradas). */
-export function routeFinishedOn(inbox: DeliveryInbox, vehicleId: string, date: string): boolean {
+export function routeFinishedOn(
+  inbox: Pick<DeliveryInbox, 'routes'>,
+  vehicleId: string,
+  date: string,
+): boolean {
   return inbox.routes.some(
     (r) => r.vehicleId === vehicleId && r.date === date && r.status === 'terminada',
   );
+}
+
+/**
+ * Para elegir quién entrega: en el buzón y al generar el pedido (Alex
+ * 10/11/2026). Las camionetas activas, sus rutas de hoy en adelante, cuántas
+ * paradas lleva cada una por día y quién puede manejar.
+ */
+export type AssignChoices = {
+  today: string;
+  vehicles: InboxVehicle[];
+  routes: DeliveryInbox['routes'];
+  /** Paradas ya asignadas por camioneta y día (las atrasadas cuentan hoy). */
+  stops: { vehicleId: string; date: string; count: number }[];
+  drivers: DriverOption[];
+};
+
+/** Paradas por camioneta y día de un buzón, sin los pedidos que se están moviendo. */
+export function inboxStops(
+  inbox: DeliveryInbox,
+  exclude: readonly string[] = [],
+): AssignChoices['stops'] {
+  const counts = new Map<string, { vehicleId: string; date: string; count: number }>();
+  for (const o of inbox.orders) {
+    if (!o.vehicle || exclude.includes(o.saleId)) continue;
+    const date = o.deliveryDate < inbox.today ? inbox.today : o.deliveryDate;
+    const key = `${o.vehicle.id}|${date}`;
+    const entry = counts.get(key) ?? { vehicleId: o.vehicle.id, date, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+  return [...counts.values()];
+}
+
+export type DriverChoice = {
+  vehicle: InboxVehicle;
+  /** El conductor de ese día (el de la ruta si ya existe; si no, el de la camioneta). */
+  driver: string | null;
+  /** null = todavía no hay día. */
+  stops: number | null;
+  /** Su ruta de ese día ya terminó: no recibe paradas. */
+  finished: boolean;
+  /** Maneja alguien que no es repartidor: nadie lo verá en Mi ruta. */
+  notDriver: boolean;
+};
+
+/** Cada camioneta con su conductor, sus paradas y si su ruta ya terminó ese día. */
+export function driverChoicesOn(choices: AssignChoices, day: string | null): DriverChoice[] {
+  return choices.vehicles.map((v) => {
+    const driver = day ? driverOnDay(choices, v, day) : (v.driver?.name ?? null);
+    // La ruta del día solo trae el nombre: se busca por nombre (un aviso, no una regla).
+    const notDriver = driver
+      ? choices.drivers.some((d) => d.name === driver && !d.isDriver) &&
+        !choices.drivers.some((d) => d.name === driver && d.isDriver)
+      : false;
+    return {
+      vehicle: v,
+      driver,
+      stops: day
+        ? (choices.stops.find((s) => s.vehicleId === v.id && s.date === day)?.count ?? 0)
+        : null,
+      finished: day ? routeFinishedOn(choices, v.id, day) : false,
+      notDriver,
+    };
+  });
+}
+
+/** «Camioneta 1 · 2 paradas ese día», con los mismos avisos del buzón. */
+export function driverChoiceDetail(o: DriverChoice): string {
+  return [
+    o.driver ? o.vehicle.name : 'Sin conductor asignado: nadie lo verá en Mi ruta',
+    o.notDriver ? 'no es repartidor: ningún repartidor lo verá en Mi ruta' : null,
+    o.finished
+      ? 'ya terminó su ruta ese día'
+      : o.stops !== null
+        ? o.stops === 0
+          ? 'sin paradas ese día'
+          : `${o.stops === 1 ? '1 parada' : `${o.stops} paradas`} ese día`
+        : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** Liquidada pero ningún corte la ha tomado: todavía se corrige. */

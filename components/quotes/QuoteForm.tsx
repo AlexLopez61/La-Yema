@@ -94,6 +94,11 @@ import type { QuoteDocumentData } from '@/components/quotes/QuoteDocument';
 import { QuotePreviewSheet } from '@/components/quotes/QuotePreviewSheet';
 import { StockSheet } from '@/components/quotes/StockSheet';
 import {
+  assignedToast,
+  assignProblem,
+  useAssignChoices,
+} from '@/components/deliveries/AssignDriverField';
+import {
   deliveryProblems,
   DeliveryFields,
   quoteDeliveryInput,
@@ -101,7 +106,7 @@ import {
   type DeliveryErrors,
 } from '@/components/sales/DeliveryFields';
 import { LastOrderHint } from '@/components/sales/LastOrderHint';
-import { OrderCheckoutFields } from '@/components/sales/OrderCheckout';
+import { OrderCheckoutFields, OrderSubmitLabel } from '@/components/sales/OrderCheckout';
 import { useSalePayment } from '@/components/sales/SalePayment';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
@@ -342,6 +347,14 @@ export function QuoteForm({
 
   // «Generar pedido»: lo capturado, ya validado, mientras su paso está abierto.
   const [checkout, setCheckout] = React.useState<QuoteFormValues | null>(null);
+  // Quién lo entrega, si ya se sabe (Alex 10/11/2026): solo quien despacha;
+  // vacío = lo asigna la oficina en Entregas › Por asignar.
+  const canAssign = permissions.has('entregas.despachar');
+  const [assignVehicleId, setAssignVehicleId] = React.useState('');
+  const [assignError, setAssignError] = React.useState<string | undefined>();
+  const assignChoices = useAssignChoices(
+    canAssign && checkout !== null && delivery.kind === 'domicilio',
+  );
   const [checkoutAlert, setCheckoutAlert] = React.useState<ActionAlertState>({
     status: 'success',
   });
@@ -682,6 +695,7 @@ export function QuoteForm({
     setCreditConfirm(null);
     setDeliveryErrors({});
     setWarehouseError(undefined);
+    setAssignError(undefined);
   }
 
   /** Cerrar el paso no pierde nada: la entrega elegida se queda en Condiciones. */
@@ -705,9 +719,21 @@ export function QuoteForm({
     if (pending || !checkout) return;
     const problems = deliveryProblems(delivery, today, true);
     const payOk = payment.validate();
+    const assignTo =
+      canAssign && delivery.kind === 'domicilio' && assignVehicleId ? assignVehicleId : undefined;
+    const assignBlocked = assignTo
+      ? assignProblem(assignChoices.choices, delivery.date, assignTo)
+      : undefined;
     setDeliveryErrors(problems);
     setWarehouseError(warehouseId ? undefined : 'Elige la bodega de donde sale');
-    if (Object.keys(problems).length > 0 || !payOk || !warehouseId || shortages.length > 0) {
+    setAssignError(assignBlocked);
+    if (
+      Object.keys(problems).length > 0 ||
+      !payOk ||
+      !warehouseId ||
+      shortages.length > 0 ||
+      assignBlocked
+    ) {
       return;
     }
 
@@ -720,6 +746,7 @@ export function QuoteForm({
         warehouseId,
         ...payment.toInput(),
         allowOverCredit: activeConfirm !== null,
+        assignVehicleId: assignTo,
       });
     } catch {
       setPending(false);
@@ -746,7 +773,9 @@ export function QuoteForm({
       res.data.balance > 0
         ? `Pedido ${res.data.folio} generado · ${formatCurrency(res.data.balance)} por cobrar`
         : `Pedido ${res.data.folio} generado y cobrado por ${formatCurrency(res.data.total)}`,
+      assignedToast(res.data.assigned),
     );
+    if (res.data.assignError) toast.warning(res.data.assignError);
     await saveMarkedPrices(checkout.customerId);
     setCheckout(null);
     router.push(`/pedidos?ver=${res.data.id}` as Route);
@@ -1530,7 +1559,14 @@ export function QuoteForm({
               form={CHECKOUT_FORM_ID}
               disabled={pending || bodegas.length === 0 || shortages.length > 0}
             >
-              {pending ? 'Registrando…' : orderLabel}
+              {pending ? (
+                'Registrando…'
+              ) : (
+                <OrderSubmitLabel
+                  action={activeConfirm ? orderLabel : 'Generar pedido'}
+                  label={orderLabel}
+                />
+              )}
             </Button>
           </>
         }
@@ -1555,6 +1591,20 @@ export function QuoteForm({
             zones={zones}
             canEditAddresses={canEditAddresses}
             initialAddress={initialAddress}
+            assign={
+              canAssign
+                ? {
+                    choices: assignChoices.choices,
+                    failed: assignChoices.failed,
+                    value: assignVehicleId,
+                    onChange: (id) => {
+                      setAssignVehicleId(id);
+                      setAssignError(undefined);
+                    },
+                    error: assignError,
+                  }
+                : undefined
+            }
             payment={payment}
             creditConfirm={activeConfirm}
             shortages={shortages}

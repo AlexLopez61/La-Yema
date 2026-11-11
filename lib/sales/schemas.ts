@@ -77,6 +77,15 @@ export const deliveryFields = {
   saveAddressLabel: optionalText(60, 'Nombre de la dirección'),
 };
 
+/**
+ * Quién lo entrega, elegido al generar el pedido (Alex 10/11/2026). No viaja
+ * con la venta: la acción la registra y después la asigna con la RPC del
+ * buzón (`assign_deliveries`, con `entregas.despachar`).
+ */
+const assignField = {
+  assignVehicleId: z.preprocess((v) => (v === '' ? undefined : v), z.uuid().optional()),
+};
+
 function deliveryNeedsDate(
   v: { deliveryKind?: string; deliveryDate?: string },
   ctx: z.RefinementCtx,
@@ -164,6 +173,7 @@ export const convertQuoteSchema = z
     warehouseId: z.uuid('Elige el almacén que entrega'),
     ...paymentFields,
     ...deliveryFields,
+    ...assignField,
   })
   .superRefine((v, ctx) => {
     initialPaymentNeedsMethod(v, ctx);
@@ -177,6 +187,7 @@ export const confirmNoteSchema = z
     ...quoteFields,
     warehouseId: z.uuid('Elige el almacén que entrega'),
     ...paymentFields,
+    ...assignField,
   })
   .superRefine((v, ctx) => {
     refineQuote(v, ctx);

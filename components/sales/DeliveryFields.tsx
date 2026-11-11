@@ -3,8 +3,9 @@
 /**
  * Entrega de una venta, igual en la captura y en el paso de pedido: se la
  * lleva o a domicilio con el DÍA de la entrega y la dirección de la libreta
- * del cliente (`AddressPicker`). Quién la entrega no se elige aquí (Alex
- * 04/11/2026): la oficina le asigna repartidor en Entregas › Por asignar.
+ * del cliente (`AddressPicker`). Quién la entrega se asigna en Entregas › Por
+ * asignar (Alex 04/11/2026) o, al generar el pedido y con
+ * `entregas.despachar`, aquí mismo si ya se sabe (`assign`, Alex 10/11/2026).
  * Todo sale de la bodega al vender; la camioneta solo reparte lo vendido. En
  * una cotización es opcional; al volverla pedido es obligatoria.
  */
@@ -16,6 +17,8 @@ import {
   type DeliveryAddressValue,
   type InitialDeliveryAddress,
 } from '@/components/customers/AddressPicker';
+import { AssignDriverField } from '@/components/deliveries/AssignDriverField';
+import type { AssignChoices } from '@/lib/deliveries/model';
 import { PayModeOption } from '@/components/sales/SalePayment';
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field } from '@/components/shared/SettingsCard';
@@ -109,6 +112,17 @@ function plusDays(iso: string, days: number): string {
   return toIsoDate(addDays(parseIsoDate(iso), days));
 }
 
+/** Quién lo entrega, al generar el pedido (solo con `entregas.despachar`). */
+export type DeliveryAssign = {
+  /** null = cargando o no se pudo (`failed`). */
+  choices: AssignChoices | null;
+  failed: boolean;
+  /** Id de la camioneta; vacío = lo asigna la oficina después. */
+  value: string;
+  onChange: (vehicleId: string) => void;
+  error?: string;
+};
+
 export function DeliveryFields({
   draft,
   onChange,
@@ -120,6 +134,7 @@ export function DeliveryFields({
   zones,
   canEditAddresses,
   initialAddress,
+  assign,
 }: {
   draft: DeliveryDraft;
   /** Cambia la entrega y limpia el error de ese campo. */
@@ -134,6 +149,8 @@ export function DeliveryFields({
   canEditAddresses: boolean;
   /** Dirección que ya traía el documento, solo para su cliente. */
   initialAddress?: { customerId: string; address: InitialDeliveryAddress } | null;
+  /** Elegir ya quién lo entrega (paso de pedido, `entregas.despachar`). */
+  assign?: DeliveryAssign;
 }) {
   const dateId = React.useId();
   const tomorrow = plusDays(today, 1);
@@ -189,7 +206,11 @@ export function DeliveryFields({
               active={draft.kind === 'domicilio'}
               invalid={Boolean(errors.deliveryKind)}
               title="A domicilio"
-              description="El día que elijas; el repartidor lo asigna la oficina en Entregas."
+              description={
+                assign
+                  ? 'El día que elijas; el repartidor, aquí o después en Entregas.'
+                  : 'El día que elijas; el repartidor lo asigna la oficina en Entregas.'
+              }
               onSelect={() => onChange({ kind: 'domicilio' }, 'deliveryKind')}
             />
           )}
@@ -264,6 +285,16 @@ export function DeliveryFields({
             <p className="text-soft-foreground text-sm">
               Elige primero al cliente para ver sus direcciones.
             </p>
+          )}
+          {assign && (
+            <AssignDriverField
+              choices={assign.choices}
+              failed={assign.failed}
+              day={draft.date}
+              value={assign.value}
+              onChange={assign.onChange}
+              error={assign.error}
+            />
           )}
         </>
       )}

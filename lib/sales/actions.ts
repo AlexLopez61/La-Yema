@@ -10,7 +10,12 @@ import {
   type ActionResult,
 } from '@/lib/actionResult';
 import { rpcErrorMessage } from '@/lib/auth/errors';
-import { requireAnyPermission, requirePermission } from '@/lib/auth/requirePermission';
+import {
+  requireAnyPermission,
+  requirePermission,
+  type AuthContext,
+} from '@/lib/auth/requirePermission';
+import { hasPermission } from '@/lib/auth/session';
 import type { MoneyMethod } from '@/lib/finance/money';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import { unitLabel } from '@/lib/products/model';
@@ -43,10 +48,21 @@ type RpcError = { message: string; code?: string; details?: string | null };
 
 /**
  * Venta registrada, o el servidor pide confirmar: el cliente tiene pagos
- * atrasados o el saldo rebasa su límite de crédito.
+ * atrasados o el saldo rebasa su límite de crédito. Al generar un pedido con
+ * repartidor elegido, `assigned` dice a quién quedó o `assignError` por qué
+ * se quedó en Entregas › Por asignar (la venta ya está registrada).
  */
 export type SaleOutcome =
-  { status: 'done'; id: string; folio: string; total: number; balance: number } | CreditConfirm;
+  | {
+      status: 'done';
+      id: string;
+      folio: string;
+      total: number;
+      balance: number;
+      assigned?: { vehicle: string | null; driver: string | null };
+      assignError?: string;
+    }
+  | CreditConfirm;
 
 const FIELD_BY_ERROR: Record<string, string> = {
   customer_not_found: 'customerId',
@@ -282,6 +298,42 @@ export async function registerSaleAction(input: SaleInput): Promise<ActionResult
 }
 
 /**
+ * Repartidor elegido al generar el pedido (Alex 10/11/2026). La venta nace
+ * por asignar y aquí se le asigna con la RPC del buzón (`assign_deliveries`):
+ * pide `entregas.despachar`, no deja una ruta que ya terminó ese día y deja
+ * «Repartidor asignado» en el historial, después de «venta registrada». Si
+ * no se puede, el pedido ya quedó registrado: se avisa y queda en Por asignar.
+ */
+async function assignOnCreate(
+  supabase: Supabase,
+  auth: AuthContext,
+  outcome: SaleOutcome,
+  vehicleId: string | undefined,
+): Promise<SaleOutcome> {
+  if (!vehicleId || outcome.status !== 'done') return outcome;
+  const pending = 'El pedido quedó en Entregas › Por asignar.';
+  if (!hasPermission(auth.profile, ['entregas.despachar'])) {
+    return { ...outcome, assignError: `No tienes permiso para asignar repartidor. ${pending}` };
+  }
+  const { data, error } = await supabase.rpc('assign_deliveries', {
+    p_sale_ids: [outcome.id],
+    p_vehicle: vehicleId,
+  });
+  if (error) {
+    return {
+      ...outcome,
+      assignError:
+        error.message === 'route_finished'
+          ? `Esa camioneta ya terminó su ruta de ese día. ${pending}`
+          : `No se pudo asignar el repartidor: ${rpcErrorMessage(error)} ${pending}`,
+    };
+  }
+  const r = (data ?? {}) as { vehicle?: string | null; driver?: string | null };
+  revalidatePath('/entregas');
+  return { ...outcome, assigned: { vehicle: r.vehicle ?? null, driver: r.driver ?? null } };
+}
+
+/**
  * Confirma la nota como venta (RPC `confirm_note`): guarda la cotización con
  * los precios de hoy y la convierte en la misma transacción, así un crédito
  * por confirmar o la falta de existencia no dejan una cotización a medias.
@@ -306,7 +358,8 @@ export async function confirmNoteAction(
       valid_until: v.validUntil,
       proposed_payment: v.proposedPayment,
       global_discount: v.globalDiscount,
-      ...quoteDeliveryPayload(v),
+      // La camioneta solo entra por `assignOnCreate`, con su permiso y sus reglas.
+      ...quoteDeliveryPayload({ ...v, vehicleId: undefined }),
       notes: v.notes ?? null,
       requires_invoice: v.requiresInvoice ?? null,
       lines: v.lines.map((l) => ({
@@ -329,7 +382,7 @@ export async function confirmNoteAction(
   }
 
   revalidateSales();
-  return ok(outcomeFrom(data));
+  return ok(await assignOnCreate(supabase, auth.data, outcomeFrom(data), v.assignVehicleId));
 }
 
 /**
@@ -356,7 +409,8 @@ export async function convertQuoteAction(
       initial_payment: onCredit ? v.initialPayment : 0,
       initial_payment_method: onCredit && v.initialPayment > 0 ? v.initialPaymentMethod : null,
       pending_payment: onCredit && (v.pendingPayment ?? false),
-      ...deliveryPayload(v),
+      // La camioneta solo entra por `assignOnCreate`, con su permiso y sus reglas.
+      ...deliveryPayload({ ...v, vehicleId: undefined }),
       allow_over_credit: v.allowOverCredit ?? false,
     } as Json,
   });
@@ -366,7 +420,7 @@ export async function convertQuoteAction(
   }
 
   revalidateSales();
-  return ok(outcomeFrom(data));
+  return ok(await assignOnCreate(supabase, auth.data, outcomeFrom(data), v.assignVehicleId));
 }
 
 /** Modifica líneas, descuento y notas de una venta activa (RPC `update_sale`). */

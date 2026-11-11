@@ -21,12 +21,17 @@ import { Receipt } from 'lucide-react';
 import { toast } from 'sonner';
 
 import {
+  assignedToast,
+  assignProblem,
+  useAssignChoices,
+} from '@/components/deliveries/AssignDriverField';
+import {
   deliveryProblems,
   saleDeliveryInput,
   type DeliveryDraft,
   type DeliveryErrors,
 } from '@/components/sales/DeliveryFields';
-import { OrderCheckoutFields } from '@/components/sales/OrderCheckout';
+import { OrderCheckoutFields, OrderSubmitLabel } from '@/components/sales/OrderCheckout';
 import { useSalePayment } from '@/components/sales/SalePayment';
 import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { type ActionAlertState } from '@/components/shared/ActionErrorAlert';
@@ -101,7 +106,13 @@ export function ConvertQuoteModal({
             form={FORM_ID}
             disabled={pending || !warehouses.some((w) => w.kind === 'bodega')}
           >
-            {pending ? 'Registrando…' : confirming ? 'Sí, vender de todos modos' : label}
+            {pending ? (
+              'Registrando…'
+            ) : confirming ? (
+              'Sí, vender de todos modos'
+            ) : (
+              <OrderSubmitLabel action="Confirmar pedido" label={label} />
+            )}
           </Button>
         </>
       }
@@ -169,6 +180,11 @@ function ConvertForm({
   }));
   const [deliveryErrors, setDeliveryErrors] = React.useState<DeliveryErrors>({});
   const [warehouseError, setWarehouseError] = React.useState<string | undefined>();
+  // Quién lo entrega, si ya se sabe (Alex 10/11/2026): solo quien despacha.
+  const canAssign = permissions.has('entregas.despachar');
+  const [assignVehicleId, setAssignVehicleId] = React.useState('');
+  const [assignError, setAssignError] = React.useState<string | undefined>();
+  const assignChoices = useAssignChoices(canAssign && delivery.kind === 'domicilio');
   const payment = useSalePayment({
     total: quote.total,
     today: todayIso,
@@ -197,9 +213,15 @@ function ConvertForm({
     if (submitting.current) return;
     const nextDelivery = deliveryProblems(delivery, todayIso, true);
     const payOk = payment.validate();
+    const assignTo =
+      canAssign && delivery.kind === 'domicilio' && assignVehicleId ? assignVehicleId : undefined;
+    const assignBlocked = assignTo
+      ? assignProblem(assignChoices.choices, delivery.date, assignTo)
+      : undefined;
     setDeliveryErrors(nextDelivery);
     setWarehouseError(warehouseId ? undefined : 'Elige la bodega de donde sale');
-    if (Object.keys(nextDelivery).length > 0 || !payOk || !warehouseId) return;
+    setAssignError(assignBlocked);
+    if (Object.keys(nextDelivery).length > 0 || !payOk || !warehouseId || assignBlocked) return;
 
     submitting.current = true;
     onPending(true);
@@ -212,6 +234,7 @@ function ConvertForm({
         ...payment.toInput(),
         allowOverCredit: activeConfirm !== null,
         ...saleDeliveryInput(delivery),
+        assignVehicleId: assignTo,
       });
     } catch {
       submitting.current = false;
@@ -246,7 +269,9 @@ function ConvertForm({
       res.data.balance > 0
         ? `Pedido ${res.data.folio} confirmado · ${formatCurrency(res.data.balance)} por cobrar`
         : `Pedido ${res.data.folio} confirmado y cobrado por ${formatCurrency(res.data.total)}`,
+      assignedToast(res.data.assigned),
     );
+    if (res.data.assignError) toast.warning(res.data.assignError);
     onDone();
     router.push(`/pedidos?ver=${res.data.id}` as Route);
   }
@@ -272,6 +297,20 @@ function ConvertForm({
       canEditAddresses={permissions.has('clientes.editar') || permissions.has('ventas.crear')}
       initialAddress={
         initial.address ? { customerId: initial.customerId, address: initial.address } : null
+      }
+      assign={
+        canAssign
+          ? {
+              choices: assignChoices.choices,
+              failed: assignChoices.failed,
+              value: assignVehicleId,
+              onChange: (id) => {
+                setAssignVehicleId(id);
+                setAssignError(undefined);
+              },
+              error: assignError,
+            }
+          : undefined
       }
       payment={payment}
       creditConfirm={activeConfirm}

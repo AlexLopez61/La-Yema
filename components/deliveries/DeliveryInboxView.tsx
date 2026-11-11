@@ -22,7 +22,7 @@ import { useRouter } from 'next/navigation';
 import { Inbox, MoreHorizontal, Truck, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { VehicleAvatar } from '@/components/deliveries/parts';
+import { ChoiceCard, DriverChoiceCard } from '@/components/deliveries/AssignDriverField';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { DETAIL_CARD_CLASS } from '@/components/shared/DetailCard';
@@ -47,11 +47,11 @@ import { searchable, phoneDigits } from '@/lib/customers/phone';
 import { assignDeliveriesAction } from '@/lib/deliveries/actions';
 import {
   dayLabel,
-  driverOnDay,
+  driverChoicesOn,
   formatQty,
   inboxBalance,
   inboxCollectLabel,
-  routeFinishedOn,
+  inboxStops,
   type DeliveryInbox,
   type DriverOption,
   type InboxOrder,
@@ -517,24 +517,17 @@ function AssignForm({
   const day = newDate ?? (dates.length === 1 ? dates[0]! : null);
   const ids = orders.map((o) => o.saleId);
 
-  const options = inbox.vehicles.map((v) => {
-    const driver = day ? driverOnDay(inbox, v, day) : (v.driver?.name ?? null);
-    const stops = day
-      ? inbox.orders.filter(
-          (o) =>
-            o.vehicle?.id === v.id &&
-            (o.deliveryDate < today ? today : o.deliveryDate) === day &&
-            !ids.includes(o.saleId),
-        ).length
-      : null;
-    const finished = day ? routeFinishedOn(inbox, v.id, day) : false;
-    // La ruta del día solo trae el nombre: se busca por nombre (un aviso, no una regla).
-    const notDriver = driver
-      ? drivers.some((d) => d.name === driver && !d.isDriver) &&
-        !drivers.some((d) => d.name === driver && d.isDriver)
-      : false;
-    return { vehicle: v, driver, stops, finished, notDriver };
-  });
+  // Las paradas no cuentan los pedidos que se están moviendo.
+  const options = driverChoicesOn(
+    {
+      today,
+      vehicles: inbox.vehicles,
+      routes: inbox.routes,
+      stops: inboxStops(inbox, ids),
+      drivers,
+    },
+    day,
+  );
   const chosen = options.find((o) => o.vehicle.id === vehicleId);
   const label =
     vehicleId === NONE
@@ -579,33 +572,18 @@ function AssignForm({
       <Field label="¿Quién lo entrega?" required error={error && !vehicleId ? error : undefined}>
         <div className="grid gap-2" role="radiogroup" aria-label="Quién lo entrega">
           {options.map((o) => (
-            <AssignOption
+            <DriverChoiceCard
               key={o.vehicle.id}
+              choice={o}
               active={vehicleId === o.vehicle.id}
-              disabled={o.finished}
               onSelect={() => {
                 setVehicleId(o.vehicle.id);
                 setError(undefined);
               }}
-              lead={<VehicleAvatar vehicle={o.vehicle} size="sm" />}
-              title={o.driver ?? o.vehicle.name}
-              description={[
-                o.driver ? o.vehicle.name : 'Sin conductor asignado: nadie lo verá en Mi ruta',
-                o.notDriver ? 'no es repartidor: ningún repartidor lo verá en Mi ruta' : null,
-                o.finished
-                  ? 'ya terminó su ruta ese día'
-                  : o.stops !== null
-                    ? o.stops === 0
-                      ? 'sin paradas ese día'
-                      : `${plural(o.stops, 'parada', 'paradas')} ese día`
-                    : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
             />
           ))}
           {allAssigned && (
-            <AssignOption
+            <ChoiceCard
               active={vehicleId === NONE}
               onSelect={() => {
                 setVehicleId(NONE);
@@ -677,52 +655,5 @@ function AssignForm({
 
       <ActionErrorAlert state={alert} />
     </form>
-  );
-}
-
-function AssignOption({
-  active,
-  disabled = false,
-  onSelect,
-  lead,
-  title,
-  description,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  onSelect: () => void;
-  lead?: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      aria-disabled={disabled}
-      disabled={disabled}
-      onClick={onSelect}
-      className={cn(
-        'focus-visible:border-ring/50 focus-visible:shadow-focus flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors duration-150 outline-none',
-        active ? CHIP_ACTIVE : CHIP_IDLE,
-        disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'flex size-4 shrink-0 items-center justify-center rounded-full border',
-          active ? 'border-foreground' : 'border-border-strong',
-        )}
-      >
-        {active && <span className="bg-foreground size-2 rounded-full" />}
-      </span>
-      {lead}
-      <span className="min-w-0">
-        <span className="text-foreground block truncate text-sm font-semibold">{title}</span>
-        <span className="text-muted-foreground block truncate text-xs">{description}</span>
-      </span>
-    </button>
   );
 }

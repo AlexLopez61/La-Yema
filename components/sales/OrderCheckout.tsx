@@ -8,9 +8,10 @@
  * un `NajaModal` md con dos `StepCard`; aquí solo se pinta: el estado, las
  * validaciones y el envío son de quien lo usa.
  *
- * La entrega sale de la bodega elegida (selector solo si hay varias) el día que se elige (el
- * repartidor lo asigna la oficina en Entregas › Por asignar, 0034) y la
- * camioneta solo reparte lo vendido. El pago: a domicilio llega «Al entregar»
+ * La entrega sale de la bodega elegida (selector solo si hay varias) el día que se elige y la
+ * camioneta solo reparte lo vendido. El repartidor lo asigna la oficina en
+ * Entregas › Por asignar (0034) o, con `entregas.despachar`, aquí mismo si ya
+ * se sabe (`assign`, Alex 10/11/2026). El pago: a domicilio llega «Al entregar»
  * (lo cobra el repartidor, Alex 04/11/2026), con «A crédito» y «Ya pagó» como
  * alternativas; en mostrador, De contado · A crédito sin nada preseleccionado.
  * `shortages` avisa lo que no alcanza en esa bodega antes de confirmar; el
@@ -23,6 +24,7 @@ import { TriangleAlert } from 'lucide-react';
 import type { InitialDeliveryAddress } from '@/components/customers/AddressPicker';
 import {
   DeliveryFields,
+  type DeliveryAssign,
   type DeliveryDraft,
   type DeliveryErrors,
 } from '@/components/sales/DeliveryFields';
@@ -40,6 +42,23 @@ import {
 import type { WarehouseRow } from '@/lib/inventory/model';
 import { creditConfirmText, type CreditConfirm } from '@/lib/sales/model';
 
+/**
+ * Texto de la primaria del paso. Desde `sm`, el que nombra el dinero («Generar
+ * pedido · se cobra al entregar», «Recibir $X y dejar $Y a crédito»); en
+ * celular solo la acción, porque el largo no cabe junto a «Cancelar» y el pie
+ * de `NajaModal` no se parte: se salía por la izquierda. El dinero ya se lee
+ * en la tarjeta Pago, justo arriba.
+ */
+export function OrderSubmitLabel({ action, label }: { action: string; label: string }) {
+  if (action === label) return <>{label}</>;
+  return (
+    <>
+      <span className="sm:hidden">{action}</span>
+      <span className="hidden sm:inline">{label}</span>
+    </>
+  );
+}
+
 export function OrderCheckoutFields({
   formId,
   onSubmit,
@@ -56,6 +75,7 @@ export function OrderCheckoutFields({
   zones,
   canEditAddresses,
   initialAddress = null,
+  assign,
   payment,
   creditConfirm,
   shortages = [],
@@ -81,6 +101,8 @@ export function OrderCheckoutFields({
   canEditAddresses: boolean;
   /** Dirección que ya traía el documento, solo para su cliente. */
   initialAddress?: { customerId: string; address: InitialDeliveryAddress } | null;
+  /** Quién lo entrega, si ya se sabe (solo con `entregas.despachar`). */
+  assign?: DeliveryAssign;
   payment: SalePayment;
   /** El servidor pidió confirmar el crédito con este pago. */
   creditConfirm: CreditConfirm | null;
@@ -138,6 +160,7 @@ export function OrderCheckoutFields({
           zones={zones}
           canEditAddresses={canEditAddresses}
           initialAddress={initialAddress}
+          assign={assign}
         />
       </StepCard>
 

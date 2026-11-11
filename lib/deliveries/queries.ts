@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type {
+  AssignChoices,
   DeliveryBoard,
   DeliveryEvent,
   DeliveryEventKind,
@@ -15,7 +16,12 @@ import type {
   UnsettledRoute,
   VehicleRow,
 } from '@/lib/deliveries/model';
-import { isDebtPaymentMethod, isFailedReason, sameAddressText } from '@/lib/deliveries/model';
+import {
+  inboxStops,
+  isDebtPaymentMethod,
+  isFailedReason,
+  sameAddressText,
+} from '@/lib/deliveries/model';
 import { toOnRouteCash } from '@/lib/cash/model';
 import type { MoneyMethod } from '@/lib/finance/money';
 import { parseMapCoordinates, type Coordinates } from '@/lib/locations/model';
@@ -428,6 +434,24 @@ export async function getDeliveryInbox(): Promise<DeliveryInbox | null> {
         driver: str(r.driver),
       };
     }),
+  };
+}
+
+/**
+ * Para elegir quién entrega al generar un pedido (Alex 10/11/2026): las
+ * camionetas del buzón con sus rutas, cuántas paradas lleva cada una por día
+ * y quién puede manejar. null si no se pudo leer.
+ */
+export async function getAssignChoices(): Promise<AssignChoices | null> {
+  const loaded = await Promise.all([getDeliveryInbox(), listDriverOptions()]).catch(() => null);
+  const inbox = loaded?.[0];
+  if (!loaded || !inbox) return null;
+  return {
+    today: inbox.today,
+    vehicles: inbox.vehicles,
+    routes: inbox.routes,
+    stops: inboxStops(inbox),
+    drivers: loaded[1],
   };
 }
 
