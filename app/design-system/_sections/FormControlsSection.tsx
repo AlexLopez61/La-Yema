@@ -340,7 +340,7 @@ export function FormControlsSection() {
       <Subsection
         id="combobox"
         title="Combobox y FilterSelect"
-        caption="Combobox sobre cmdk con búsqueda y check en la opción activa. FilterSelect y FilterCombobox para la toolbar de M1: label terciario + control de 32 px, opción «Todos», avatar o tag opcional por opción."
+        caption="Combobox sobre cmdk con búsqueda y check en la opción activa, montado en PickerPopover: popover en escritorio y, por debajo de md, hoja propia pegada arriba que se encoge hasta el teclado (un popover se volteaba encima del campo). FilterSelect y FilterCombobox para la toolbar de M1: label terciario + control de 32 px, opción «Todos», avatar o tag opcional por opción."
       >
         <div className="space-y-4">
           <div className="flex justify-end">

@@ -105,11 +105,18 @@ export function PendingCustomerQuotes({
           <DisclosureRow
             key={quote.id}
             title={quote.folio}
+            // El importe va aparte y a la derecha: en celular la fecha cede y el
+            // monto nunca sale cortado («$800.0…»).
             summary={
-              <span className="text-text-secondary truncate font-normal tabular-nums">
-                {formatDate(quote.date)} · {formatCurrency(quote.total)}
-                {expiredOf(quote) && <span className="text-warning-text"> · vencida</span>}
-              </span>
+              <>
+                <span className="text-text-secondary min-w-0 truncate font-normal tabular-nums">
+                  {formatDate(quote.date)}
+                  {expiredOf(quote) && <span className="text-warning-text"> · vencida</span>}
+                </span>
+                <span className="text-text-secondary ml-auto shrink-0 font-normal tabular-nums">
+                  {formatCurrency(quote.total)}
+                </span>
+              </>
             }
             persistentBadge
             className="bg-bg-surface rounded-lg"

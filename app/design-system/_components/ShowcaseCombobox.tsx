@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { PickerPopover } from '@/components/shared/PickerPopover';
 import { cn } from '@/lib/utils';
 
 export type ComboboxOption = { value: string; label: string; hint?: string };
@@ -25,8 +25,10 @@ type Props = {
 };
 
 /**
- * Combobox reconstruido sobre cmdk (Command) + Popover. Trigger con valor
- * seleccionado o placeholder, búsqueda filtrada y check en la opción activa.
+ * Combobox reconstruido sobre cmdk (Command) + `PickerPopover`. Trigger con
+ * valor seleccionado o placeholder, búsqueda filtrada y check en la opción
+ * activa. En escritorio abre un popover; en celular, una hoja propia arriba del
+ * teclado (docs/01-sistema.md §7).
  */
 export function ShowcaseCombobox({
   options,
@@ -42,8 +44,12 @@ export function ShowcaseCombobox({
   const selected = options.find((o) => o.value === value);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <PickerPopover
+      open={open}
+      onOpenChange={setOpen}
+      title={placeholder}
+      className="w-(--radix-popover-trigger-width) p-0"
+      trigger={
         <button
           type="button"
           role="combobox"
@@ -59,41 +65,38 @@ export function ShowcaseCombobox({
           <span className="truncate">{selected ? selected.label : placeholder}</span>
           <ChevronsUpDown className="size-4 shrink-0 text-text-tertiary" strokeWidth={1.5} />
         </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} />
-          <CommandList id={listId}>
-            <CommandEmpty>{emptyText}</CommandEmpty>
-            <CommandGroup>
-              {options.map((opt) => (
-                <CommandItem
-                  key={opt.value}
-                  value={opt.label}
-                  onSelect={() => {
-                    setValue(opt.value === value ? '' : opt.value);
-                    setOpen(false);
-                  }}
-                >
-                  <span className="flex-1 truncate">
-                    {opt.label}
-                    {opt.hint && (
-                      <span className="ml-2 text-xs text-text-tertiary">{opt.hint}</span>
-                    )}
-                  </span>
-                  <Check
-                    className={cn(
-                      'size-4 text-text-primary',
-                      opt.value === value ? 'opacity-100' : 'opacity-0',
-                    )}
-                    strokeWidth={1.5}
-                  />
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+      }
+    >
+      <Command>
+        <CommandInput placeholder={searchPlaceholder} />
+        <CommandList id={listId}>
+          <CommandEmpty>{emptyText}</CommandEmpty>
+          <CommandGroup>
+            {options.map((opt) => (
+              <CommandItem
+                key={opt.value}
+                value={opt.label}
+                onSelect={() => {
+                  setValue(opt.value === value ? '' : opt.value);
+                  setOpen(false);
+                }}
+              >
+                <span className="flex-1 truncate">
+                  {opt.label}
+                  {opt.hint && <span className="ml-2 text-xs text-text-tertiary">{opt.hint}</span>}
+                </span>
+                <Check
+                  className={cn(
+                    'size-4 text-text-primary',
+                    opt.value === value ? 'opacity-100' : 'opacity-0',
+                  )}
+                  strokeWidth={1.5}
+                />
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </PickerPopover>
   );
 }

@@ -24,6 +24,7 @@
 import * as React from 'react';
 import { Check, Ellipsis, Minus, Plus, RotateCcw, Search, X } from 'lucide-react';
 
+import { PickerPopover } from '@/components/shared/PickerPopover';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -42,7 +43,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { lineTotal, type PriceSource } from '@/lib/finance/pricing';
 import { formatCurrency, formatNumber } from '@/lib/i18n/formatters';
 import type { PresentationOption } from '@/lib/pricing/model';
@@ -519,7 +519,8 @@ function Thumb({ src, alt }: { src: string | null; alt: string }) {
  * a escribir. Agrupa por producto y cada opción trae lo que hay y el precio de
  * este cliente; lo que ya va en el documento sale marcado y elegirlo enfoca su
  * renglón. En una venta lo agotado va al final y no se elige; en una cotización
- * va al final pero se puede cotizar.
+ * va al final pero se puede cotizar. En celular la lista es una hoja propia
+ * (`PickerPopover`): un popover se volteaba encima del campo con el teclado.
  */
 function ProductSearch({
   presentations,
@@ -597,14 +598,21 @@ function ProductSearch({
   };
 
   return (
-    <Popover
+    <PickerPopover
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
         if (!o) setQuery('');
       }}
-    >
-      <PopoverTrigger asChild>
+      title="Agregar producto"
+      description="Busca por nombre o presentación, o toca uno de la lista."
+      className="w-(--radix-popover-trigger-width) min-w-80 p-0"
+      onCloseAutoFocus={(e) => {
+        if (!picked.current) return;
+        picked.current = false;
+        e.preventDefault();
+      }}
+      trigger={
         <button
           type="button"
           aria-label="Agregar producto"
@@ -624,50 +632,41 @@ function ProductSearch({
             Agregar producto: escribe el nombre o la presentación…
           </span>
         </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-(--radix-popover-trigger-width) min-w-80 p-0"
-        onCloseAutoFocus={(e) => {
-          if (!picked.current) return;
-          picked.current = false;
-          e.preventDefault();
-        }}
-      >
-        <Command>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder="Buscar producto o presentación…"
-          />
-          <CommandList className="max-h-80">
-            <CommandEmpty>Sin productos con ese nombre.</CommandEmpty>
-            {[...groups.entries()].map(([name, items]) => (
-              <CommandGroup
-                key={name}
-                heading={
-                  stock
-                    ? `${name} · ${formatNumber(stock.byProduct[items[0]!.productId] ?? 0)} ${unitLabel(items[0]!.baseUnit, stock.byProduct[items[0]!.productId] ?? 0)}`
-                    : name
-                }
-              >
-                {items.map((p) => item(p, false))}
-              </CommandGroup>
-            ))}
-            {outOfStock.length > 0 && stock && (
-              <CommandGroup
-                heading={
-                  stockBlocks
-                    ? `Sin existencia en ${stock.originName}`
-                    : `Sin existencia hoy en ${stock.originName}`
-                }
-              >
-                {outOfStock.map((p) => item(p, stockBlocks))}
-              </CommandGroup>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+      }
+    >
+      <Command>
+        <CommandInput
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Buscar producto o presentación…"
+        />
+        <CommandList className="max-h-80">
+          <CommandEmpty>Sin productos con ese nombre.</CommandEmpty>
+          {[...groups.entries()].map(([name, items]) => (
+            <CommandGroup
+              key={name}
+              heading={
+                stock
+                  ? `${name} · ${formatNumber(stock.byProduct[items[0]!.productId] ?? 0)} ${unitLabel(items[0]!.baseUnit, stock.byProduct[items[0]!.productId] ?? 0)}`
+                  : name
+              }
+            >
+              {items.map((p) => item(p, false))}
+            </CommandGroup>
+          ))}
+          {outOfStock.length > 0 && stock && (
+            <CommandGroup
+              heading={
+                stockBlocks
+                  ? `Sin existencia en ${stock.originName}`
+                  : `Sin existencia hoy en ${stock.originName}`
+              }
+            >
+              {outOfStock.map((p) => item(p, stockBlocks))}
+            </CommandGroup>
+          )}
+        </CommandList>
+      </Command>
+    </PickerPopover>
   );
 }

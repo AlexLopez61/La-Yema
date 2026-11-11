@@ -38,6 +38,7 @@ import { PayModeOption } from '@/components/sales/SalePayment';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { ImageCircle } from '@/components/shared/DetailCard';
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
+import { PickerPopover } from '@/components/shared/PickerPopover';
 import { Field, SettingsCard } from '@/components/shared/SettingsCard';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,6 @@ import {
 } from '@/components/ui/command';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { ok } from '@/lib/actionResult';
@@ -860,14 +860,16 @@ function PortalCustomerPicker({
   const shown = matches.slice(0, CUSTOMER_RESULTS);
 
   return (
-    <Popover
+    <PickerPopover
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
         if (!o) setQuery('');
       }}
-    >
-      <PopoverTrigger asChild>
+      title="Elegir cliente"
+      description="Busca por negocio, encargado o teléfono, o toca uno de la lista."
+      className="w-(--radix-popover-trigger-width) min-w-72 p-0"
+      trigger={
         <Button
           type="button"
           variant="outline"
@@ -889,92 +891,89 @@ function PortalCustomerPicker({
           </span>
           <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" strokeWidth={1.5} />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-72 p-0">
-        <Command shouldFilter={false}>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder="Negocio, encargado o teléfono…"
-          />
-          <CommandList className="max-h-80">
-            {shown.length === 0 && !onCreate && (
-              <CommandEmpty>
-                {byPhone ? 'Ningún cliente con ese teléfono.' : 'Sin clientes con ese nombre.'}
-              </CommandEmpty>
-            )}
-            {shown.length > 0 && (
-              <CommandGroup>
-                {shown.map((c) => (
-                  <CommandItem
-                    key={c.id}
-                    value={c.id}
-                    onSelect={() => {
-                      onChange(c);
-                      setOpen(false);
-                      setQuery('');
-                    }}
-                  >
-                    <Check
-                      className={cn('size-4', c.id === value ? 'opacity-100' : 'opacity-0')}
-                      strokeWidth={1.5}
-                    />
-                    <Avatar name={c.name} src={c.imageUrl ?? undefined} size={28} square />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{c.name}</span>
-                      <span className="text-muted-foreground block truncate text-xs tabular-nums">
-                        {[
-                          c.phone ? formatPhone(c.phone) : null,
-                          c.contactName,
-                          c.zone ? `zona ${c.zone.name}` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    </span>
-                    {c.balance > 0 && (
-                      <span
-                        className={cn(
-                          'shrink-0 text-xs tabular-nums',
-                          c.overdue > 0 ? 'text-destructive' : 'text-muted-foreground',
-                        )}
-                      >
-                        debe {formatCurrency(c.balance)}
-                      </span>
-                    )}
-                  </CommandItem>
-                ))}
-                {matches.length > shown.length && (
-                  <p className="text-muted-foreground px-2 py-1.5 text-xs">
-                    Y {matches.length - shown.length} más: sigue escribiendo para acotar.
-                  </p>
-                )}
-              </CommandGroup>
-            )}
-            {onCreate && query.trim() && (
-              <CommandGroup heading={shown.length === 0 ? 'Sin resultados' : undefined}>
+      }
+    >
+      <Command shouldFilter={false}>
+        <CommandInput
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Negocio, encargado o teléfono…"
+        />
+        <CommandList className="max-h-80">
+          {shown.length === 0 && !onCreate && (
+            <CommandEmpty>
+              {byPhone ? 'Ningún cliente con ese teléfono.' : 'Sin clientes con ese nombre.'}
+            </CommandEmpty>
+          )}
+          {shown.length > 0 && (
+            <CommandGroup>
+              {shown.map((c) => (
                 <CommandItem
-                  value="crear-cliente"
+                  key={c.id}
+                  value={c.id}
                   onSelect={() => {
-                    onCreate(
-                      byPhone
-                        ? { name: '', phone: query.trim() }
-                        : { name: query.trim(), phone: '' },
-                    );
+                    onChange(c);
                     setOpen(false);
                     setQuery('');
                   }}
                 >
-                  <UserPlus className="size-4" strokeWidth={1.5} />
-                  {byPhone
-                    ? `Dar de alta un cliente con el ${formatPhone(query) || query.trim()}`
-                    : `Dar de alta «${query.trim()}»`}
+                  <Check
+                    className={cn('size-4', c.id === value ? 'opacity-100' : 'opacity-0')}
+                    strokeWidth={1.5}
+                  />
+                  <Avatar name={c.name} src={c.imageUrl ?? undefined} size={28} square />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{c.name}</span>
+                    <span className="text-muted-foreground block truncate text-xs tabular-nums">
+                      {[
+                        c.phone ? formatPhone(c.phone) : null,
+                        c.contactName,
+                        c.zone ? `zona ${c.zone.name}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                  {c.balance > 0 && (
+                    <span
+                      className={cn(
+                        'shrink-0 text-xs tabular-nums',
+                        c.overdue > 0 ? 'text-destructive' : 'text-muted-foreground',
+                      )}
+                    >
+                      debe {formatCurrency(c.balance)}
+                    </span>
+                  )}
                 </CommandItem>
-              </CommandGroup>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+              ))}
+              {matches.length > shown.length && (
+                <p className="text-muted-foreground px-2 py-1.5 text-xs">
+                  Y {matches.length - shown.length} más: sigue escribiendo para acotar.
+                </p>
+              )}
+            </CommandGroup>
+          )}
+          {onCreate && query.trim() && (
+            <CommandGroup heading={shown.length === 0 ? 'Sin resultados' : undefined}>
+              <CommandItem
+                value="crear-cliente"
+                onSelect={() => {
+                  onCreate(
+                    byPhone ? { name: '', phone: query.trim() } : { name: query.trim(), phone: '' },
+                  );
+                  setOpen(false);
+                  setQuery('');
+                }}
+              >
+                <UserPlus className="size-4" strokeWidth={1.5} />
+                {byPhone
+                  ? `Dar de alta un cliente con el ${formatPhone(query) || query.trim()}`
+                  : `Dar de alta «${query.trim()}»`}
+              </CommandItem>
+            </CommandGroup>
+          )}
+        </CommandList>
+      </Command>
+    </PickerPopover>
   );
 }

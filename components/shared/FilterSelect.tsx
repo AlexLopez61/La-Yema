@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
+import { PickerPopover } from '@/components/shared/PickerPopover';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +14,6 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -87,7 +87,8 @@ export function FilterSelect({
 /**
  * Variante combobox del FilterSelect: mismo layout compacto, pero el dropdown
  * trae buscador por escritura (cmdk) y avatares en las opciones. Para listas
- * largas (propiedades, unidades, inquilinos).
+ * largas (propiedades, unidades, inquilinos). En celular la lista es una hoja
+ * propia (`PickerPopover`), encima del popover de Filtros que la contiene.
  */
 export function FilterCombobox({
   label,
@@ -117,8 +118,13 @@ export function FilterCombobox({
   return (
     <div className={cn('flex items-center gap-1.5', className)}>
       <span className="text-text-tertiary text-xs">{label}</span>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
+      <PickerPopover
+        open={open}
+        onOpenChange={setOpen}
+        title={label}
+        description={searchPlaceholder}
+        className="w-60 p-0"
+        trigger={
           <Button
             variant="outline"
             size="sm"
@@ -130,34 +136,33 @@ export function FilterCombobox({
             </span>
             <ChevronDown className="size-3.5 shrink-0 text-text-tertiary" strokeWidth={1.5} />
           </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-60 p-0">
-          <Command>
-            <CommandInput placeholder={searchPlaceholder} />
-            <CommandList className="max-h-64">
-              <CommandEmpty>Sin resultados.</CommandEmpty>
-              <CommandGroup>
-                <CommandItem value={`__${allLabel}__`} onSelect={() => pick(undefined)}>
+        }
+      >
+        <Command>
+          <CommandInput placeholder={searchPlaceholder} />
+          <CommandList className="max-h-64">
+            <CommandEmpty>Sin resultados.</CommandEmpty>
+            <CommandGroup>
+              <CommandItem value={`__${allLabel}__`} onSelect={() => pick(undefined)}>
+                <Check
+                  className={cn('size-4', value === undefined ? 'opacity-100' : 'opacity-0')}
+                />
+                {allLabel}
+              </CommandItem>
+              {options.map((o) => (
+                <CommandItem key={o.value} value={o.label} onSelect={() => pick(o.value)}>
                   <Check
-                    className={cn('size-4', value === undefined ? 'opacity-100' : 'opacity-0')}
+                    className={cn('size-4', o.value === value ? 'opacity-100' : 'opacity-0')}
                   />
-                  {allLabel}
+                  {o.avatar && <OptionAvatar avatar={o.avatar} size={20} />}
+                  {o.label}
+                  {o.tag && <OptionTag tag={o.tag} />}
                 </CommandItem>
-                {options.map((o) => (
-                  <CommandItem key={o.value} value={o.label} onSelect={() => pick(o.value)}>
-                    <Check
-                      className={cn('size-4', o.value === value ? 'opacity-100' : 'opacity-0')}
-                    />
-                    {o.avatar && <OptionAvatar avatar={o.avatar} size={20} />}
-                    {o.label}
-                    {o.tag && <OptionTag tag={o.tag} />}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PickerPopover>
     </div>
   );
 }

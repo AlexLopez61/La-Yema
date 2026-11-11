@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { PermissionsProvider } from '@/components/providers/PermissionsProvider';
 import { UserPhotosProvider } from '@/components/providers/UserPhotosProvider';
 import { AppSidebar } from '@/components/shell/AppSidebar';
+import { KeyboardScrollReset } from '@/components/shell/KeyboardScrollReset';
 import { MobileBarProvider, MobileTabBar } from '@/components/shell/MobileTabBar';
 import { ModuleTransition } from '@/components/shell/ModuleTransition';
 import { SiteHeader } from '@/components/shell/SiteHeader';
@@ -82,6 +83,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
               {/* Fuera del scroller y de ModuleTransition: se ancla al viewport. */}
               <MobileTabBar />
             </MobileBarProvider>
+            {/* El documento no se desplaza: si el teclado del teléfono deja la
+              página corrida, la regresa a su lugar. */}
+            <KeyboardScrollReset />
           </SidebarInset>
         </SidebarProvider>
       </UserPhotosProvider>
