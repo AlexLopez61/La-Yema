@@ -169,3 +169,19 @@ export async function registerShrinkageAction(
   revalidatePath(PATH);
   return ok({ qtyBase: base.data, amount });
 }
+
+/**
+ * Configuración › Inventario (0039): prende o apaga el control de inventario.
+ * Cambia el menú y lo que ve cada pantalla, así que se revalida todo el layout.
+ */
+export async function saveInventorySettingsAction(enabled: boolean): Promise<ActionResult<null>> {
+  const auth = await requirePermission('configuracion.inventario');
+  if (!auth.ok) return auth;
+  if (typeof enabled !== 'boolean') return fail(INVALID_DATA_MESSAGE);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('save_inventory_settings', { p_enabled: enabled });
+  if (error) return fail(rpcErrorMessage(error));
+  revalidatePath('/', 'layout');
+  return ok(null);
+}

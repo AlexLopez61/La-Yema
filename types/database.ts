@@ -2194,6 +2194,7 @@ export type Database = {
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
+          counts_stock: boolean
           created_at: string
           customer_id: string
           date: string
@@ -2238,6 +2239,7 @@ export type Database = {
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          counts_stock?: boolean
           created_at?: string
           customer_id: string
           date?: string
@@ -2282,6 +2284,7 @@ export type Database = {
           cancel_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          counts_stock?: boolean
           created_at?: string
           customer_id?: string
           date?: string
@@ -2952,6 +2955,7 @@ export type Database = {
           cancel_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
+          counts_stock: boolean
           created_at: string
           customer_id: string
           date: string
@@ -3049,6 +3053,7 @@ export type Database = {
       has_any_permission: { Args: { p_keys: string[] }; Returns: boolean }
       has_permission: { Args: { p_key: string }; Returns: boolean }
       income_on_route: { Args: { p_income: string }; Returns: boolean }
+      inventory_enabled: { Args: never; Returns: boolean }
       is_active_user: { Args: never; Returns: boolean }
       jsonb_number_in: {
         Args: { p_max: number; p_min: number; p_value: Json }
@@ -3312,6 +3317,7 @@ export type Database = {
         Returns: Json
       }
       save_delivery_settings: { Args: { payload: Json }; Returns: Json }
+      save_inventory_settings: { Args: { p_enabled: boolean }; Returns: Json }
       save_material: { Args: { payload: Json }; Returns: string }
       save_presentation: {
         Args: {

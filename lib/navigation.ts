@@ -112,7 +112,9 @@ export const NAVIGATION: NavGroup[] = [
         label: 'Inventario',
         icon: Package,
         description: 'Existencias en bodega, ajustes, traslados y merma.',
-        permission: 'inventario.ver',
+        // Sin `inventario.ver` (o con el control de inventario apagado, 0039)
+        // el módulo se queda con el catálogo y se llama «Productos» (`withRole`).
+        permission: ['inventario.ver', 'productos.ver'],
       },
       {
         href: '/cuentas-por-cobrar' as Route,
@@ -220,6 +222,13 @@ export const CONFIG_SECTIONS: NavItem[] = [
     permission: 'configuracion.entregas',
   },
   {
+    href: '/configuracion/inventario' as Route,
+    label: 'Inventario',
+    icon: Package,
+    description: 'Prender o apagar el control de inventario: si las ventas descuentan la bodega.',
+    permission: 'configuracion.inventario',
+  },
+  {
     href: '/configuracion/actividad' as Route,
     label: 'Actividad',
     icon: Activity,
@@ -237,11 +246,27 @@ export function canSeeNavItem(item: NavItem, permissions: ReadonlySet<string>): 
   return keys.some((k) => permissions.has(k));
 }
 
+/**
+ * Inventario sin existencias: quien no tiene `inventario.ver` —o nadie, con el
+ * control de inventario apagado (0039, Alex 11/11/2026)— llega al mismo
+ * módulo con solo el catálogo, así que se llama «Productos».
+ */
+function withRole(item: NavItem, permissions: ReadonlySet<string>): NavItem {
+  if (item.href !== '/inventario' || permissions.has('inventario.ver')) return item;
+  return {
+    ...item,
+    label: 'Productos',
+    description: 'Catálogo de productos y sus presentaciones, precios y materiales.',
+  };
+}
+
 /** Grupos visibles para un conjunto de permisos; los grupos vacíos se omiten. */
 export function filterNavigation(permissions: ReadonlySet<string>): NavGroup[] {
   const groups = NAVIGATION.map((group) => ({
     ...group,
-    items: group.items.filter((item) => canSeeNavItem(item, permissions)),
+    items: group.items
+      .filter((item) => canSeeNavItem(item, permissions))
+      .map((item) => withRole(item, permissions)),
   })).filter((group) => group.items.length > 0);
   return withPortalSection(groups);
 }
@@ -274,11 +299,14 @@ function withPortalSection(groups: NavGroup[]): NavGroup[] {
   ].filter((group) => group.items.length > 0);
 }
 
-/** Item de navegación por ruta exacta (menú principal y secciones de configuración). */
-export function findNavItem(href: string): NavItem | undefined {
+/**
+ * Item de navegación por ruta exacta (menú principal y secciones de
+ * configuración). Con los permisos, con el nombre que ese rol ve.
+ */
+export function findNavItem(href: string, permissions?: ReadonlySet<string>): NavItem | undefined {
   for (const group of NAVIGATION) {
     const hit = group.items.find((item) => item.href === href);
-    if (hit) return hit;
+    if (hit) return permissions ? withRole(hit, permissions) : hit;
   }
   return CONFIG_SECTIONS.find((item) => item.href === href);
 }

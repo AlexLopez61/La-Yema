@@ -7,6 +7,7 @@ import { StockView } from '@/components/inventory/StockView';
 import { MaterialsView } from '@/components/materials/MaterialsView';
 import { ProductsView } from '@/components/products/ProductsView';
 import { requirePagePermission } from '@/lib/auth/requirePermission';
+import { getCurrentProfile } from '@/lib/auth/session';
 import { isMovementKind } from '@/lib/inventory/model';
 import { listMovements, listStock, listWarehouses } from '@/lib/inventory/queries';
 import { listMaterials } from '@/lib/materials/queries';
@@ -14,7 +15,11 @@ import { listPendingCostChanges } from '@/lib/pricing/queries';
 import { listProducts } from '@/lib/products/queries';
 import { resolveDateWindow } from '@/lib/utils/dateWindow';
 
-export const metadata: Metadata = { title: 'Inventario' };
+/** Sin existencias (sin `inventario.ver` o con el control apagado, 0039) el módulo es «Productos». */
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getCurrentProfile();
+  return { title: profile?.permissions.includes('inventario.ver') ? 'Inventario' : 'Productos' };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,6 +28,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * `inventario.ver`, Productos y Materiales (0031) con `productos.ver`. La
  * página abre con cualquiera de los dos. Los filtros de Movimientos viven en
  * la URL (`?desde&hasta&preset&tipo&almacen&producto`) y se resuelven aquí.
+ * Con el control de inventario apagado (0039) nadie tiene `inventario.ver`: el
+ * módulo se queda con Productos y Materiales y en el menú se llama «Productos».
  */
 export default async function InventarioPage({
   searchParams,

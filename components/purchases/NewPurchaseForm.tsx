@@ -24,7 +24,7 @@ import { ArrowLeft, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/patterns/EmptyState';
-import { usePermissions } from '@/components/providers/PermissionsProvider';
+import { useInventoryEnabled, usePermissions } from '@/components/providers/PermissionsProvider';
 import { ActionErrorAlert, type ActionAlertState } from '@/components/shared/ActionErrorAlert';
 import { CHIP_ACTIVE, CHIP_IDLE } from '@/components/shared/FormPrimitives';
 import { Field, SettingsCard } from '@/components/shared/SettingsCard';
@@ -118,6 +118,9 @@ export function NewPurchaseForm({
 }) {
   const router = useRouter();
   const canAdjustPrices = usePermissions().has('precios.editar');
+  // Con el control de inventario apagado (0039) la compra no suma existencia:
+  // no se elige almacén (va el de siempre) ni se habla de lo que entra.
+  const inventoryEnabled = useInventoryEnabled();
   const [pending, setPending] = React.useState(false);
   const [alert, setAlert] = React.useState<ActionAlertState>({ status: 'success' });
 
@@ -363,33 +366,35 @@ export function NewPurchaseForm({
                   )}
                 />
               </Field>
-              <Field label="Almacén que recibe" required error={errors.warehouseId?.message}>
-                <Controller
-                  control={control}
-                  name="warehouseId"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger
-                        className="w-full"
-                        aria-label="Almacén que recibe"
-                        aria-invalid={Boolean(errors.warehouseId)}
-                      >
-                        <SelectValue placeholder="Elige un almacén" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {warehouses.map((w) => (
-                          <SelectItem key={w.id} value={w.id} textValue={w.name}>
-                            {w.name}
-                            <span className="text-muted-foreground text-xs">
-                              {WAREHOUSE_KIND_LABEL[w.kind].toLowerCase()}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
+              {inventoryEnabled && (
+                <Field label="Almacén que recibe" required error={errors.warehouseId?.message}>
+                  <Controller
+                    control={control}
+                    name="warehouseId"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger
+                          className="w-full"
+                          aria-label="Almacén que recibe"
+                          aria-invalid={Boolean(errors.warehouseId)}
+                        >
+                          <SelectValue placeholder="Elige un almacén" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {warehouses.map((w) => (
+                            <SelectItem key={w.id} value={w.id} textValue={w.name}>
+                              {w.name}
+                              <span className="text-muted-foreground text-xs">
+                                {WAREHOUSE_KIND_LABEL[w.kind].toLowerCase()}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </Field>
+              )}
               <Field
                 label="Fecha de la compra"
                 htmlFor="purchase-date"
@@ -629,7 +634,11 @@ export function NewPurchaseForm({
 
           <SettingsCard
             title="Resumen"
-            description="Revisa lo que entra al inventario y el total antes de registrar."
+            description={
+              inventoryEnabled
+                ? 'Revisa lo que entra al inventario y el total antes de registrar.'
+                : 'Revisa lo que compras y el total antes de registrar.'
+            }
             footer="Al registrar se crea el egreso «Compra de huevo» por el total y se actualiza el precio de compra de cada presentación."
           >
             <div className="grid gap-4 sm:grid-cols-12">
@@ -651,7 +660,7 @@ export function NewPurchaseForm({
                   >
                     <dt className="text-muted-foreground min-w-0 truncate">
                       {e.name}
-                      {warehouse && ` → ${warehouse.name}`}
+                      {inventoryEnabled && warehouse && ` → ${warehouse.name}`}
                     </dt>
                     <dd className="text-foreground shrink-0 font-semibold tabular-nums">
                       {formatNumber(e.qty)} {unitLabel(e.baseUnit, e.qty)}

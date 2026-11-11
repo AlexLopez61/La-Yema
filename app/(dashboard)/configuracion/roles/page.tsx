@@ -20,7 +20,8 @@ export default async function RolesPage() {
       <RolesView
         roles={roles}
         permissions={permissions}
-        me={{ roleLevel: profile.roleLevel, permissions: profile.permissions }}
+        // Los del rol, sin filtrar: con el inventario apagado se pueden seguir dando los de inventario.
+        me={{ roleLevel: profile.roleLevel, permissions: profile.rolePermissions }}
       />
     </React.Suspense>
   );

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 
+import { getInventoryEnabled } from '@/lib/inventory/settings';
 import { isPermissionKey, type PermissionKey } from '@/lib/permissions';
 import { createClient } from '@/lib/supabase/server';
 
@@ -13,7 +14,17 @@ export type CurrentProfile = {
   roleName: string;
   roleLevel: number;
   defaultWarehouseId: string | null;
+  /**
+   * Lo que el usuario puede hacer hoy. Con el control de inventario apagado
+   * (Configuración › Inventario, 0039) no trae ningún `inventario.*`: así todo
+   * lo de existencias se esconde y sus acciones se niegan sin tocar cada
+   * pantalla.
+   */
   permissions: PermissionKey[];
+  /** Los permisos de su rol, tal cual: el editor de roles los ofrece aunque el inventario esté apagado. */
+  rolePermissions: PermissionKey[];
+  /** ¿La app cuenta inventario? */
+  inventoryEnabled: boolean;
 };
 
 /** Usuario de auth de la sesión actual (o null). Cacheado por request. */
@@ -35,7 +46,7 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
   if (!user) return null;
 
   const supabase = await createClient();
-  const [profileRes, permsRes] = await Promise.all([
+  const [profileRes, permsRes, inventoryEnabled] = await Promise.all([
     supabase
       .from('profiles')
       .select(
@@ -44,10 +55,13 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
       .eq('id', user.id)
       .maybeSingle(),
     supabase.rpc('my_permissions'),
+    getInventoryEnabled(),
   ]);
 
   const p = profileRes.data;
   if (!p || !p.is_active || !p.roles) return null;
+
+  const rolePermissions = (permsRes.data ?? []).filter(isPermissionKey);
 
   return {
     id: p.id,
@@ -57,7 +71,11 @@ export const getCurrentProfile = cache(async (): Promise<CurrentProfile | null> 
     roleName: p.roles.name,
     roleLevel: p.roles.level,
     defaultWarehouseId: p.default_warehouse_id,
-    permissions: (permsRes.data ?? []).filter(isPermissionKey),
+    permissions: inventoryEnabled
+      ? rolePermissions
+      : rolePermissions.filter((key) => !key.startsWith('inventario.')),
+    rolePermissions,
+    inventoryEnabled,
   };
 });
 

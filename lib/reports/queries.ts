@@ -19,6 +19,7 @@ import {
 } from '@/lib/reports/model';
 import { isOrderStage } from '@/lib/orders/model';
 import type { SalePaymentMethod } from '@/lib/quotes/model';
+import { getInventoryEnabled } from '@/lib/inventory/settings';
 import { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/types/database';
 
@@ -291,9 +292,14 @@ export async function getReportsData(period: Period, access: ReportAccess): Prom
 /** Tablero de Inicio (RPC `dashboard_summary`): cada bloque llega solo con su permiso. */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('dashboard_summary');
+  const [{ data, error }, inventoryEnabled] = await Promise.all([
+    supabase.rpc('dashboard_summary'),
+    getInventoryEnabled(),
+  ]);
   if (error) throw new Error(`dashboard_summary: ${error.message}`);
   const o = obj(data);
+  // Con el control de inventario apagado (0039) el Inicio no habla de existencias.
+  if (!inventoryEnabled) o.inventory = null;
   const sales = o.sales ? obj(o.sales) : null;
   const finance = o.finance ? obj(o.finance) : null;
   const inventory = o.inventory ? obj(o.inventory) : null;

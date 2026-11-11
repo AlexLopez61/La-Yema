@@ -11,16 +11,33 @@ import type { PermissionKey } from '@/lib/permissions';
  * autoridad: cada action y cada RPC vuelven a verificar.
  */
 const PermissionsContext = React.createContext<ReadonlySet<string>>(new Set());
+/** ¿La app cuenta inventario? (Configuración › Inventario, 0039). */
+const InventoryContext = React.createContext(true);
 
 export function PermissionsProvider({
   permissions,
+  inventoryEnabled = true,
   children,
 }: {
   permissions: readonly string[];
+  inventoryEnabled?: boolean;
   children: React.ReactNode;
 }) {
   const value = React.useMemo(() => new Set(permissions), [permissions]);
-  return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
+  return (
+    <PermissionsContext.Provider value={value}>
+      <InventoryContext.Provider value={inventoryEnabled}>{children}</InventoryContext.Provider>
+    </PermissionsContext.Provider>
+  );
+}
+
+/**
+ * ¿La app cuenta inventario? Con él apagado los permisos ya llegan sin
+ * `inventario.*`; esto es para lo que no depende de un permiso (el «regresa
+ * en buen estado» de una cancelación, el almacén de una compra).
+ */
+export function useInventoryEnabled(): boolean {
+  return React.useContext(InventoryContext);
 }
 
 export function usePermissions(): ReadonlySet<string> {

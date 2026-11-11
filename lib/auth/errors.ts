@@ -45,6 +45,8 @@ const RPC_MESSAGES: Record<string, string> = {
   invalid_qty: 'La cantidad debe ser mayor que cero.',
   reason_required: 'Elige el motivo del ajuste.',
   insufficient_stock: 'No alcanza la existencia en ese almacén.',
+  inventory_disabled:
+    'El control de inventario está apagado: prende en Configuración › Inventario para mover existencias.',
   product_inactive: 'El producto está inactivo: reactívalo para darle entradas.',
   shrinkage_category_missing: 'Falta la categoría de egresos «Merma».',
   invalid_payload: 'Los datos de la operación no son válidos.',

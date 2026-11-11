@@ -44,7 +44,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   };
 
   return (
-    <PermissionsProvider permissions={profile.permissions}>
+    <PermissionsProvider
+      permissions={profile.permissions}
+      inventoryEnabled={profile.inventoryEnabled}
+    >
       <UserPhotosProvider photos={photos}>
         <SidebarProvider
           defaultOpen={defaultOpen}

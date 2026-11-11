@@ -22,7 +22,10 @@ export default async function FocusedLayout({ children }: { children: React.Reac
   if (!profile) redirect('/logout?reason=inactive');
 
   return (
-    <PermissionsProvider permissions={profile.permissions}>
+    <PermissionsProvider
+      permissions={profile.permissions}
+      inventoryEnabled={profile.inventoryEnabled}
+    >
       <KeyboardScrollReset />
       <div
         data-scroll-root

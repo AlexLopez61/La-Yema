@@ -134,6 +134,7 @@ const ACTION_LABELS: Record<string, string> = {
   'vehiculo.creado': 'Camioneta creada',
   'vehiculo.editado': 'Camioneta editada',
   'configuracion.entregas': 'Reglas de entrega',
+  'configuracion.inventario': 'Control de inventario',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -277,6 +278,11 @@ function operationDetail(row: ActivityRow): string | null {
         (diff < 0 ? `faltaron ${formatCurrency(-diff)}` : `sobraron ${formatCurrency(diff)}`),
     ].filter(Boolean);
     return settleParts.length > 0 ? settleParts.join(' · ') : null;
+  }
+  if (row.action === 'configuracion.inventario' && typeof m.enabled === 'boolean') {
+    return m.enabled
+      ? 'Prendido: las ventas descuentan la bodega'
+      : 'Apagado: nada mueve existencias';
   }
   if (row.action === 'ruta.fondo' && m.amount != null) {
     return Number(m.amount) > 0 ? formatCurrency(Number(m.amount)) : 'sin fondo';

@@ -62,6 +62,7 @@ export const PERMISSION_KEYS = [
   'configuracion.roles',
   'configuracion.actividad',
   'configuracion.entregas',
+  'configuracion.inventario',
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
@@ -104,4 +105,5 @@ export const CONFIG_PERMISSIONS: readonly PermissionKey[] = [
   'configuracion.catalogos',
   'configuracion.actividad',
   'configuracion.entregas',
+  'configuracion.inventario',
 ];

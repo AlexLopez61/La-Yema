@@ -3,6 +3,7 @@ import 'server-only';
 import { CUSTOMER_BUCKET } from '@/lib/customers/model';
 import type { CustomerAddress } from '@/lib/customers/addresses';
 import type { PriceSource } from '@/lib/finance/pricing';
+import { getInventoryEnabled } from '@/lib/inventory/settings';
 import { toOrderRow } from '@/lib/orders/queries';
 import type {
   PortalCustomer,
@@ -162,12 +163,16 @@ export async function getPortalCustomer(id: string): Promise<PortalCustomerDetai
   };
 }
 
-/** Catálogo con el precio de ese cliente (o el de lista) y si alcanza. */
+/**
+ * Catálogo con el precio de ese cliente (o el de lista) y si alcanza. Con el
+ * control de inventario apagado (0039) todo se puede pedir: nada se agota.
+ */
 export async function getPortalCatalog(customerId: string | null): Promise<PortalProduct[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('portal_catalog', {
-    p_customer_id: customerId ?? undefined,
-  });
+  const [{ data, error }, inventoryEnabled] = await Promise.all([
+    supabase.rpc('portal_catalog', { p_customer_id: customerId ?? undefined }),
+    getInventoryEnabled(),
+  ]);
   if (error) throw new Error(`portal_catalog: ${error.message}`);
   const rows = list(data);
   const paths = rows.flatMap((p) => [
@@ -194,7 +199,7 @@ export async function getPortalCatalog(customerId: string | null): Promise<Porta
         isDefault: x.is_default === true,
         price: num(x.price),
         source: PRICE_SOURCES.find((s) => s === x.source) ?? 'general',
-        available: x.available === true,
+        available: !inventoryEnabled || x.available === true,
       })),
     };
   });

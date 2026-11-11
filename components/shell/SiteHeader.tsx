@@ -29,13 +29,13 @@ type Crumb = { label: string; href: Route };
  * que son un destino del menú, así nunca muestra ids; uno que no lo es se
  * salta (`/portal` no es destino, `/portal/clientes` sí).
  */
-function crumbsFromPathname(pathname: string): Crumb[] {
+function crumbsFromPathname(pathname: string, permissions: ReadonlySet<string>): Crumb[] {
   const segments = pathname.split('/').filter(Boolean);
   const crumbs: Crumb[] = [];
   let cumulative = '';
   for (const segment of segments) {
     cumulative += `/${segment}`;
-    const match = findNavItem(cumulative);
+    const match = findNavItem(cumulative, permissions);
     if (match) crumbs.push({ label: match.label, href: match.href });
   }
   return crumbs;
@@ -58,8 +58,8 @@ function crumbsFromPathname(pathname: string): Crumb[] {
  */
 export function SiteHeader({ appName = 'Inicio' }: { appName?: string }) {
   const pathname = usePathname();
-  const crumbs = crumbsFromPathname(pathname);
   const permissions = usePermissions();
+  const crumbs = crumbsFromPathname(pathname, permissions);
   const canSearch = SEARCH_PERMISSIONS.some((key) => permissions.has(key));
   const headerRef = React.useRef<HTMLElement>(null);
 
