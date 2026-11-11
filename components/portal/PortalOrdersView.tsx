@@ -16,6 +16,7 @@ import { ClipboardPen, Plus, SearchX } from 'lucide-react';
 import { EmptyState } from '@/components/patterns/EmptyState';
 import { PageContainer } from '@/components/patterns/PageContainer';
 import { PortalOrderDetail } from '@/components/portal/PortalOrderDetail';
+import { usePermissions } from '@/components/providers/PermissionsProvider';
 import type { DateRangeValue } from '@/components/shared/DateRangePicker';
 import { IconCircle } from '@/components/shared/DetailCard';
 import {
@@ -31,6 +32,7 @@ import { useShallowSearchParam } from '@/components/shared/useShallowSearchParam
 import { Button } from '@/components/ui/button';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
+import { officeOrderFormHref } from '@/lib/navigation';
 import { deliveryPill, type OrderPill, type OrderRow } from '@/lib/orders/model';
 import {
   inPortalQueue,
@@ -96,6 +98,9 @@ export function PortalOrdersView({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const permissions = usePermissions();
+  // Quien también es la oficina (el Vendedor admin) captura en la de la oficina.
+  const newOrderHref = officeOrderFormHref(permissions, { kind: 'pedido' }) ?? NEW_ORDER;
   const [isPending, startTransition] = React.useTransition();
   const [ver, setVer] = useShallowSearchParam('ver');
   const [vistaParam, setVista] = useShallowSearchParam('vista');
@@ -149,7 +154,7 @@ export function PortalOrdersView({
 
   const newButton = (variant: 'default' | 'outline') => (
     <Button size="sm" variant={variant} asChild>
-      <Link href={NEW_ORDER}>
+      <Link href={newOrderHref}>
         <Plus className="size-3.5" strokeWidth={1.5} />
         Nuevo pedido
       </Link>

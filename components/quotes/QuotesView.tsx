@@ -142,6 +142,8 @@ export function QuotesView({
   const [ver, setVer] = useShallowSearchParam('ver');
   // «Enviar» del aviso de «Cotización creada»: la ficha abre su envío al cargar.
   const [enviar, setEnviar] = useShallowSearchParam('enviar');
+  // «Convertir en pedido» de la ficha del portal (Vendedor admin): abre el paso.
+  const [convertir, setConvertir] = useShallowSearchParam('convertir');
   const [vistaParam, setVista] = useShallowSearchParam('vista');
   const [q, setQ] = useShallowSearchParam('q');
   const [clienteParam, setCliente] = useShallowSearchParam('cliente');
@@ -461,6 +463,8 @@ export function QuotesView({
               onClose={() => setVer(null)}
               autoSend={enviar === '1'}
               onAutoSend={() => setEnviar(null, { replace: true })}
+              autoConvert={convertir === '1'}
+              onAutoConvert={() => setConvertir(null, { replace: true })}
             />
           ) : null
         }

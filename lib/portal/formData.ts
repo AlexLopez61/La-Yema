@@ -1,7 +1,10 @@
 import 'server-only';
 
+import type { Route } from 'next';
+
 import type { InitialDeliveryAddress } from '@/components/customers/AddressPicker';
 import { todayIsoEnMexico } from '@/lib/i18n/formatters';
+import { officeOrderFormHref } from '@/lib/navigation';
 import type { PortalCustomer, PortalNoteContext, PortalOrderDetail } from '@/lib/portal/model';
 import { getPortalNoteContext, getPortalOrder, listPortalCustomers } from '@/lib/portal/queries';
 import { listActiveZones } from '@/lib/quotes/formData';
@@ -10,6 +13,43 @@ import { createClient } from '@/lib/supabase/server';
 import { addDays, parseIsoDate, toIsoDate } from '@/lib/utils/dateWindow';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A dónde va quien también es la oficina (el Vendedor admin) cuando llega a la
+ * captura del portal: al formulario de la oficina, donde puede cambiar precios
+ * (Alex 11/11/2026). Así un enlace viejo, guardado o del historial tampoco lo
+ * deja en el formulario del portal. null = se queda (el Vendedor).
+ *
+ * - Nuevo (`/portal/nuevo`): `?tipo=cotizacion` → Nueva cotización; si no,
+ *   Nuevo pedido. `?desde=` es un pedido del portal (cotización o venta): la
+ *   oficina duplica su cotización, o abre con su cliente si no la tiene.
+ * - Editar (`/portal/<id>/editar`): el formulario de la oficina; con `?pedido=1`
+ *   («Mandar como pedido»), la ficha de la cotización con su conversión abierta.
+ */
+export async function officeFormRedirect(
+  permissions: readonly string[],
+  params:
+    | { kind: 'nuevo'; tipo?: string; cliente?: string; desde?: string }
+    | { kind: 'editar'; id: string; pedido?: string },
+): Promise<Route | null> {
+  const has = new Set(permissions);
+  if (params.kind === 'editar') {
+    if (!UUID.test(params.id)) return null;
+    if (params.pedido === '1' && has.has('ventas.crear') && has.has('cotizaciones.ver')) {
+      return `/cotizaciones?ver=${params.id}&convertir=1` as Route;
+    }
+    return officeOrderFormHref(has, { kind: 'editar', quoteId: params.id });
+  }
+  const kind = params.tipo === 'cotizacion' ? 'cotizacion' : 'pedido';
+  if (!officeOrderFormHref(has, { kind })) return null;
+  const source =
+    params.desde && UUID.test(params.desde) ? await getPortalOrder(params.desde) : null;
+  return officeOrderFormHref(has, {
+    kind,
+    desde: source?.quote?.id ?? null,
+    cliente: params.cliente ?? source?.order.customer.id ?? null,
+  });
+}
 
 /**
  * Nombre, precio y foto de lo que el pedido ya trae: dan la cara a un renglón

@@ -380,9 +380,10 @@ export const QUICK_ACTIONS: QuickAction[] = [
  * primera: en celular encabeza la hoja del «+» y hace de primaria de la vista.
  *
  * Quien tiene el portal y la oficina (el Vendedor admin) recibe una sola de
- * cada tipo (`creates`): la del módulo en pantalla; en el Inicio y en el
- * portal, la del portal; en los demás módulos, la de la oficina. A los demás
- * roles no les cambia nada: ninguno tiene las dos.
+ * cada tipo (`creates`), y siempre la de la oficina, también en el Inicio y en
+ * el portal (Alex 11/11/2026: desde el Inicio caía en la captura del portal,
+ * que no deja cambiar precios). El portal queda para el Vendedor, que solo
+ * tiene el portal; a los demás roles no les cambia nada.
  */
 export function quickActionsFor(
   permissions: ReadonlySet<string>,
@@ -394,23 +395,51 @@ export function quickActionsFor(
       : [action.permission as PermissionKey];
     return keys.some((key) => permissions.has(key));
   });
+  const office = new Set(allowed.filter((a) => a.module !== 'portal').map((a) => a.creates));
+  const unique = allowed.filter(
+    (a) => !(a.module === 'portal' && a.creates && office.has(a.creates)),
+  );
   const current = pathname?.split('/').filter(Boolean)[0];
-  const ordered =
-    !current || current === 'portal'
-      ? [
-          ...allowed.filter((a) => a.module === 'portal'),
-          ...allowed.filter((a) => a.module !== 'portal'),
-        ]
-      : allowed;
-  const own = current ? ordered.filter((a) => a.module === current) : [];
-  const sorted = own.length ? [...own, ...ordered.filter((a) => a.module !== current)] : ordered;
-  const seen = new Set<string>();
-  return sorted.filter((a) => {
-    if (!a.creates) return true;
-    if (seen.has(a.creates)) return false;
-    seen.add(a.creates);
-    return true;
-  });
+  const own = current ? unique.filter((a) => a.module === current) : [];
+  return own.length ? [...own, ...unique.filter((a) => a.module !== current)] : unique;
+}
+
+/**
+ * La captura que le toca a este rol (Alex 11/11/2026). Quien también es la
+ * oficina —el Vendedor admin— crea y edita en el formulario de la oficina
+ * (precio a mano, descuentos, entrega y cobro); el portal (`/portal/nuevo`,
+ * sin precio a mano y «por confirmar») queda para el Vendedor. Un pedido pide
+ * `ventas.crear`; una cotización, `cotizaciones.crear`; editar,
+ * `cotizaciones.editar`. Sin el permiso de la oficina, null: va al portal.
+ *
+ * `desde` es el id de la cotización a repetir: el formulario de la oficina
+ * duplica cotizaciones, no ventas.
+ */
+export function officeOrderFormHref(
+  permissions: { has: (key: string) => boolean },
+  target:
+    | { kind: 'pedido' | 'cotizacion'; cliente?: string | null; desde?: string | null }
+    | { kind: 'editar'; quoteId: string },
+): Route | null {
+  if (target.kind === 'editar') {
+    return permissions.has('cotizaciones.editar')
+      ? (`/cotizaciones/${target.quoteId}/editar` as Route)
+      : null;
+  }
+  const path =
+    target.kind === 'pedido'
+      ? permissions.has('ventas.crear')
+        ? '/ventas/nueva'
+        : null
+      : permissions.has('cotizaciones.crear')
+        ? '/cotizaciones/nueva'
+        : null;
+  if (!path) return null;
+  const query = new URLSearchParams();
+  if (target.desde) query.set('desde', target.desde);
+  else if (target.cliente) query.set('cliente', target.cliente);
+  const qs = query.toString();
+  return `${path}${qs ? `?${qs}` : ''}` as Route;
 }
 
 /** Items visibles en orden plano: los primeros son los destinos de la barra de celular. */

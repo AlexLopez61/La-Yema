@@ -23,6 +23,7 @@ import {
   Plus,
 } from 'lucide-react';
 
+import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { IconCircle } from '@/components/shared/DetailCard';
 import {
   DetailPanelFrame,
@@ -45,6 +46,7 @@ import { addressLine } from '@/lib/customers/addresses';
 import { whatsappUrl } from '@/lib/deliveries/model';
 import { formatCurrency, formatDate } from '@/lib/i18n/formatters';
 import { googleMapsSearchUrl, mapsPlace, parseMapCoordinates } from '@/lib/locations/model';
+import { officeOrderFormHref } from '@/lib/navigation';
 import { deliveryPill, shortDate } from '@/lib/orders/model';
 import { getPortalCustomerAction } from '@/lib/portal/actions';
 import {
@@ -69,6 +71,7 @@ export function PortalCustomerDetail({
   onClose: () => void;
 }) {
   const headingId = React.useId();
+  const permissions = usePermissions();
   // Se vuelve a cargar si el directorio cambió (un pedido nuevo, un abono).
   const key = [customer.id, customer.balance, customer.pendingOrders].join('|');
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
@@ -95,7 +98,14 @@ export function PortalCustomerDetail({
     };
   }, [key, customer.id, retry]);
 
-  const newOrder = `/portal/nuevo?cliente=${customer.id}` as Route;
+  // Quien también es la oficina (el Vendedor admin) captura en la de la oficina,
+  // donde puede cambiar precios; el Vendedor, en la del portal.
+  const newOrder =
+    officeOrderFormHref(permissions, { kind: 'pedido', cliente: customer.id }) ??
+    (`/portal/nuevo?cliente=${customer.id}` as Route);
+  const newQuote =
+    officeOrderFormHref(permissions, { kind: 'cotizacion', cliente: customer.id }) ??
+    (`/portal/nuevo?cliente=${customer.id}&tipo=cotizacion` as Route);
   const firstName = customer.contactName?.split(' ')[0];
   const whatsapp = whatsappUrl(
     customer.phone,
@@ -109,7 +119,7 @@ export function PortalCustomerDetail({
 
   const menu: React.ReactNode[] = [
     <DropdownMenuItem key="quote" asChild>
-      <Link href={`/portal/nuevo?cliente=${customer.id}&tipo=cotizacion` as Route}>
+      <Link href={newQuote}>
         <FilePlus2 />
         Nueva cotización
       </Link>

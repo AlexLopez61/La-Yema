@@ -262,11 +262,16 @@ export const PORTAL_STAGE_LABEL: Record<OrderStage, string> = {
 };
 
 /** Lo que sigue, dicho al vendedor (en Pedidos se le dice a la oficina). */
-export function portalNextStep(o: OrderRow, today: string): string | null {
+export function portalNextStep(o: OrderRow, today: string, office = false): string | null {
+  // `office`: quien también es la oficina (el Vendedor admin) convierte y
+  // confirma él mismo, no lo manda a confirmar.
   switch (o.stage) {
     case 'cotizacion':
-      return 'Compártela: el cliente la acepta desde su link o, si te dice que sí, mándala como pedido.';
+      return office
+        ? 'Compártela: el cliente la acepta desde su link o, si te dice que sí, conviértela en pedido.'
+        : 'Compártela: el cliente la acepta desde su link o, si te dice que sí, mándala como pedido.';
     case 'pedido':
+      if (office) return 'Confírmalo con la forma de pago y la entrega.';
       return o.orderedSource === 'cliente'
         ? 'El cliente la aceptó desde su link: la oficina la confirma con la forma de pago y programa la entrega.'
         : 'La oficina lo confirma con la forma de pago y programa la entrega.';

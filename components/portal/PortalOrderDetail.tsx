@@ -7,6 +7,11 @@
  * hacer: «Mandar como pedido» en una cotización suya, «Editar» en un pedido
  * suyo que la oficina no ha confirmado, y «Repetir pedido» en lo demás. Lo
  * suyo y abierto se cancela con motivo (`portal_mark_quote_lost`).
+ *
+ * Quien también es la oficina (el Vendedor admin, Alex 11/11/2026) no manda a
+ * confirmar: lo suyo abierto lo convierte o lo confirma él mismo en la ficha
+ * de la cotización (`?convertir=1`), y editar y repetir abren el formulario de
+ * la oficina, donde puede cambiar precios (`officeOrderFormHref`).
  */
 
 import * as React from 'react';
@@ -20,6 +25,7 @@ import {
   FileText,
   Package,
   Pencil,
+  Receipt,
   Repeat,
   Send,
   Share2,
@@ -28,6 +34,7 @@ import {
 import { toast } from 'sonner';
 
 import { OrderProgress } from '@/components/orders/OrderProgress';
+import { usePermissions } from '@/components/providers/PermissionsProvider';
 import { LostQuoteModal } from '@/components/quotes/LostQuoteModal';
 import { IconCircle, ImageCircle } from '@/components/shared/DetailCard';
 import {
@@ -47,6 +54,7 @@ import { UserAvatar } from '@/components/shared/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/lib/i18n/formatters';
+import { officeOrderFormHref } from '@/lib/navigation';
 import { orderSignature } from '@/lib/orders/model';
 import {
   getPortalOrderAction,
@@ -76,6 +84,7 @@ export function PortalOrderDetail({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const permissions = usePermissions();
   const headingId = React.useId();
   const key = `${order.id}|${orderSignature(order)}`;
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
@@ -134,7 +143,22 @@ export function PortalOrderDetail({
   const ordered = Boolean(quote?.orderedAt);
   const publicUrl = quote ? `/c/${quote.publicToken}` : null;
   const pdfHref = quote ? `/api/quotes/${quote.id}/pdf?token=${quote.publicToken}` : null;
-  const repeatHref = `/portal/nuevo?desde=${o.id}` as Route;
+  const repeatHref =
+    officeOrderFormHref(permissions, {
+      kind: 'pedido',
+      desde: quote?.id ?? null,
+      cliente: o.customer.id,
+    }) ?? (`/portal/nuevo?desde=${o.id}` as Route);
+  const editHref = quote
+    ? (officeOrderFormHref(permissions, { kind: 'editar', quoteId: quote.id }) ??
+      (`/portal/${quote.id}/editar` as Route))
+    : null;
+  // Confirmar es vender (`ventas.crear`): quien puede no lo manda a la oficina,
+  // lo confirma en la ficha de la cotización (Cotizaciones).
+  const convertHref =
+    quote && permissions.has('ventas.crear') && permissions.has('cotizaciones.ver')
+      ? (`/cotizaciones?ver=${quote.id}&convertir=1` as Route)
+      : null;
   const total = sale?.total ?? quote?.total ?? o.total;
   const delivery = sale?.delivery ?? quote?.delivery ?? null;
   const address = sale ? sale.delivery.address : (quote?.delivery.address ?? null);
@@ -170,8 +194,13 @@ export function PortalOrderDetail({
   }
 
   const primary = editable ? (
-    ordered ? (
-      <Link href={`/portal/${quote!.id}/editar` as Route} className={SPLIT_ACTION_CLASS}>
+    convertHref ? (
+      <Link href={convertHref} className={SPLIT_ACTION_CLASS}>
+        <Receipt className="size-3.5" strokeWidth={1.5} />
+        {ordered ? 'Confirmar pedido' : 'Convertir en pedido'}
+      </Link>
+    ) : ordered ? (
+      <Link href={editHref!} className={SPLIT_ACTION_CLASS}>
         <Pencil className="size-3.5" strokeWidth={1.5} />
         Editar
       </Link>
@@ -209,12 +238,14 @@ export function PortalOrderDetail({
       </DropdownMenuItem>,
     );
   }
-  if (editable && !ordered) {
+  // La primaria ya edita un pedido del Vendedor; con la oficina, la primaria
+  // convierte y editar va aquí.
+  if (editable && (!ordered || convertHref)) {
     menu.push(
       <DropdownMenuItem key="edit" asChild>
-        <Link href={`/portal/${quote!.id}/editar` as Route}>
+        <Link href={editHref!}>
           <Pencil />
-          Editar cotización
+          {ordered ? 'Editar pedido' : 'Editar cotización'}
         </Link>
       </DropdownMenuItem>,
     );
@@ -348,7 +379,11 @@ export function PortalOrderDetail({
         </PanelFoot>
       </PanelHero>
 
-      <OrderProgress order={o} today={today} next={portalNextStep(o, today)} />
+      <OrderProgress
+        order={o}
+        today={today}
+        next={portalNextStep(o, today, convertHref !== null)}
+      />
 
       <PanelSubCard title="Productos">
         <ul className="divide-border-subtle -mx-4 -mb-4 divide-y">

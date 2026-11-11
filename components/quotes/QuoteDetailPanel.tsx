@@ -73,6 +73,8 @@ export function QuoteDetailPanel({
   onConvert,
   onMarkLost,
   onReopen,
+  autoConvert = false,
+  onAutoConvert,
   lead,
   tail,
 }: {
@@ -91,6 +93,13 @@ export function QuoteDetailPanel({
   onMarkLost?: () => void;
   /** Regresa una perdida a borrador (`cotizaciones.editar`). */
   onReopen?: () => void;
+  /**
+   * Abre «Convertir en pedido» al cargar, si se puede (`?convertir=1`: el
+   * Vendedor admin llega así desde la ficha de su portal).
+   */
+  autoConvert?: boolean;
+  /** Ya se intentó: la vista quita `?convertir=` de la URL. */
+  onAutoConvert?: () => void;
   /** Debajo del encabezado (el avance del pedido). */
   lead?: React.ReactNode;
   /** Al final (el historial del pedido). */
@@ -114,6 +123,13 @@ export function QuoteDetailPanel({
   const losable = Boolean(onMarkLost) && canEdit && (open || expired);
   const reopenable = Boolean(onReopen) && canEdit && lost;
   const convertible = canSell && open;
+  const autoConverted = React.useRef(false);
+  React.useEffect(() => {
+    if (!autoConvert || autoConverted.current) return;
+    autoConverted.current = true;
+    if (convertible) onConvert();
+    onAutoConvert?.();
+  }, [autoConvert, convertible, onConvert, onAutoConvert]);
   const renewable = editable && expired;
   const pdfHref = `/api/quotes/${quote.id}/pdf`;
   const editHref = `/cotizaciones/${quote.id}/editar` as Route;

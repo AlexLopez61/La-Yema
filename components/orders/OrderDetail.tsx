@@ -47,6 +47,8 @@ export function OrderDetail({
   view = 'order',
   autoSend = false,
   onAutoSend,
+  autoConvert = false,
+  onAutoConvert,
 }: {
   order: OrderRow;
   today: string;
@@ -58,6 +60,10 @@ export function OrderDetail({
   autoSend?: boolean;
   /** Ya se abrió: la vista quita `?enviar=` de la URL. */
   onAutoSend?: () => void;
+  /** Abre «Convertir en pedido» en cuanto carga la cotización, si se puede. */
+  autoConvert?: boolean;
+  /** Ya se intentó: la vista quita `?convertir=` de la URL. */
+  onAutoConvert?: () => void;
 }) {
   const key = `${order.id}|${orderSignature(order)}`;
   const quoteId = order.quote?.id ?? null;
@@ -157,6 +163,8 @@ export function OrderDetail({
         onConvert={() => actions.onConvert(quote)}
         onMarkLost={() => actions.onMarkLost(quote)}
         onReopen={() => actions.onReopen(quote)}
+        autoConvert={autoConvert}
+        onAutoConvert={onAutoConvert}
         lead={lead}
         tail={tail}
       />
